@@ -29,7 +29,7 @@ public static partial class DomNameValidation
     // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF
     // Broiler-Falsified-If: a name that ends in one line feed, such as div followed by a line feed, matches, because $ also matches before a final newline where \z would not
     // Broiler-Human:        PENDING
-    [GeneratedRegex(@"^[\p{L}_][\p{L}\p{N}_.\-]*$", RegexOptions.Compiled)]
+    [GeneratedRegex(@"^[\p{L}_][\p{L}\p{N}_.\-]*$")]
     private static partial Regex ValidXmlNamePatternRegex();
 
     /// <summary>
@@ -39,7 +39,7 @@ public static partial class DomNameValidation
     // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF
     // Broiler-Falsified-If: a qualified name that ends in one line feed, such as a:b followed by a line feed, matches, because $ also matches before a final newline where \z would not
     // Broiler-Human:        PENDING
-    [GeneratedRegex(@"^[\p{L}_][\p{L}\p{N}_.\-]*(?::[\p{L}_][\p{L}\p{N}_.\-]*)?$", RegexOptions.Compiled)]
+    [GeneratedRegex(@"^[\p{L}_][\p{L}\p{N}_.\-]*(?::[\p{L}_][\p{L}\p{N}_.\-]*)?$")]
     private static partial Regex ValidXmlQualifiedNamePatternRegex();
 
     // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=3; Fingerprint=TBF
@@ -140,7 +140,7 @@ public static partial class DomNameValidation
     // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF
     // Broiler-Falsified-If: a name that ends in one line feed, such as my-element followed by a line feed, matches, because $ also matches before a final newline where \z would not
     // Broiler-Human:        PENDING
-    [GeneratedRegex(@"^[a-z][-._0-9a-z]*-[-._0-9a-z]*$", RegexOptions.Compiled)]
+    [GeneratedRegex(@"^[a-z][-._0-9a-z]*-[-._0-9a-z]*$")]
     private static partial Regex ValidCustomElementNamePatternRegex();
 
     // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF

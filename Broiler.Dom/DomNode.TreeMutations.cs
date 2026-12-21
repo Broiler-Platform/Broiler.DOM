@@ -192,7 +192,7 @@ public abstract partial class DomNode
     // Broiler-Human:        PENDING
     private DomDocumentFragment ConvertNodesToFragment(IEnumerable<DomNode> nodes)
     {
-        var targetDocument = this is DomDocument doc ? doc : OwnerDocument;
+        var targetDocument = OwnerDocument;
         var fragment = targetDocument.CreateDocumentFragment();
         foreach (var node in nodes)
         {

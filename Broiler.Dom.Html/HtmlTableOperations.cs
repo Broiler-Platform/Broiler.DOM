@@ -20,12 +20,7 @@ public static class HtmlTableOperations
     // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s4.9.1; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
     // Broiler-Falsified-If: a caption nested inside a tbody, rather than a child of the table, is returned as the table's caption
     // Broiler-Human:        PENDING
-    public static DomElement? GetCaption(DomElement table)
-    {
-        ArgumentNullException.ThrowIfNull(table);
-        return table.ChildNodes.OfType<DomElement>()
-            .FirstOrDefault(c => string.Equals(c.TagName, "caption", StringComparison.OrdinalIgnoreCase));
-    }
+    public static DomElement? GetCaption(DomElement table) => GetSection(table, "caption");
 
     /// <summary>
     /// Returns the table's existing &lt;caption&gt;, or creates a new one at the start of the table.

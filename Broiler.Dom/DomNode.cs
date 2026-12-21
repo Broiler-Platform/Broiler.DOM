@@ -239,7 +239,7 @@ public abstract partial class DomNode
             return fragment;
         }
 
-        var targetDocument = this is DomDocument document ? document : OwnerDocument;
+        var targetDocument = OwnerDocument;
         if (!ReferenceEquals(node.OwnerDocument, targetDocument))
             targetDocument.AdoptNode(node);
 
@@ -305,7 +305,7 @@ public abstract partial class DomNode
         if (ReferenceEquals(oldParent, this) && ReferenceEquals(node.NextSibling, referenceNode))
             return node;
 
-        var document = this is DomDocument self ? self : OwnerDocument;
+        var document = OwnerDocument;
 
         // Detach from the old parent's child list WITHOUT RemoveChild: that would unindex the
         // subtree and publish a removal record, i.e. exactly the disconnection this operation
@@ -384,7 +384,7 @@ public abstract partial class DomNode
         if (!ReferenceEquals(child.ParentNode, this))
             throw DomException.NotFound("The node to remove is not a child of this node.");
 
-        var document = this is DomDocument owner ? owner : OwnerDocument;
+        var document = OwnerDocument;
 
         // What has to happen before a node leaves the document -- a browser blurs the focused element
         // there -- happens while it is still connected and still here. Its handlers can run script,
@@ -539,7 +539,7 @@ public abstract partial class DomNode
         {
             if (current.ParentNode is not null)
                 current = current.ParentNode;
-            else if (composed && current is DomShadowRoot shadowRoot && shadowRoot.Host is not null)
+            else if (composed && current is DomShadowRoot shadowRoot)
                 current = shadowRoot.Host;
             else
                 break;
@@ -685,7 +685,7 @@ public abstract partial class DomNode
         if (Children.IsEmpty && (node is null || (node is DomDocumentFragment frag && frag.Children.IsEmpty)))
             return;
 
-        var document = this is DomDocument doc ? doc : OwnerDocument;
+        var document = OwnerDocument;
 
         // Announced once for all of them, before any goes (see RemoveChild); what goes is whatever
         // children there are once the handlers have run.

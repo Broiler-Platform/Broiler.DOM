@@ -68,7 +68,7 @@ public static class DomSlotting
         if (!string.Equals(slot.LocalName, "slot", StringComparison.OrdinalIgnoreCase))
             return Array.Empty<DomNode>();
 
-        if (slot.GetRootNode(composed: false) is not DomShadowRoot shadowRoot || shadowRoot.Host is null)
+        if (slot.GetRootNode(composed: false) is not DomShadowRoot shadowRoot)
             return Array.Empty<DomNode>();
 
         var host = shadowRoot.Host;

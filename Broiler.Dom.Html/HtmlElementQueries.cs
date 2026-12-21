@@ -36,34 +36,24 @@ public static class HtmlElementQueries
     public static List<DomElement> CollectTableRows(DomElement table)
     {
         var rows = new List<DomElement>();
-        // 1. All tr children of thead elements (in tree order)
-        foreach (var child in ChildElements(table))
-        {
-            if (string.Equals(child.TagName, "thead", StringComparison.OrdinalIgnoreCase))
-                foreach (var c in ChildElements(child))
-                    if (string.Equals(c.TagName, "tr", StringComparison.OrdinalIgnoreCase))
-                        rows.Add(c);
-        }
-        // 2. Direct tr children of the table, or tr children of tbody elements (in tree order)
-        foreach (var child in ChildElements(table))
-        {
-            var ctag = child.TagName.ToLowerInvariant();
-            if (ctag == "tr")
-                rows.Add(child);
-            else if (ctag == "tbody")
-                foreach (var c in ChildElements(child))
-                    if (string.Equals(c.TagName, "tr", StringComparison.OrdinalIgnoreCase))
-                        rows.Add(c);
-        }
-        // 3. All tr children of tfoot elements (in tree order)
-        foreach (var child in ChildElements(table))
-        {
-            if (string.Equals(child.TagName, "tfoot", StringComparison.OrdinalIgnoreCase))
-                foreach (var c in ChildElements(child))
-                    if (string.Equals(c.TagName, "tr", StringComparison.OrdinalIgnoreCase))
-                        rows.Add(c);
-        }
+        AddRowsOf("thead");
+        AddRowsOf("tbody", withDirectRows: true);
+        AddRowsOf("tfoot");
         return rows;
+
+        void AddRowsOf(string section, bool withDirectRows = false)
+        {
+            foreach (var child in ChildElements(table))
+            {
+                if (HasTag(child, section))
+                    rows.AddRange(ChildElements(child).Where(static row => HasTag(row, "tr")));
+                else if (withDirectRows && HasTag(child, "tr"))
+                    rows.Add(child);
+            }
+        }
+
+        static bool HasTag(DomElement element, string tag) =>
+            string.Equals(element.TagName, tag, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

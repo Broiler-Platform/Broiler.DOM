@@ -81,7 +81,7 @@ public sealed class DomDocument : DomNode
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
     // Broiler-Falsified-If: a document whose first child is a doctype or comment returns null although an element child follows
     // Broiler-Human:        PENDING
-    public DomElement? DocumentElement => ChildNodes.OfType<DomElement>().FirstOrDefault();
+    public DomElement? DocumentElement => FirstElementChild;
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
     // Broiler-Falsified-If: Head returns an element outside the HTML namespace, such as an SVG element named head placed before the HTML head

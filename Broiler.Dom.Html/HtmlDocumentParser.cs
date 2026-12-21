@@ -1,7 +1,7 @@
 using System;
 using System.Buffers;
+using System.Collections.Frozen;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 
 namespace Broiler.Dom.Html;
@@ -128,7 +128,7 @@ public sealed partial class HtmlDocumentParser
     // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: an element the serializer writes with no end tag, such as <wbr>, is pushed as an open element here and takes the following content as children
     // Broiler-Human:        PENDING
-    private static readonly IReadOnlySet<string> VoidElements = HtmlElementNames.VoidElements;
+    private static readonly FrozenSet<string> VoidElements = HtmlElementNames.VoidElements;
 
     /// <summary>
     /// ASCII whitespace (Infra: tab, LF, FF, CR, space) — the only characters the "initial" insertion
