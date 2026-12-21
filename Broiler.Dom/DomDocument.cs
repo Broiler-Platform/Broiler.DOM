@@ -58,6 +58,8 @@ public sealed class DomDocument : DomNode
 
     internal bool HasRemovingHandlers => Removing is not null;
 
+    internal bool HasMutationSubscribers => Mutated is not null;
+
     internal void RaiseRemoving(DomRemoval removal) => Removing?.Invoke(removal);
 
     // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=TBF
