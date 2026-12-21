@@ -352,7 +352,7 @@ public abstract partial class DomNode
         if (this is not (DomDocument or DomDocumentFragment or DomElement))
             throw DomException.HierarchyRequest($"{NodeType} nodes cannot be a moveBefore parent.");
 
-        if (node.Contains(this))
+        if (node.IsHostIncludingAncestorOf(this))
             throw DomException.HierarchyRequest("A node cannot be moved into itself or one of its descendants.");
 
         // Only Element and CharacterData are movable; a fragment has no single identity to
@@ -693,7 +693,7 @@ public abstract partial class DomNode
             document.RaiseRemoving(new DomRemoval(this, ChildrenOnly: true));
 
         // Checked only now, because a handler can move this node into the one that is to go in here.
-        if (node?.Contains(this) == true)
+        if (node?.IsHostIncludingAncestorOf(this) == true)
             throw DomException.HierarchyRequest("The node replacing the children cannot contain the node whose children it replaces.");
 
         var isIndexed = IsInDocumentTree;

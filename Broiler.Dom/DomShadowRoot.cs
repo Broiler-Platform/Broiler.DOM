@@ -43,10 +43,8 @@ public class DomShadowRoot : DomDocumentFragment
         DomSlotAssignmentMode slotAssignment = DomSlotAssignmentMode.Named,
         bool clonable = false,
         bool serializable = false)
-        : base(host.OwnerDocument)
+        : base(host.OwnerDocument, host)
     {
-        ArgumentNullException.ThrowIfNull(host);
-        Host = host;
         Mode = mode;
         DelegatesFocus = delegatesFocus;
         SlotAssignment = slotAssignment;
@@ -55,7 +53,7 @@ public class DomShadowRoot : DomDocumentFragment
     }
 
     /// <summary>The element hosting this shadow root.</summary>
-    public DomElement Host { get; }
+    public DomElement Host => FragmentHost!;
 
     /// <summary>The encapsulation mode: Open or Closed.</summary>
     public DomShadowRootMode Mode { get; }

@@ -18,14 +18,39 @@ public abstract partial class DomNode
             throw DomException.HierarchyRequest($"{NodeType} nodes cannot have children.");
     }
 
+    /// <summary>
+    /// The DOM's "host-including inclusive ancestor": whether <paramref name="other"/> is this node or
+    /// lies anywhere inside it, where a shadow tree counts as inside its host and a template's contents
+    /// as inside the template. Such a node has no place for this one: it would contain itself.
+    /// </summary>
     // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.3; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
-    // Broiler-Falsified-If: a template element appended to its own template contents passes, because only parent links are walked and not the host link a host-including ancestor check follows
+    // Broiler-Falsified-If: an element is not found to be an ancestor of a node in its own shadow tree, or a template of a node in its own contents
+    // Broiler-Human:        PENDING
+    private bool IsHostIncludingAncestorOf(DomNode other)
+    {
+        if (ReferenceEquals(this, other))
+            return true;
+
+        // Most nodes are inserted with nothing in them yet, and need no walk.
+        if (FirstChild is null && this is not DomElement { InternalShadowRoot: not null } and not DomElement { TemplateContents: not null })
+            return false;
+
+        for (DomNode? node = other; node is not null; node = node.ParentNode ?? (node as DomDocumentFragment)?.FragmentHost)
+        {
+            if (ReferenceEquals(node, this))
+                return true;
+        }
+        return false;
+    }
+
+    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.3; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
+    // Broiler-Falsified-If: a document accepts a second element, a text node, or a doctype behind its element
     // Broiler-Human:        PENDING
     internal void EnsurePreInsertValidity(DomNode node, DomNode? referenceNode, DomNode? replacedChild = null)
     {
         EnsureCanHaveChildren();
 
-        if (node.Contains(this))
+        if (node.IsHostIncludingAncestorOf(this))
             throw DomException.HierarchyRequest("A node cannot be inserted into itself or one of its descendants.");
 
         if (node is DomDocument)

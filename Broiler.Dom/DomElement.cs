@@ -29,7 +29,7 @@ public class DomElement : DomNode
         : base(nodeType, ownerDocument)
     {
         Name = name;
-        TemplateContents = IsHtmlTemplateName(name) ? new DomDocumentFragment(ownerDocument) : null;
+        TemplateContents = IsHtmlTemplateName(name) ? new DomDocumentFragment(ownerDocument, host: this) : null;
     }
 
     /// <summary>
