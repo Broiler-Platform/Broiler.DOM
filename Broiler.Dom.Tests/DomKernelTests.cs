@@ -460,6 +460,45 @@ public sealed class DomKernelTests
         public override string? NodeValue => value;
     }
 
+    [Fact(Timeout = 600000)]
+    public void No_Operation_Needs_Stack_For_Each_Level_Of_A_Deep_Tree()
+    {
+        // A page can nest elements as deep as it likes, and a stack overflow cannot be caught: it ends
+        // the process. The small stack makes one that recurses per level fail here at once.
+        var thread = new Thread(() =>
+        {
+            var (tree, same) = (Chain(), Chain());
+            var document = tree.OwnerDocument;
+
+            Assert.Equal("x", tree.TextContent);
+            Assert.True(tree.IsEqualNode(same));
+            Assert.True(tree.IsEqualNode(tree.CloneNode(true)));
+            Assert.True(tree.IsEqualNode(document.ImportNode(tree, true)));
+            Assert.Equal(20_001, tree.InclusiveDescendants().Count());
+            tree.Normalize();
+            document.AdoptNode(tree);
+            document.AppendChild(tree);
+            Assert.Equal(20_000, document.GetElementsByTagName("div").Count);
+            document.RemoveChild(tree);
+        }, maxStackSize: 256 * 1024);
+        thread.Start();
+        thread.Join();
+
+        // Grown from the inside out, which costs the same for every level.
+        static DomNode Chain()
+        {
+            var document = new DomDocument();
+            DomNode tree = document.CreateTextNode("x");
+            for (var i = 0; i < 20_000; i++)
+            {
+                var parent = document.CreateElement("div");
+                parent.AppendChild(tree);
+                tree = parent;
+            }
+            return tree;
+        }
+    }
+
     private static DomDocument CreateHtmlDocument(out DomElement body)
     {
         var document = new DomDocument();

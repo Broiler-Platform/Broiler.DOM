@@ -5,7 +5,7 @@ using System.Linq;
 namespace Broiler.Dom;
 
 // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-// Broiler-Falsified-If: a script-built subtree nested about 20,000 elements deep ends the process with a stack overflow when imported deeply or connected to the document
+// Broiler-Falsified-If: templates nested in each other about 8,000 deep end the process with a stack overflow when imported deeply or adopted, because each template's contents are walked by a nested call
 // Broiler-Human:        PENDING
 public sealed class DomDocument : DomNode
 {
@@ -118,7 +118,7 @@ public sealed class DomDocument : DomNode
     }
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: a deep import of a detached chain about 20,000 elements deep ends the process with a stack overflow in the recursive ImportNode calls
+    // Broiler-Falsified-If: a deep import of a template leaves its contents out, or in the document it came from
     // Broiler-Human:        PENDING
     public DomNode ImportNode(DomNode node, bool deep = false)
     {
@@ -126,15 +126,7 @@ public sealed class DomDocument : DomNode
         if (node is DomDocument)
             throw DomException.HierarchyRequest("A document cannot be imported.");
 
-        var clone = node.CloneShallow(this);
-        if (deep)
-        {
-            foreach (var child in node.ChildNodes)
-                clone.AppendChild(ImportNode(child, true));
-            DomNode.CopyTemplateContents(node, clone, child => ImportNode(child, true));
-        }
-
-        return clone;
+        return deep ? node.CopyTree(this) : node.CloneShallow(this);
     }
 
     /// <summary>

@@ -11,8 +11,6 @@ namespace Broiler.Dom;
 
 public abstract partial class DomNode
 {
-    private static readonly List<DomNode> NoChildren = [];
-
     // Created on demand: text, comments and doctypes never have a child, and many elements never do.
     private List<DomNode>? _children;
     private ReadOnlyCollection<DomNode>? _childNodes;
@@ -414,41 +412,63 @@ public abstract partial class DomNode
         return child;
     }
 
-    public DomNode CloneNode(bool deep = false)
-    {
-        var clone = CloneShallow(OwnerDocument);
-        if (deep)
-        {
-            // Over the list, not the span: a subscriber to the clone's records may change it.
-            foreach (var child in _children ?? NoChildren)
-                clone.AppendChild(child.CloneNode(true));
-            CopyTemplateContents(this, clone, static child => child.CloneNode(true));
-        }
+    public DomNode CloneNode(bool deep = false) =>
+        deep ? CopyTree(OwnerDocument) : CloneShallow(OwnerDocument);
 
-        return clone;
+    /// <summary>
+    /// Copies this node and everything below it into <paramref name="document"/>: the deep copy of
+    /// both <see cref="CloneNode"/> and <see cref="DomDocument.ImportNode"/>. Each copy gets its
+    /// children before it goes into its own parent, and the walk keeps the copies still waiting for
+    /// children on a stack of its own, so that a deep tree does not overflow the thread's.
+    /// </summary>
+    internal DomNode CopyTree(DomDocument document)
+    {
+        var source = this;
+        var copy = source.CloneShallow(document);
+        var parents = new Stack<DomNode>();
+        while (true)
+        {
+            if (source.FirstChild is { } child)
+            {
+                parents.Push(copy);
+                (source, copy) = (child, child.CloneShallow(document));
+                continue;
+            }
+
+            while (true)
+            {
+                source.CopyTemplateContentsTo(copy, document);
+                if (ReferenceEquals(source, this))
+                    return copy;
+
+                parents.Peek().AppendChild(copy);
+                if (source.NextSibling is { } next)
+                {
+                    (source, copy) = (next, next.CloneShallow(document));
+                    break;
+                }
+
+                (source, copy) = (source.ParentNode!, parents.Pop());
+            }
+        }
     }
 
     /// <summary>
-    /// Copies a template's contents (HTML §4.12.3's cloning steps) from <paramref name="source"/>
-    /// onto <paramref name="clone"/>, using <paramref name="copyChild"/> to produce each copy.
-    /// Does nothing when either node is not an HTML <c>&lt;template&gt;</c>.
+    /// Copies a template's contents onto its copy (HTML §4.12.3's cloning steps). They are not
+    /// children, so <see cref="CopyTree"/>'s walk does not reach them on its own, and a copy without
+    /// them would be an empty template. Does nothing for a node that is not an HTML
+    /// <c>&lt;template&gt;</c>.
     /// </summary>
-    /// <remarks>
-    /// Template contents are not children, so the deep-copy child walks in <see cref="CloneNode"/>
-    /// and <see cref="DomDocument.ImportNode"/> do not reach them on their own, and a copy that
-    /// skipped them would hand back an empty template. The two differ only in how a child is
-    /// copied — cloned into the same document, or imported into another — which is the parameter.
-    /// </remarks>
-    internal static void CopyTemplateContents(DomNode source, DomNode clone, Func<DomNode, DomNode> copyChild)
+    private void CopyTemplateContentsTo(DomNode copy, DomDocument document)
     {
-        if (source is not DomElement { TemplateContents: { } contents } ||
-            clone is not DomElement { TemplateContents: { } target })
+        if (this is not DomElement { TemplateContents: { } contents } ||
+            copy is not DomElement { TemplateContents: { } target })
         {
             return;
         }
 
         foreach (var child in contents.ChildNodes)
-            target.AppendChild(copyChild(child));
+            target.AppendChild(child.CopyTree(document));
     }
 
     /// <summary>
@@ -465,6 +485,24 @@ public abstract partial class DomNode
             return false;
         if (ReferenceEquals(this, other))
             return true;
+
+        // Both trees in step: as long as each pair of nodes has as many children, one walk ends with
+        // the other.
+        var otherRoot = other;
+        DomNode? node = this;
+        while (node is not null && other is not null)
+        {
+            if (!node.IsEqualApartFromChildren(other) || node.Children.Length != other.Children.Length)
+                return false;
+
+            node = node.NextInTree(this);
+            other = other.NextInTree(otherRoot);
+        }
+        return true;
+    }
+
+    private bool IsEqualApartFromChildren(DomNode other)
+    {
         if (NodeType != other.NodeType)
             return false;
 
@@ -488,15 +526,6 @@ public abstract partial class DomNode
                 break;
         }
 
-        var children = Children;
-        var otherChildren = other.Children;
-        if (children.Length != otherChildren.Length)
-            return false;
-        for (var index = 0; index < children.Length; index++)
-        {
-            if (!children[index].IsEqualNode(otherChildren[index]))
-                return false;
-        }
         return true;
     }
 
@@ -731,41 +760,33 @@ public abstract partial class DomNode
 
     public void Normalize()
     {
-        if (_children is not { } children)
-            return;
-
-        for (var index = 0; index < children.Count;)
+        for (var node = NextInTree(this); node is not null;)
         {
-            if (children[index] is DomText text)
+            if (node is not DomText text)
             {
-                // DOM §4.4 "normalize": concatenate the node's contiguous exclusive Text siblings'
-                // data and set the node's data ONCE, so a characterData observer sees a single
-                // record per contiguous text run (not one per merged sibling). The following Text
-                // siblings are then removed. (Previously `text.Data += next.Data` per sibling, which
-                // published one CharacterData record for each merge step.)
-                System.Text.StringBuilder? merged = null;
-                while (index + 1 < children.Count && children[index + 1] is DomText next)
-                {
-                    merged ??= new System.Text.StringBuilder(text.Data);
-                    merged.Append(next.Data);
-                    RemoveChild(next);
-                }
-
-                if (merged is not null)
-                    text.Data = merged.ToString();
-
-                if (text.Data.Length == 0)
-                {
-                    RemoveChild(text);
-                    continue;
-                }
-            }
-            else
-            {
-                children[index].Normalize();
+                node = node.NextInTree(this);
+                continue;
             }
 
-            index++;
+            // DOM §4.4 "normalize": concatenate the node's contiguous exclusive Text siblings'
+            // data and set the node's data ONCE, so a characterData observer sees a single
+            // record per contiguous text run (not one per merged sibling). The following Text
+            // siblings are then removed. (Previously `text.Data += next.Data` per sibling, which
+            // published one CharacterData record for each merge step.)
+            StringBuilder? merged = null;
+            while (text.NextSibling is DomText next)
+            {
+                merged ??= new StringBuilder(text.Data);
+                merged.Append(next.Data);
+                next.Remove();
+            }
+
+            if (merged is not null)
+                text.Data = merged.ToString();
+
+            node = text.NextInTree(this);
+            if (text.Length == 0)
+                text.Remove();
         }
     }
 
@@ -773,17 +794,18 @@ public abstract partial class DomNode
 
     /// <remarks>
     /// Template contents travel with the template (HTML §4.12.3's adopting steps), and a child walk
-    /// does not reach them — the same reason <see cref="CopyTemplateContents"/> exists for the two
+    /// does not reach them — the same reason <see cref="CopyTemplateContentsTo"/> exists for the two
     /// copying paths. Without this, adopting a template left its contents, and everything inside
     /// them, owned by the document they came from.
     /// </remarks>
     internal void SetOwnerDocument(DomDocument document)
     {
-        _ownerDocument = document;
-        if (this is DomElement { TemplateContents: { } contents })
-            contents.SetOwnerDocument(document);
-        foreach (var child in Children)
-            child.SetOwnerDocument(document);
+        for (DomNode? node = this; node is not null; node = node.NextInTree(this))
+        {
+            node._ownerDocument = document;
+            if (node is DomElement { TemplateContents: { } contents })
+                contents.SetOwnerDocument(document);
+        }
     }
 
     protected void MarkChanged()
