@@ -5,7 +5,7 @@ using System.Linq;
 namespace Broiler.Dom;
 
 // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=TBF
-// Broiler-Falsified-If: a node is moved in without the pre-insert checks and ends up as its own ancestor, as when an element's parent is passed to that element's ReplaceChildren
+// Broiler-Falsified-If: a node is moved in without the pre-insert checks and ends up as its own ancestor
 // Broiler-Human:        PENDING
 public abstract partial class DomNode
 {

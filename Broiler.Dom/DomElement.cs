@@ -11,7 +11,8 @@ namespace Broiler.Dom;
 public class DomElement : DomNode
 {
     // Created on demand, as DomNode's child list is: most elements have no attributes.
-    private Dictionary<(string? NamespaceUri, string LocalName), DomAttribute>? _attributes;
+    // Ordered: attributes are listed and serialized in the order they were added, also after a removal.
+    private OrderedDictionary<(string? NamespaceUri, string LocalName), DomAttribute>? _attributes;
     private ReadOnlyDictionary<(string? NamespaceUri, string LocalName), DomAttribute>? _readOnlyAttributes;
 
     // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=TBF
@@ -92,7 +93,7 @@ public class DomElement : DomNode
     // Broiler-Falsified-If: a view read before the first attribute is set does not show that attribute
     // Broiler-Human:        PENDING
     public IReadOnlyDictionary<(string? NamespaceUri, string LocalName), DomAttribute> Attributes =>
-        _readOnlyAttributes ??= OwnAttributes().AsReadOnly();
+        _readOnlyAttributes ??= new(OwnAttributes());
 
     /// <summary>
     /// Whether the element has any attribute (DOM <c>hasAttributes()</c>). Unlike reading
@@ -108,7 +109,7 @@ public class DomElement : DomNode
     // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: two threads reading Attributes of a new element at once leave one of them with a view that misses attributes set later
     // Broiler-Human:        PENDING
-    private Dictionary<(string? NamespaceUri, string LocalName), DomAttribute> OwnAttributes() =>
+    private OrderedDictionary<(string? NamespaceUri, string LocalName), DomAttribute> OwnAttributes() =>
         _attributes ?? Interlocked.CompareExchange(ref _attributes, [], null) ?? _attributes;
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=4; Fingerprint=TBF

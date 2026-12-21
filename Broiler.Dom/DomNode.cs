@@ -678,6 +678,10 @@ public abstract partial class DomNode
         if (!Children.IsEmpty && document.HasRemovingHandlers && IsConnected)
             document.RaiseRemoving(new DomRemoval(this, ChildrenOnly: true));
 
+        // Checked only now, because a handler can move this node into the one that is to go in here.
+        if (node?.Contains(this) == true)
+            throw DomException.HierarchyRequest("The node replacing the children cannot contain the node whose children it replaces.");
+
         var isIndexed = IsInDocumentTree;
         var removed = Children.ToArray();
         foreach (var child in removed)
@@ -797,18 +801,22 @@ public abstract partial class DomNode
     internal abstract DomNode CloneShallow(DomDocument ownerDocument);
 
     /// <remarks>
-    /// Template contents travel with the template (HTML §4.12.3's adopting steps), and a child walk
-    /// does not reach them — the same reason <see cref="CopyTemplateContentsTo"/> exists for the two
-    /// copying paths. Without this, adopting a template left its contents, and everything inside
-    /// them, owned by the document they came from.
+    /// Template contents travel with the template (HTML §4.12.3's adopting steps) and a shadow tree
+    /// with its host (DOM §4.5 "adopt" covers shadow-including descendants). A child walk reaches
+    /// neither — the same reason <see cref="CopyTemplateContentsTo"/> exists for the two copying
+    /// paths. Without this, adopting a template or a host left what is inside owned by the document
+    /// it came from.
     /// </remarks>
     internal void SetOwnerDocument(DomDocument document)
     {
         for (DomNode? node = this; node is not null; node = node.NextInTree(this))
         {
             node._ownerDocument = document;
-            if (node is DomElement { TemplateContents: { } contents })
-                contents.SetOwnerDocument(document);
+            if (node is DomElement element)
+            {
+                element.TemplateContents?.SetOwnerDocument(document);
+                element.InternalShadowRoot?.SetOwnerDocument(document);
+            }
         }
     }
 

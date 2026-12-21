@@ -553,6 +553,58 @@ public sealed class DomKernelTests
         }
     }
 
+    [Fact(Timeout = 600000)]
+    public void Attributes_Keep_The_Order_They_Were_Added_In()
+    {
+        var element = new DomDocument().CreateElement("p");
+        element.SetAttribute("a", "1");
+        element.SetAttribute("b", "2");
+        element.SetAttribute("c", "3");
+
+        element.RemoveAttribute("a");
+        element.SetAttribute("d", "4");
+        element.SetAttribute("b", "5");
+
+        Assert.Equal(["b", "c", "d"], element.AttributeQualifiedNames);
+        Assert.Equal(["5", "3", "4"], element.Attributes.Values.Select(static attribute => attribute.Value));
+    }
+
+    [Fact(Timeout = 600000)]
+    public void Adopting_A_Shadow_Host_Takes_Its_Shadow_Tree_Along()
+    {
+        var document = CreateHtmlDocument(out var body);
+        var host = document.CreateElement("div");
+        body.AppendChild(host);
+        var shadow = host.AttachShadow(DomShadowRootMode.Open);
+        var inner = shadow.AppendChild(document.CreateElement("b"));
+
+        var other = new DomDocument();
+        other.AdoptNode(host);
+
+        Assert.Same(other, shadow.OwnerDocument);
+        Assert.Same(other, inner.OwnerDocument);
+    }
+
+    [Fact(Timeout = 600000)]
+    public void Replacing_Children_Refuses_A_Node_That_Contains_The_Parent()
+    {
+        // Either would make two nodes each other's parent, and the next walk up the tree endless.
+        var document = CreateHtmlDocument(out var body);
+        var parent = body.AppendChild(document.CreateElement("p"));
+        var child = parent.AppendChild(document.CreateElement("i"));
+        Assert.Equal("HierarchyRequestError", Assert.Throws<DomException>(() => child.ReplaceChildren(parent)).Name);
+
+        var target = body.AppendChild(document.CreateElement("div"));
+        target.AppendChild(document.CreateElement("b"));
+        var replacement = document.CreateElement("section");
+        document.Removing += removal =>
+        {
+            if (removal.ChildrenOnly)
+                replacement.AppendChild(target);
+        };
+        Assert.Equal("HierarchyRequestError", Assert.Throws<DomException>(() => target.ReplaceChildren(replacement)).Name);
+    }
+
     private static DomDocument CreateHtmlDocument(out DomElement body)
     {
         var document = new DomDocument();
