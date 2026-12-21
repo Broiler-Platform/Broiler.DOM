@@ -13,7 +13,7 @@ public sealed partial class HtmlDocumentParser
     // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: a second <body> start tag creates a new body element, or overwrites an attribute the existing one has, instead of adding the attributes that are missing there
     // Broiler-Human:        PENDING
-    private static readonly HashSet<string> StructuralTags = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> StructuralTags = new(StringComparer.Ordinal)
     {
         "html", "head", "body"
     };
@@ -21,7 +21,7 @@ public sealed partial class HtmlDocumentParser
     // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: a <div> or <img> start tag before any body content is appended to the head instead of the body
     // Broiler-Human:        PENDING
-    private static readonly HashSet<string> HeadMetadataElements = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> HeadMetadataElements = new(StringComparer.Ordinal)
     {
         "style", "link", "meta", "base", "basefont", "bgsound", "script", "noscript", "title"
     };
@@ -29,7 +29,7 @@ public sealed partial class HtmlDocumentParser
     // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: a <div> or <table> start tag while a <p> is the current node nests inside the paragraph instead of closing it
     // Broiler-Human:        PENDING
-    private static readonly HashSet<string> PClosers = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> PClosers = new(StringComparer.Ordinal)
     {
         "address", "article", "aside", "blockquote", "details", "dialog",
         "dd", "div", "dl", "dt", "fieldset", "figcaption", "figure",
@@ -41,7 +41,7 @@ public sealed partial class HtmlDocumentParser
     // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: non-whitespace text whose current node is a table, tbody or tr becomes a child of that element instead of being fostered out
     // Broiler-Human:        PENDING
-    private static readonly HashSet<string> TableElements = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> TableElements = new(StringComparer.Ordinal)
     {
         "table", "thead", "tbody", "tfoot", "tr"
     };
@@ -49,7 +49,7 @@ public sealed partial class HtmlDocumentParser
     // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: a start tag outside a table's content model, such as <div>, becomes a child of a table, tbody or tr element
     // Broiler-Human:        PENDING
-    private static readonly HashSet<string> TableChildElements = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> TableChildElements = new(StringComparer.Ordinal)
     {
         "caption", "colgroup", "col", "thead", "tbody", "tfoot", "tr",
         "td", "th", "style", "script", "template"

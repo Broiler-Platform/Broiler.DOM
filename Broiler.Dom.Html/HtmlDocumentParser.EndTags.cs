@@ -17,7 +17,7 @@ public sealed partial class HtmlDocumentParser
     // Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: a <div> left open at end of input goes unreported as unclosed-element while parse errors are reported
     // Broiler-Human:        PENDING
-    private static readonly HashSet<string> OptionalEndTagElements = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> OptionalEndTagElements = new(StringComparer.Ordinal)
     {
         "dd", "dt", "li", "optgroup", "option", "p", "rb", "rp", "rt", "rtc",
         "caption", "colgroup", "tbody", "td", "tfoot", "th", "thead", "tr", "body", "html",
@@ -30,7 +30,7 @@ public sealed partial class HtmlDocumentParser
     // Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: an unterminated <textarea> is reported twice, as eof-in-text and again as unclosed-element
     // Broiler-Human:        PENDING
-    private static readonly HashSet<string> TextElements = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> TextElements = new(StringComparer.Ordinal)
     {
         "title", "textarea", "script", "style", "xmp", "iframe", "noembed", "noframes", "noscript", "plaintext",
     };
@@ -44,7 +44,7 @@ public sealed partial class HtmlDocumentParser
     // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: a </div> closes a <div> that lies outside an open <table>, <td> or <template>
     // Broiler-Human:        PENDING
-    private static readonly HashSet<string> ScopeBoundaries = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> ScopeBoundaries = new(StringComparer.Ordinal)
     {
         "applet", "caption", "html", "table", "td", "th", "marquee", "object", "template",
     };
@@ -52,7 +52,7 @@ public sealed partial class HtmlDocumentParser
     // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: a </li> inside a nested <ul> or <ol> closes an <li> of the outer list
     // Broiler-Human:        PENDING
-    private static readonly HashSet<string> ListItemScopeBoundaries = new(ScopeBoundaries, StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> ListItemScopeBoundaries = new(ScopeBoundaries, StringComparer.Ordinal)
     {
         "ol", "ul",
     };
@@ -60,7 +60,7 @@ public sealed partial class HtmlDocumentParser
     // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: a </p> inside a <button> closes a <p> that encloses the button instead of inserting an empty paragraph
     // Broiler-Human:        PENDING
-    private static readonly HashSet<string> ButtonScopeBoundaries = new(ScopeBoundaries, StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> ButtonScopeBoundaries = new(ScopeBoundaries, StringComparer.Ordinal)
     {
         "button",
     };
@@ -68,7 +68,7 @@ public sealed partial class HtmlDocumentParser
     // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: a </td> or </tr> inside a nested <table> or <template> closes a cell or row of the outer table
     // Broiler-Human:        PENDING
-    private static readonly HashSet<string> TableScopeBoundaries = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> TableScopeBoundaries = new(StringComparer.Ordinal)
     {
         "html", "table", "template",
     };
@@ -80,7 +80,7 @@ public sealed partial class HtmlDocumentParser
     // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: a </div> whose div still holds an open <p> or <li> is ignored instead of closing them and the div
     // Broiler-Human:        PENDING
-    private static readonly HashSet<string> ScopedEndTags = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> ScopedEndTags = new(StringComparer.Ordinal)
     {
         "address", "article", "aside", "blockquote", "button", "center", "details", "dialog", "dir", "div",
         "dl", "fieldset", "figcaption", "figure", "footer", "header", "hgroup", "listing", "main", "menu",
@@ -91,7 +91,7 @@ public sealed partial class HtmlDocumentParser
     // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: a </h2> leaves an open <h1> open instead of closing it
     // Broiler-Human:        PENDING
-    private static readonly HashSet<string> Headings = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> Headings = new(StringComparer.Ordinal)
     {
         "h1", "h2", "h3", "h4", "h5", "h6",
     };
@@ -100,7 +100,7 @@ public sealed partial class HtmlDocumentParser
     // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: a </tr> whose row still holds an open <td> is ignored instead of closing the cell and the row
     // Broiler-Human:        PENDING
-    private static readonly HashSet<string> TableEndTags = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> TableEndTags = new(StringComparer.Ordinal)
     {
         "table", "tbody", "tfoot", "thead", "tr", "td", "th", "caption", "colgroup",
     };
@@ -112,7 +112,7 @@ public sealed partial class HtmlDocumentParser
     // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: a </b> with an open <div> inside the b is ignored instead of closing the nearest <b>
     // Broiler-Human:        PENDING
-    private static readonly HashSet<string> FormattingElements = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> FormattingElements = new(StringComparer.Ordinal)
     {
         "a", "b", "big", "code", "em", "font", "i", "nobr", "s", "small", "strike", "strong", "tt", "u",
     };
@@ -125,7 +125,7 @@ public sealed partial class HtmlDocumentParser
     // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: a stray </span> reaches past an open <div> or <td> and closes a <span> outside it
     // Broiler-Human:        PENDING
-    private static readonly HashSet<string> SpecialElements = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> SpecialElements = new(StringComparer.Ordinal)
     {
         "address", "applet", "area", "article", "aside", "base", "basefont", "bgsound", "blockquote", "body",
         "br", "button", "caption", "center", "col", "colgroup", "dd", "details", "dir", "div", "dl", "dt",
