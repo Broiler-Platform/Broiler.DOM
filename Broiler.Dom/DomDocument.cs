@@ -107,7 +107,7 @@ public sealed class DomDocument : DomNode
             return node;
 
         node.SetOwnerDocument(this);
-        PublishMutation(new DomMutationRecord(
+        RecordMutation()?.Invoke(new DomMutationRecord(
             DomMutationType.Adoption,
             node,
             OldDocument: oldDocument,
@@ -173,13 +173,17 @@ public sealed class DomDocument : DomNode
     internal override DomNode CloneShallow(DomDocument ownerDocument) =>
         throw new InvalidOperationException("Document cloning is not supported by the Phase 1 kernel.");
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=4; Fingerprint=TBF
-    // Broiler-Falsified-If: a subscriber observes a record while Version still holds its value from before the mutation
+    /// <summary>
+    /// Counts a mutation and returns the subscribers to its record, or <see langword="null"/> when there
+    /// are none: <c>RecordMutation()?.Invoke(new DomMutationRecord(…))</c> then builds no record at all.
+    /// </summary>
+    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=TBF
+    // Broiler-Falsified-If: a subscriber observes a record while Version still holds its value from before the mutation, or a mutation nobody subscribed to leaves Version unchanged
     // Broiler-Human:        PENDING
-    internal void PublishMutation(DomMutationRecord mutation)
+    internal Action<DomMutationRecord>? RecordMutation()
     {
         Version++;
-        Mutated?.Invoke(mutation);
+        return Mutated;
     }
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=2; Fingerprint=TBF

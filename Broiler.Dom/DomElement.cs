@@ -389,7 +389,7 @@ public class DomElement : DomNode
             OwnerDocument.UpdateElementId(this, oldValue, value);
 
         MarkChanged();
-        OwnerDocument.PublishMutation(new DomMutationRecord(
+        OwnerDocument.RecordMutation()?.Invoke(new DomMutationRecord(
             DomMutationType.Attributes,
             this,
             AttributeName: name.QualifiedName,
@@ -411,7 +411,7 @@ public class DomElement : DomNode
             OwnerDocument.UpdateElementId(this, removed.Value, null);
 
         MarkChanged();
-        OwnerDocument.PublishMutation(new DomMutationRecord(
+        OwnerDocument.RecordMutation()?.Invoke(new DomMutationRecord(
             DomMutationType.Attributes,
             this,
             AttributeName: removed.QualifiedName,

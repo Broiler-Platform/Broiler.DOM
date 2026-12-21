@@ -236,7 +236,7 @@ public abstract partial class DomNode
             targetDocument.IndexConnectedSubtree(node);
 
         MarkChanged();
-        targetDocument.PublishMutation(new DomMutationRecord(
+        targetDocument.RecordMutation()?.Invoke(new DomMutationRecord(
             DomMutationType.ChildList,
             this,
             AddedNodes: [node],
@@ -304,13 +304,13 @@ public abstract partial class DomNode
 
         // Observers still see the move as a removal from the old parent and an insertion into the
         // new one — the spec queues both records; only the disconnection is skipped.
-        document.PublishMutation(new DomMutationRecord(
+        document.RecordMutation()?.Invoke(new DomMutationRecord(
             DomMutationType.ChildList,
             oldParent,
             RemovedNodes: [node],
             PreviousSibling: oldPreviousSibling,
             NextSibling: oldNextSibling));
-        document.PublishMutation(new DomMutationRecord(
+        document.RecordMutation()?.Invoke(new DomMutationRecord(
             DomMutationType.ChildList,
             this,
             AddedNodes: [node],
@@ -387,7 +387,7 @@ public abstract partial class DomNode
         _children.RemoveAt(index);
         child.ParentNode = null;
         MarkChanged();
-        document.PublishMutation(new DomMutationRecord(
+        document.RecordMutation()?.Invoke(new DomMutationRecord(
             DomMutationType.ChildList,
             this,
             RemovedNodes: [child],
@@ -627,7 +627,7 @@ public abstract partial class DomNode
         }
 
         MarkChanged();
-        document.PublishMutation(new DomMutationRecord(
+        document.RecordMutation()?.Invoke(new DomMutationRecord(
             DomMutationType.ChildList,
             this,
             AddedNodes: added,

@@ -25,7 +25,7 @@ public abstract class DomCharacterData(DomNodeType nodeType, DomDocument ownerDo
             var oldValue = _data;
             _data = value;
             MarkChanged();
-            OwnerDocument.PublishMutation(new DomMutationRecord(
+            OwnerDocument.RecordMutation()?.Invoke(new DomMutationRecord(
                 DomMutationType.CharacterData,
                 this,
                 OldValue: oldValue,

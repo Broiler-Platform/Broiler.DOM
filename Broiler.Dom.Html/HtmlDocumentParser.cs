@@ -1465,6 +1465,9 @@ public sealed class HtmlDocumentParser
     // Broiler-Human:        PENDING
     private static void CopyAttributes(DomElement element, HtmlToken token)
     {
+        if (!token.HasAttributes)
+            return;
+
         foreach (var (name, value) in token.Attributes)
             element.SetAttribute(name, value);
     }
