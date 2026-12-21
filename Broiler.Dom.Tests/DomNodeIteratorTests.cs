@@ -102,6 +102,43 @@ public sealed class DomNodeIteratorTests
     }
 
     [Fact]
+    public void Removing_The_Reference_Node_Neither_Repeats_Nor_Skips_A_Node()
+    {
+        // root: a(b, c), d, e(f)
+        var document = new DomDocument();
+        var root = document.CreateElement("root");
+        var nodes = "abcdef".ToDictionary(static name => name, name => document.CreateElement(name.ToString()));
+        root.Append(nodes['a'], nodes['d'], nodes['e']);
+        nodes['a'].Append(nodes['b'], nodes['c']);
+        nodes['e'].Append(nodes['f']);
+
+        // After d: the gap d leaves is after c, the last node of its previous sibling, not after a.
+        using var after = new DomNodeIterator(root);
+        while (after.NextNode() != nodes['d']) { }
+        // Before c: the gap c leaves is before d, although c has no next sibling.
+        using var before = new DomNodeIterator(root);
+        while (before.NextNode() != nodes['d']) { }
+        while (before.PreviousNode() != nodes['c']) { }
+
+        nodes['d'].Remove();
+        Assert.Same(nodes['c'], after.ReferenceNode);
+        Assert.False(after.PointerBeforeReferenceNode);
+        Assert.Same(nodes['e'], after.NextNode());
+
+        nodes['c'].Remove();
+        Assert.Same(nodes['e'], before.ReferenceNode);
+        Assert.True(before.PointerBeforeReferenceNode);
+
+        // A move takes the node out of the gap like a removal does, also when it lands right behind it.
+        nodes['a'].MoveBefore(nodes['e'], null);
+        Assert.Same(nodes['b'], before.PreviousNode());
+        Assert.Same(nodes['b'], before.NextNode());
+        Assert.Same(nodes['e'], before.NextNode());
+        Assert.Same(nodes['f'], before.NextNode());
+        Assert.Null(before.NextNode());
+    }
+
+    [Fact]
     public void Duplicate_Ids_Still_Resolve_In_Tree_Order_After_Moves_And_Removal()
     {
         var document = new DomDocument();

@@ -586,21 +586,35 @@ public abstract partial class DomNode
 
     /// <summary>
     /// The node after this one in tree order that is still within <paramref name="root"/>, or
-    /// <see langword="null"/> at the end: a walk that allocates nothing and does not recurse, for the
-    /// library's own use where no other code runs, and so nothing changes the tree, between two steps.
-    /// <see cref="Descendants"/> is the one that tolerates changes.
+    /// <see langword="null"/> at the end. A walk made of these steps allocates nothing and does not
+    /// recurse. It goes on from where its node is by then, so a consumer that can take the node away
+    /// between two steps wants <see cref="Descendants"/> instead.
     /// </summary>
     internal DomNode? NextInTree(DomNode root, bool skipChildren = false)
     {
         if (!skipChildren && FirstChild is { } child)
             return child;
 
-        for (var node = this; !ReferenceEquals(node, root); node = node.ParentNode!)
+        for (DomNode? node = this; node is not null && !ReferenceEquals(node, root); node = node.ParentNode)
         {
             if (node.NextSibling is { } sibling)
                 return sibling;
         }
         return null;
+    }
+
+    /// <summary>The node before this one in tree order: <see cref="NextInTree"/> the other way.</summary>
+    internal DomNode? PreviousInTree(DomNode root)
+    {
+        if (ReferenceEquals(this, root))
+            return null;
+
+        if (PreviousSibling is not { } node)
+            return ParentNode;
+
+        while (node.LastChild is { } last)
+            node = last;
+        return node;
     }
 
     public IEnumerable<DomNode> InclusiveDescendants()

@@ -1,7 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
-
 
 namespace Broiler.Dom;
 
@@ -263,29 +260,35 @@ public sealed class DomTreeWalker
 }
 
 // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6.1; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-// Broiler-Falsified-If: after the reference node is removed while its previous sibling has children, the next nextNode() returns those children again although they were already returned
+// Broiler-Falsified-If: a sequence of nextNode() calls returns a node a second time, or passes over one, because a node was removed in between
 // Broiler-Human:        PENDING
 public sealed class DomNodeIterator : IDisposable
 {
-    // The document whose removals adjust the iterator. Kept, because the root can be adopted by another
+    private readonly Func<DomNode, DomFilterResult>? _filter;
+
+    // The document whose removals move the iterator. Kept, because the root can be adopted by another
     // document before the iterator is disposed of.
     private readonly DomDocument _document;
-    private int _lastKnownIndex = -1;
-    private readonly Func<DomNode, DomFilterResult>? _filter;
-    private readonly Dictionary<DomNode, int> _snapshotIndices = new(ReferenceEqualityComparer.Instance);
-    private DomNode[]? _snapshot;
-    private ulong _snapshotVersion;
+
+    // Where the iterator is, and where a NextNode or PreviousNode call under way has got to: its filter
+    // can remove nodes, the one it is asked about included.
+    private Place _reference;
+    private Place _candidate;
     private bool _disposed;
 
+    // The gap just before or just after a node in the flat, tree-ordered list of nodes.
+    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6.1; IP=None; Security=None; Resources=0; Fingerprint=TBF
+    // Broiler-Human:        PENDING
+    private record struct Place(DomNode? Node, bool IsBefore);
+
     // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=2; Fingerprint=TBF
-    // Broiler-Falsified-If: an iterator that is never disposed stays reachable from its document's Mutated event, with its snapshot array and index map, for the lifetime of the document
+    // Broiler-Falsified-If: an iterator that is never disposed stays reachable from its document's Mutated event for the lifetime of the document
     // Broiler-Human:        PENDING
     public DomNodeIterator(DomNode root, DomWhatToShow whatToShow = DomWhatToShow.All, Func<DomNode, DomFilterResult>? filter = null)
     {
         Root = root ?? throw new ArgumentNullException(nameof(root));
         WhatToShow = whatToShow;
-        ReferenceNode = root;
-        PointerBeforeReferenceNode = true;
+        _reference = new Place(root, IsBefore: true);
         _document = root.OwnerDocument;
         _document.Mutated += OnMutation;
         _filter = filter;
@@ -295,9 +298,9 @@ public sealed class DomNodeIterator : IDisposable
 
     public DomWhatToShow WhatToShow { get; }
 
-    public DomNode ReferenceNode { get; private set; }
+    public DomNode ReferenceNode => _reference.Node!;
 
-    public bool PointerBeforeReferenceNode { get; private set; }
+    public bool PointerBeforeReferenceNode => _reference.IsBefore;
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: a disposed iterator is still reachable from a document's Mutated event, as when the root was adopted into another document in the meantime
@@ -308,8 +311,6 @@ public sealed class DomNodeIterator : IDisposable
             return;
         _disposed = true;
         _document.Mutated -= OnMutation;
-        _snapshot = null;
-        _snapshotIndices.Clear();
     }
 
     // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6.1; IP=Low; Security=Medium; Resources=5; Fingerprint=TBF
@@ -317,116 +318,90 @@ public sealed class DomNodeIterator : IDisposable
     // Broiler-Human:        PENDING
     private void OnMutation(DomMutationRecord mutation)
     {
-        if (mutation.Type != DomMutationType.ChildList ||
-            mutation.RemovedNodes is not { Count: > 0 })
+        if (mutation.Type != DomMutationType.ChildList || mutation.RemovedNodes is not { Count: > 0 } ||
+            !Root.Contains(mutation.Target))
         {
             return;
         }
 
         foreach (var removed in mutation.RemovedNodes)
         {
-            if (!ReferenceEquals(ReferenceNode, removed) && !ReferenceNode.IsDescendantOf(removed))
-                continue;
-            if (!ReferenceEquals(mutation.Target, Root) && !mutation.Target.IsDescendantOf(Root))
-                continue;
-
-            if (PointerBeforeReferenceNode && mutation.NextSibling is not null)
-            {
-                ReferenceNode = mutation.NextSibling;
-                return;
-            }
-
-            ReferenceNode = mutation.PreviousSibling ?? mutation.Target;
-            PointerBeforeReferenceNode = false;
+            _reference = AfterRemoval(_reference, removed, mutation);
+            _candidate = AfterRemoval(_candidate, removed, mutation);
         }
+    }
+
+    // The DOM's "NodeIterator pre-removing steps" (§6.1), run just after the removal rather than just
+    // before it: the record tells where the node was. A moveBefore reports its removal when the node
+    // already is in its new place, which may come next to its old one: hence the two comparisons.
+    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6.1; IP=Low; Security=Medium; Resources=5; Fingerprint=TBF
+    // Broiler-Falsified-If: a place inside a removed subtree ends up anywhere but in the gap the subtree left
+    // Broiler-Human:        PENDING
+    private Place AfterRemoval(Place place, DomNode removed, DomMutationRecord mutation)
+    {
+        if (!removed.Contains(place.Node))
+            return place;
+
+        if (place.IsBefore)
+        {
+            var next = mutation.NextSibling ?? mutation.Target.NextInTree(Root, skipChildren: true);
+            if (ReferenceEquals(next, removed))
+                next = removed.NextInTree(Root, skipChildren: true);
+            if (next is not null)
+                return new Place(next, IsBefore: true);
+        }
+
+        if (mutation.PreviousSibling is not { } previous)
+            return new Place(mutation.Target, IsBefore: false);
+
+        while ((ReferenceEquals(previous.LastChild, removed) ? removed.PreviousSibling : previous.LastChild) is { } last)
+            previous = last;
+        return new Place(previous, IsBefore: false);
     }
 
     // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6.1; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
     // Broiler-Falsified-If: with no mutation between calls, nextNode() returns a node that precedes the reference node in tree order, or returns the reference node again while the pointer is after it
     // Broiler-Human:        PENDING
-    public DomNode? NextNode()
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        var nodes = GetSnapshot();
-        var index = SnapshotIndexOf(ReferenceNode);
-        if (index < 0)
-            index = _lastKnownIndex >= 0 ? Math.Min(_lastKnownIndex, nodes.Length - 1) : -1;
-        var start = PointerBeforeReferenceNode ? index : index + 1;
-        for (var i = Math.Max(start, 0); i < nodes.Length;)
-        {
-            var candidate = nodes[i];
-            _lastKnownIndex = i;
-            var result = Evaluate(candidate);
-            nodes = GetSnapshot();
-            if (result == DomFilterResult.Accept)
-            {
-                ReferenceNode = candidate;
-                PointerBeforeReferenceNode = false;
-                var currentIndex = SnapshotIndexOf(candidate);
-                _lastKnownIndex = currentIndex >= 0 ? currentIndex : i;
-                return ReferenceNode;
-            }
-
-            var newIndex = SnapshotIndexOf(candidate);
-            if (newIndex < 0)
-                continue;
-            i = newIndex + 1;
-        }
-        return null;
-    }
+    public DomNode? NextNode() => Traverse(forward: true);
 
     // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6.1; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
     // Broiler-Falsified-If: with no mutation between calls, previousNode() returns a node that follows the reference node in tree order, or returns the reference node again while the pointer is before it
     // Broiler-Human:        PENDING
-    public DomNode? PreviousNode()
+    public DomNode? PreviousNode() => Traverse(forward: false);
+
+    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6.1; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
+    // Broiler-Falsified-If: a call that finds no node, or whose filter throws, moves the iterator
+    // Broiler-Human:        PENDING
+    private DomNode? Traverse(bool forward)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        var nodes = GetSnapshot();
-        var index = SnapshotIndexOf(ReferenceNode);
-        if (index < 0)
-            index = _lastKnownIndex >= 0 ? Math.Min(_lastKnownIndex, nodes.Length) : 0;
-        var start = PointerBeforeReferenceNode ? index - 1 : index;
-        for (var i = Math.Min(start, nodes.Length - 1); i >= 0;)
+        var outer = _candidate;
+        _candidate = _reference;
+        try
         {
-            var candidate = nodes[i];
-            _lastKnownIndex = i;
-            var result = Evaluate(candidate);
-            nodes = GetSnapshot();
-            if (result == DomFilterResult.Accept)
+            while (true)
             {
-                ReferenceNode = candidate;
-                PointerBeforeReferenceNode = true;
-                var currentIndex = SnapshotIndexOf(candidate);
-                _lastKnownIndex = currentIndex >= 0 ? currentIndex : i;
-                return ReferenceNode;
+                // Over the node the gap is next to, if it lies in this direction, or else over the one
+                // beyond it.
+                var node = _candidate.IsBefore == forward ? _candidate.Node
+                    : forward ? _candidate.Node!.NextInTree(Root)
+                    : _candidate.Node!.PreviousInTree(Root);
+                if (node is null)
+                    return null;
+
+                _candidate = new Place(node, IsBefore: !forward);
+                if (Evaluate(node) == DomFilterResult.Accept)
+                {
+                    _reference = new Place(node, IsBefore: !forward);
+                    return node;
+                }
             }
-
-            var newIndex = SnapshotIndexOf(candidate);
-            i = newIndex >= 0 ? newIndex - 1 : Math.Min(i - 1, nodes.Length - 1);
         }
-        return null;
-    }
-
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: a child-list change inside the root that does not advance Root.TreeVersion keeps the old snapshot in use, so a removed node is returned or an inserted node is skipped
-    // Broiler-Human:        PENDING
-    private DomNode[] GetSnapshot()
-    {
-        if (_snapshot is null || _snapshotVersion != Root.TreeVersion)
+        finally
         {
-            _snapshot = Root.InclusiveDescendants().ToArray();
-            _snapshotVersion = Root.TreeVersion;
-            _snapshotIndices.Clear();
-            for (var index = 0; index < _snapshot.Length; index++)
-                _snapshotIndices.Add(_snapshot[index], index);
+            _candidate = outer;
         }
-        return _snapshot;
     }
-
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: a node absent from the current snapshot yields an index other than -1
-    // Broiler-Human:        PENDING
-    private int SnapshotIndexOf(DomNode node) => _snapshotIndices.GetValueOrDefault(node, -1);
 
     // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6; IP=Low; Security=Medium; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: a filter that calls this iterator's nextNode() re-entrantly is run to completion instead of being refused with InvalidStateError, so the nested call moves ReferenceNode mid-traversal
