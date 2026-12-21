@@ -194,41 +194,58 @@ public sealed class DomDocument : DomNode
         if (!element.IsConnected)
             return;
 
-        if (!string.IsNullOrEmpty(oldId) && _elementsById.TryGetValue(oldId, out var oldSet))
-        {
-            oldSet.Remove(element);
-            if (oldSet.Count == 0)
-                _elementsById.Remove(oldId);
-        }
+        UnindexId(oldId, element);
+        IndexId(newId, element);
+    }
 
-        if (!string.IsNullOrEmpty(newId))
-        {
-            if (!_elementsById.TryGetValue(newId, out var newSet))
-            {
-                newSet = [];
-                _elementsById.Add(newId, newSet);
-            }
+    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=2; Fingerprint=TBF
+    // Broiler-Falsified-If: an element with an empty id attribute is found by GetElementById with the empty string
+    // Broiler-Human:        PENDING
+    private void IndexId(string? id, DomElement element)
+    {
+        if (string.IsNullOrEmpty(id))
+            return;
 
-            newSet.Add(element);
-        }
+        if (!_elementsById.TryGetValue(id, out var elements))
+            _elementsById.Add(id, elements = []);
+        elements.Add(element);
+    }
+
+    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=TBF
+    // Broiler-Falsified-If: taking one of two elements with the same id out of the index takes the other out with it
+    // Broiler-Human:        PENDING
+    private void UnindexId(string? id, DomElement element)
+    {
+        if (string.IsNullOrEmpty(id) || !_elementsById.TryGetValue(id, out var elements))
+            return;
+
+        elements.Remove(element);
+        if (elements.Count == 0)
+            _elementsById.Remove(id);
     }
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: connecting a detached chain of 50,000 nested elements ends the process with a stack overflow in the nested InclusiveDescendants iterators
+    // Broiler-Falsified-If: an element inside a subtree that is connected as a whole is not found by GetElementById afterwards
     // Broiler-Human:        PENDING
-    internal void IndexConnectedSubtree(DomNode node)
+    internal void IndexConnectedSubtree(DomNode root)
     {
-        foreach (var element in node.InclusiveDescendants().OfType<DomElement>())
-            UpdateElementId(element, null, element.Id);
+        for (DomNode? node = root; node is not null; node = node.NextInTree(root))
+        {
+            if (node is DomElement element)
+                IndexId(element.Id, element);
+        }
     }
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
     // Broiler-Falsified-If: an element in the shadow tree of a removed host keeps its id entry, so once its id changes and it moves into the document GetElementById returns it for the old id
     // Broiler-Human:        PENDING
-    internal void UnindexConnectedSubtree(DomNode node)
+    internal void UnindexConnectedSubtree(DomNode root)
     {
-        foreach (var element in node.InclusiveDescendants().OfType<DomElement>())
-            UpdateElementId(element, element.Id, null);
+        for (DomNode? node = root; node is not null; node = node.NextInTree(root))
+        {
+            if (node is DomElement element)
+                UnindexId(element.Id, element);
+        }
     }
 
     /// <summary>
@@ -275,9 +292,10 @@ public sealed class DomDocument : DomNode
 
         var matchAll = qualifiedName == "*";
         var result = new List<DomElement>();
-        foreach (var element in Descendants().OfType<DomElement>())
+        for (var node = NextInTree(this); node is not null; node = node.NextInTree(this))
         {
-            if (matchAll || string.Equals(element.TagName, qualifiedName, StringComparison.OrdinalIgnoreCase))
+            if (node is DomElement element &&
+                (matchAll || string.Equals(element.TagName, qualifiedName, StringComparison.OrdinalIgnoreCase)))
                 result.Add(element);
         }
 

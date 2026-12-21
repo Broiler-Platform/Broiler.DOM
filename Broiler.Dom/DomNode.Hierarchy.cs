@@ -25,7 +25,7 @@ public abstract partial class DomNode
     {
         EnsureCanHaveChildren();
 
-        if (ReferenceEquals(node, this) || InclusiveAncestors().Contains(node))
+        if (node.Contains(this))
             throw DomException.HierarchyRequest("A node cannot be inserted into itself or one of its descendants.");
 
         if (node is DomDocument)

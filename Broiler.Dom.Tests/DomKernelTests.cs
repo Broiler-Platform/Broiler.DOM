@@ -376,6 +376,90 @@ public sealed class DomKernelTests
         Assert.True(visited >= 4);
     }
 
+    [Fact(Timeout = 600000)]
+    public void Versions_Advance_Without_A_Subscriber()
+    {
+        // A mutation record is only worth building for a subscriber; the counters are not.
+        var document = CreateHtmlDocument(out var body);
+        var text = document.CreateTextNode("a");
+        var (version, treeVersion) = (document.Version, document.TreeVersion);
+
+        body.AppendChild(text);
+        body.SetAttribute("id", "b");
+        text.Data = "b";
+        text.AppendData("c");
+        body.RemoveAttribute("id");
+        body.RemoveChild(text);
+
+        Assert.Equal(version + 6, document.Version);
+        Assert.Equal(treeVersion + 6, document.TreeVersion);
+    }
+
+    [Fact(Timeout = 600000)]
+    public void Views_Read_While_Empty_Show_What_Is_Added_Later()
+    {
+        var document = CreateHtmlDocument(out var body);
+        var children = body.ChildNodes;
+        var attributes = body.Attributes;
+        Assert.Empty(children);
+        Assert.Empty(attributes);
+        Assert.Empty(document.CreateTextNode("a").ChildNodes);
+
+        var child = body.AppendChild(document.CreateElement("p"));
+        body.SetAttribute("id", "b");
+
+        Assert.Equal([child], children);
+        Assert.Equal("b", Assert.Single(attributes).Value.Value);
+    }
+
+    [Fact(Timeout = 600000)]
+    public void Siblings_Are_Right_After_Changes_Before_Between_And_Behind_Them()
+    {
+        var document = CreateHtmlDocument(out var body);
+        for (var i = 0; i < 6; i++)
+            body.AppendChild(document.CreateElement("i" + i));
+        AssertSiblings();
+
+        body.RemoveChild(body.ChildNodes[0]);
+        AssertSiblings();
+        body.InsertBefore(document.CreateTextNode("front"), body.FirstChild);
+        body.InsertBefore(document.CreateTextNode("middle"), body.ChildNodes[3]);
+        AssertSiblings();
+        body.MoveBefore(body.LastChild!, body.ChildNodes[1]);
+        body.AppendChild(body.FirstChild!);
+        AssertSiblings();
+
+        // Asked from the back, from the front and from the middle: no answer may depend on the last one.
+        void AssertSiblings()
+        {
+            var nodes = body.ChildNodes.ToArray();
+            foreach (var i in Enumerable.Range(0, nodes.Length).Reverse().Concat(Enumerable.Range(0, nodes.Length)).Append(nodes.Length / 2))
+            {
+                Assert.Same(i > 0 ? nodes[i - 1] : null, nodes[i].PreviousSibling);
+                Assert.Same(i + 1 < nodes.Length ? nodes[i + 1] : null, nodes[i].NextSibling);
+                Assert.Equal(i, body.ChildNodes.IndexOfReference(nodes[i]));
+                Assert.Equal(i, nodes.IndexOfReference(nodes[i]));
+            }
+        }
+    }
+
+    [Fact(Timeout = 600000)]
+    public void TextContent_Counts_A_Hosts_Own_Text_Node_Class()
+    {
+        var document = CreateHtmlDocument(out var body);
+        var text = new HostText(document, "b");
+        body.Append(document.CreateTextNode("a"), text, document.CreateComment("x"), document.CreateTextNode("c"));
+
+        Assert.Equal("abc", body.TextContent);
+        Assert.Equal("b", text.TextContent);
+    }
+
+    private sealed class HostText(DomDocument document, string value)
+        : DomElement(document, new DomName(null, "text"), DomNodeType.Text)
+    {
+        public override string? NodeValue => value;
+    }
+
     private static DomDocument CreateHtmlDocument(out DomElement body)
     {
         var document = new DomDocument();

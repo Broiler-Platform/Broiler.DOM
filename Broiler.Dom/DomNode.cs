@@ -351,7 +351,7 @@ public abstract partial class DomNode
         if (this is not (DomDocument or DomDocumentFragment or DomElement))
             throw DomException.HierarchyRequest($"{NodeType} nodes cannot be a moveBefore parent.");
 
-        if (ReferenceEquals(node, this) || InclusiveAncestors().Contains(node))
+        if (node.Contains(this))
             throw DomException.HierarchyRequest("A node cannot be moved into itself or one of its descendants.");
 
         // Only Element and CharacterData are movable; a fragment has no single identity to
@@ -523,12 +523,52 @@ public abstract partial class DomNode
         // between MoveNext calls. Iterating the live list then throws "Collection
         // was modified" and aborts the walk (WPT issue #1143). Snapshotting is the
         // same defensive idiom the bridge uses for its Children walks.
-        foreach (var child in Children.ToArray())
+        // A level is snapshotted when the walk reaches it, after the consumer has had its parent. The
+        // levels wait on a stack here rather than in nested iterators, where each step would pass
+        // through every level above it and a deep tree would overflow the thread's stack.
+        var level = Children.ToArray();
+        var next = 0;
+        var outer = new Stack<(DomNode[] Level, int Next)>();
+        while (true)
         {
-            yield return child;
-            foreach (var descendant in child.Descendants())
-                yield return descendant;
+            if (next < level.Length)
+            {
+                var node = level[next++];
+                yield return node;
+                if (node.Children.IsEmpty)
+                    continue;
+
+                outer.Push((level, next));
+                (level, next) = (node.Children.ToArray(), 0);
+            }
+            else if (!outer.TryPop(out var parent))
+            {
+                yield break;
+            }
+            else
+            {
+                (level, next) = parent;
+            }
         }
+    }
+
+    /// <summary>
+    /// The node after this one in tree order that is still within <paramref name="root"/>, or
+    /// <see langword="null"/> at the end: a walk that allocates nothing and does not recurse, for the
+    /// library's own use where no other code runs, and so nothing changes the tree, between two steps.
+    /// <see cref="Descendants"/> is the one that tolerates changes.
+    /// </summary>
+    internal DomNode? NextInTree(DomNode root, bool skipChildren = false)
+    {
+        if (!skipChildren && FirstChild is { } child)
+            return child;
+
+        for (var node = this; !ReferenceEquals(node, root); node = node.ParentNode!)
+        {
+            if (node.NextSibling is { } sibling)
+                return sibling;
+        }
+        return null;
     }
 
     public IEnumerable<DomNode> InclusiveDescendants()
@@ -563,7 +603,14 @@ public abstract partial class DomNode
                 return characterData.Data;
 
             var builder = new StringBuilder();
-            AppendDescendantText(this, builder);
+            for (DomNode? node = this; node is not null;)
+            {
+                // A host can represent text with a node class of its own, whose NodeValue is its text.
+                var isText = node.NodeType == DomNodeType.Text;
+                if (isText)
+                    builder.Append(node.NodeValue);
+                node = node.NextInTree(this, skipChildren: isText);
+            }
             return builder.ToString();
         }
         set
@@ -637,20 +684,6 @@ public abstract partial class DomNode
             RemovedNodes: removed.Length == 0 ? null : removed));
     }
 
-    private static void AppendDescendantText(DomNode node, StringBuilder builder)
-    {
-        if (node.NodeType == DomNodeType.Text)
-        {
-            builder.Append(node is DomCharacterData data ? data.Data : node.NodeValue ?? string.Empty);
-            return;
-        }
-
-        // Snapshot for the same reason Descendants() does: a lazy consumer may mutate
-        // the child list mid-walk (WPT issue #1143).
-        foreach (var child in node.Children.ToArray())
-            AppendDescendantText(child, builder);
-    }
-
     public IEnumerable<DomNode> InclusiveAncestors()
     {
         for (DomNode? current = this; current is not null; current = current.ParentNode)
@@ -669,7 +702,7 @@ public abstract partial class DomNode
     }
 
     public bool Contains(DomNode? other) =>
-        other is not null && (ReferenceEquals(this, other) || other.IsDescendantOf(this));
+        other is not null && (ReferenceEquals(this, other) || (!Children.IsEmpty && other.IsDescendantOf(this)));
 
     /// <summary>
     /// The nearest common inclusive ancestor of this node and <paramref name="other"/> — the deepest
