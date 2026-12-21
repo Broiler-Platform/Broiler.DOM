@@ -11,10 +11,16 @@ namespace Broiler.Dom;
 
 public abstract partial class DomNode
 {
+    private static readonly List<DomNode> NoChildren = [];
+
     // Created on demand: text, comments and doctypes never have a child, and many elements never do.
     private List<DomNode>? _children;
     private ReadOnlyCollection<DomNode>? _childNodes;
     private DomDocument? _ownerDocument;
+
+    // Where this node last stood among its siblings. Only a hint: a sibling that comes or goes before
+    // the node moves it without touching this, so IndexInParent checks it and looks again when it is off.
+    private int _indexHint;
 
     protected DomNode(DomNodeType nodeType, DomDocument? ownerDocument)
     {
@@ -52,6 +58,45 @@ public abstract partial class DomNode
     private List<DomNode> OwnChildren() =>
         _children ?? Interlocked.CompareExchange(ref _children, [], null) ?? _children;
 
+    // This node's place among its siblings; it must have a parent. Takes constant time unless a sibling
+    // before it came or went since it was last asked, and a walk from sibling to sibling keeps the
+    // hints right as it goes. Every thread reading an unchanging tree stores the same, correct value.
+    internal int IndexInParent
+    {
+        get
+        {
+            var siblings = ParentNode!._children!;
+            var index = _indexHint;
+            if ((uint)index >= (uint)siblings.Count || !ReferenceEquals(siblings[index], this))
+                _indexHint = index = siblings.IndexOf(this);
+            return index;
+        }
+    }
+
+    private DomNode? SiblingAt(int offset)
+    {
+        if (ParentNode is null)
+            return null;
+
+        var siblings = ParentNode.Children;
+        var index = IndexInParent + offset;
+        if ((uint)index >= (uint)siblings.Length)
+            return null;
+
+        var sibling = siblings[index];
+        sibling._indexHint = index;
+        return sibling;
+    }
+
+    // Puts a node that has no parent into the child list at index: only the links, none of the checks,
+    // the id index or the notification.
+    private void LinkChild(int index, DomNode node)
+    {
+        OwnChildren().Insert(index, node);
+        node.ParentNode = this;
+        node._indexHint = index;
+    }
+
     public DomNode ReplaceChild(DomNode node, DomNode child)
     {
         ArgumentNullException.ThrowIfNull(node);
@@ -72,31 +117,9 @@ public abstract partial class DomNode
         return child;
     }
 
-    public DomNode? PreviousSibling
-    {
-        get
-        {
-            if (ParentNode is null)
-                return null;
+    public DomNode? PreviousSibling => SiblingAt(-1);
 
-            var siblings = ParentNode.OwnChildren();
-            var index = siblings.IndexOf(this);
-            return index > 0 ? siblings[index - 1] : null;
-        }
-    }
-
-    public DomNode? NextSibling
-    {
-        get
-        {
-            if (ParentNode is null)
-                return null;
-
-            var siblings = ParentNode.OwnChildren();
-            var index = siblings.IndexOf(this);
-            return index >= 0 && index + 1 < siblings.Count ? siblings[index + 1] : null;
-        }
-    }
+    public DomNode? NextSibling => SiblingAt(+1);
 
     public DomNode? FirstChild => _children is { Count: > 0 } ? _children[0] : null;
 
@@ -166,13 +189,9 @@ public abstract partial class DomNode
     {
         get
         {
-            var siblings = ParentNode?._children;
-            if (siblings is null)
-                return null;
-
-            for (var index = siblings.IndexOf(this) - 1; index >= 0; index--)
+            for (var node = PreviousSibling; node is not null; node = node.PreviousSibling)
             {
-                if (siblings[index] is DomElement element)
+                if (node is DomElement element)
                     return element;
             }
             return null;
@@ -184,14 +203,9 @@ public abstract partial class DomNode
     {
         get
         {
-            var siblings = ParentNode?._children;
-            var index = siblings?.IndexOf(this) ?? -1;
-            if (index < 0)
-                return null;
-
-            for (index++; index < siblings!.Count; index++)
+            for (var node = NextSibling; node is not null; node = node.NextSibling)
             {
-                if (siblings[index] is DomElement element)
+                if (node is DomElement element)
                     return element;
             }
             return null;
@@ -239,11 +253,9 @@ public abstract partial class DomNode
         if (referenceNode is not null && !ReferenceEquals(referenceNode.ParentNode, this))
             throw DomException.NotFound("The reference node is not a child of this node.");
 
-        var children = OwnChildren();
-        var index = referenceNode is null ? children.Count : children.IndexOf(referenceNode);
-        var previousSibling = index > 0 ? children[index - 1] : null;
-        children.Insert(index, node);
-        node.ParentNode = this;
+        var index = referenceNode?.IndexInParent ?? Children.Length;
+        var previousSibling = index > 0 ? Children[index - 1] : null;
+        LinkChild(index, node);
 
         if (IsConnected)
             targetDocument.IndexConnectedSubtree(node);
@@ -297,17 +309,13 @@ public abstract partial class DomNode
         // Detach from the old parent's child list WITHOUT RemoveChild: that would unindex the
         // subtree and publish a removal record, i.e. exactly the disconnection this operation
         // exists to avoid.
-        var oldSiblings = oldParent.OwnChildren();
-        var oldIndex = oldSiblings.IndexOf(node);
-        var oldPreviousSibling = oldIndex > 0 ? oldSiblings[oldIndex - 1] : null;
-        var oldNextSibling = oldIndex + 1 < oldSiblings.Count ? oldSiblings[oldIndex + 1] : null;
-        oldSiblings.RemoveAt(oldIndex);
+        var oldPreviousSibling = node.PreviousSibling;
+        var oldNextSibling = node.NextSibling;
+        oldParent._children!.RemoveAt(node.IndexInParent);
 
-        var children = OwnChildren();
-        var index = referenceNode is null ? children.Count : children.IndexOf(referenceNode);
-        var previousSibling = index > 0 ? children[index - 1] : null;
-        children.Insert(index, node);
-        node.ParentNode = this;
+        var index = referenceNode?.IndexInParent ?? Children.Length;
+        var previousSibling = index > 0 ? Children[index - 1] : null;
+        LinkChild(index, node);
 
         // No Index/UnindexConnectedSubtree pair: connectedness is invariant across a move, so the
         // id index the two would tear down and rebuild is already correct.
@@ -372,9 +380,7 @@ public abstract partial class DomNode
     {
         ArgumentNullException.ThrowIfNull(child);
 
-        var children = OwnChildren();
-        var index = children.IndexOf(child);
-        if (index < 0)
+        if (!ReferenceEquals(child.ParentNode, this))
             throw DomException.NotFound("The node to remove is not a child of this node.");
 
         var document = this is DomDocument owner ? owner : OwnerDocument;
@@ -388,17 +394,15 @@ public abstract partial class DomNode
             document.RaiseRemoving(new DomRemoval(child, ChildrenOnly: false));
             if (!ReferenceEquals(child.ParentNode, this))
                 throw DomException.NotFound(MovedWhileRemovingMessage);
-
-            index = children.IndexOf(child);
         }
 
-        var previousSibling = index > 0 ? children[index - 1] : null;
-        var nextSibling = index + 1 < children.Count ? children[index + 1] : null;
+        var previousSibling = child.PreviousSibling;
+        var nextSibling = child.NextSibling;
 
         if (child.IsConnected)
             document.UnindexConnectedSubtree(child);
 
-        children.RemoveAt(index);
+        _children!.RemoveAt(child.IndexInParent);
         child.ParentNode = null;
         MarkChanged();
         document.RecordMutation()?.Invoke(new DomMutationRecord(
@@ -415,7 +419,8 @@ public abstract partial class DomNode
         var clone = CloneShallow(OwnerDocument);
         if (deep)
         {
-            foreach (var child in _children ?? [])
+            // Over the list, not the span: a subscriber to the clone's records may change it.
+            foreach (var child in _children ?? NoChildren)
                 clone.AppendChild(child.CloneNode(true));
             CopyTemplateContents(this, clone, static child => child.CloneNode(true));
         }
@@ -584,25 +589,24 @@ public abstract partial class DomNode
     /// </summary>
     private void ReplaceAllChildren(DomNode? node)
     {
-        var children = OwnChildren();
-        if (children.Count == 0 && (node is null || (node is DomDocumentFragment frag && frag.Children.IsEmpty)))
+        if (Children.IsEmpty && (node is null || (node is DomDocumentFragment frag && frag.Children.IsEmpty)))
             return;
 
         var document = this is DomDocument doc ? doc : OwnerDocument;
 
         // Announced once for all of them, before any goes (see RemoveChild); what goes is whatever
         // children there are once the handlers have run.
-        if (children.Count > 0 && document.HasRemovingHandlers && IsConnected)
+        if (!Children.IsEmpty && document.HasRemovingHandlers && IsConnected)
             document.RaiseRemoving(new DomRemoval(this, ChildrenOnly: true));
 
-        var removed = children.ToArray();
+        var removed = Children.ToArray();
         foreach (var child in removed)
         {
             if (child.IsConnected)
                 document.UnindexConnectedSubtree(child);
             child.ParentNode = null;
         }
-        children.Clear();
+        _children?.Clear();
 
         DomNode[]? added = null;
         if (node is DomDocumentFragment fragment)
@@ -611,8 +615,7 @@ public abstract partial class DomNode
             fragment._children?.Clear();
             foreach (var child in fragChildren)
             {
-                children.Add(child);
-                child.ParentNode = this;
+                LinkChild(Children.Length, child);
                 if (IsConnected)
                     document.IndexConnectedSubtree(child);
             }
@@ -620,8 +623,7 @@ public abstract partial class DomNode
         }
         else if (node is not null)
         {
-            children.Add(node);
-            node.ParentNode = this;
+            LinkChild(0, node);
             if (IsConnected)
                 document.IndexConnectedSubtree(node);
             added = [node];
@@ -681,13 +683,17 @@ public abstract partial class DomNode
     {
         if (other is null)
             return null;
-        var ancestors = InclusiveAncestors().ToHashSet();
-        foreach (var ancestor in other.InclusiveAncestors())
+
+        // Climb from both nodes at once, each going on from the other's start on running out of
+        // ancestors. Both have then climbed equally far when they meet: at the common ancestor, or past
+        // the two roots, at null.
+        DomNode? a = this, b = other;
+        while (!ReferenceEquals(a, b))
         {
-            if (ancestors.Contains(ancestor))
-                return ancestor;
+            a = a is null ? other : a.ParentNode;
+            b = b is null ? this : b.ParentNode;
         }
-        return null;
+        return a;
     }
 
     public void Normalize()
