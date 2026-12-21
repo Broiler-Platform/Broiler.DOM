@@ -465,7 +465,13 @@ public sealed class DomKernelTests
     {
         // A page can nest elements as deep as it likes, and a stack overflow cannot be caught: it ends
         // the process. The small stack makes one that recurses per level fail here at once.
-        var thread = new Thread(() =>
+        Exception? failure = null;
+        var thread = new Thread(() => failure = Record.Exception(Exercise), maxStackSize: 256 * 1024);
+        thread.Start();
+        thread.Join();
+        Assert.Null(failure);
+
+        static void Exercise()
         {
             var (tree, same) = (Chain(), Chain());
             var document = tree.OwnerDocument;
@@ -480,9 +486,7 @@ public sealed class DomKernelTests
             document.AppendChild(tree);
             Assert.Equal(20_000, document.GetElementsByTagName("div").Count);
             document.RemoveChild(tree);
-        }, maxStackSize: 256 * 1024);
-        thread.Start();
-        thread.Join();
+        }
 
         // Grown from the inside out, which costs the same for every level.
         static DomNode Chain()

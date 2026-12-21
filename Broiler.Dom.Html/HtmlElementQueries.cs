@@ -16,7 +16,7 @@ namespace Broiler.Dom.Html;
 /// <c>CollectFormControls</c> helpers), which now call these canonical queries.
 /// </remarks>
 // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-// Broiler-Falsified-If: a form holding about 10,000 nested elements overflows the stack in the control walk and ends the process
+// Broiler-Falsified-If: a form control nested in other elements of the form is missing from its controls
 // Broiler-Human:        PENDING
 public static class HtmlElementQueries
 {
@@ -73,26 +73,10 @@ public static class HtmlElementQueries
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
     // Broiler-Falsified-If: an input inside a nested div is listed after a select that follows that div in document order
     // Broiler-Human:        PENDING
-    public static List<DomElement> CollectFormControls(DomElement form)
-    {
-        var controls = new List<DomElement>();
-        CollectFormControlsRecursive(form, controls);
-        return controls;
-    }
-
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: a form holding about 10,000 nested elements overflows the stack and ends the process
-    // Broiler-Human:        PENDING
-    private static void CollectFormControlsRecursive(DomElement parent, List<DomElement> controls)
-    {
-        foreach (var child in ChildElements(parent))
-        {
-            var ctag = child.TagName.ToLowerInvariant();
-            if (ctag == "input" || ctag == "select" || ctag == "textarea" || ctag == "button")
-                controls.Add(child);
-            CollectFormControlsRecursive(child, controls);
-        }
-    }
+    public static List<DomElement> CollectFormControls(DomElement form) =>
+        form.Descendants().OfType<DomElement>()
+            .Where(static element => element.TagName.ToLowerInvariant() is "input" or "select" or "textarea" or "button")
+            .ToList();
 
     /// <summary>
     /// The filled fraction (0..1) of a <c>&lt;progress&gt;</c> or <c>&lt;meter&gt;</c> element,

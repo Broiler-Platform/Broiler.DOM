@@ -155,10 +155,11 @@ public static class HtmlFormQueries
     {
         ArgumentNullException.ThrowIfNull(form);
 
-        var root = form.GetRootNode();
+        // Only a form with an id can own a control outside of it, through the control's form attribute.
+        var scope = string.IsNullOrEmpty(form.Id) ? form : form.GetRootNode();
         var controls = new List<DomElement>();
 
-        foreach (var element in root.InclusiveDescendants().OfType<DomElement>())
+        foreach (var element in scope.InclusiveDescendants().OfType<DomElement>())
         {
             if (IsListedFormControl(element) || (isCustomFormAssociated?.Invoke(element) ?? false))
             {

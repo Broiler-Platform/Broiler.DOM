@@ -23,31 +23,31 @@ public static class HtmlSelectQueries
     /// recursing into containers such as &lt;optgroup&gt;.
     /// </summary>
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=TBF
-    // Broiler-Falsified-If: an option inside an optgroup is missing from the returned list
+    // Broiler-Falsified-If: an option inside an optgroup is missing from the returned list, or an option nested inside another option is in it
     // Broiler-Human:        PENDING
     public static IReadOnlyList<DomElement> GetOptions(DomElement select)
     {
         ArgumentNullException.ThrowIfNull(select);
         var options = new List<DomElement>();
-        CollectOptionsRecursive(select, options);
-        return options;
-    }
-
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=TBF
-    // Broiler-Falsified-If: an option nested inside another option is listed as a separate option
-    // Broiler-Human:        PENDING
-    private static void CollectOptionsRecursive(DomElement parent, List<DomElement> options)
-    {
-        foreach (var child in parent.ChildNodes.OfType<DomElement>())
+        for (var node = select.FirstChild; node is not null;)
         {
-            if (string.Equals(child.TagName, "option", StringComparison.OrdinalIgnoreCase))
+            if (node is DomElement element && string.Equals(element.TagName, "option", StringComparison.OrdinalIgnoreCase))
             {
-                options.Add(child);
+                // Not looked into: an option inside this one is part of it, not an option of the select.
+                options.Add(element);
+            }
+            else if (node.FirstChild is { } child)
+            {
+                node = child;
                 continue;
             }
 
-            CollectOptionsRecursive(child, options);
+            while (node.NextSibling is null && !ReferenceEquals(node.ParentNode, select))
+                node = node.ParentNode!;
+            node = node.NextSibling;
         }
+
+        return options;
     }
 
     /// <summary>
@@ -105,17 +105,21 @@ public static class HtmlSelectQueries
     // Broiler-Human:        PENDING
     private static void AppendNonScriptText(DomNode node, StringBuilder text)
     {
-        foreach (var child in node.ChildNodes)
+        DomElement? skipped = null;
+        foreach (var descendant in node.Descendants())
         {
-            if (child is DomText textNode)
+            if (skipped?.Contains(descendant) == true)
+                continue;
+
+            if (descendant is DomText textNode)
             {
                 text.Append(textNode.Data);
             }
-            else if (child is DomElement element &&
-                     !IsHtmlOrSvgScript(element) &&
-                     !string.Equals(element.TagName, "#shadow-root", StringComparison.Ordinal))
+            else if (descendant is DomElement element &&
+                     (IsHtmlOrSvgScript(element) ||
+                      string.Equals(element.TagName, "#shadow-root", StringComparison.Ordinal)))
             {
-                AppendNonScriptText(element, text);
+                skipped = element;
             }
         }
     }

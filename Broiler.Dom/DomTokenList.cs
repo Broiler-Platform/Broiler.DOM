@@ -74,8 +74,20 @@ public sealed class DomTokenList
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
     // Broiler-Falsified-If: the empty string, or a token differing only in letter case, is reported present
     // Broiler-Human:        PENDING
-    public bool Contains(string token) =>
-        !string.IsNullOrEmpty(token) && Parse().Contains(token);
+    public bool Contains(string token)
+    {
+        if (string.IsNullOrEmpty(token))
+            return false;
+
+        // Selector matching and script ask this often, so it looks in the attribute and builds no set.
+        var raw = Value.AsSpan();
+        foreach (var range in raw.SplitAny(AsciiWhitespace))
+        {
+            if (raw[range].SequenceEqual(token))
+                return true;
+        }
+        return false;
+    }
 
     /// <summary>Adds each token to the set (no-op for tokens already present).</summary>
     // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s7.1; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF

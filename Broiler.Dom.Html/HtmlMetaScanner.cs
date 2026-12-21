@@ -25,36 +25,8 @@ public static class HtmlMetaScanner
     // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=TBF
     // Broiler-Falsified-If: a meta tag spelled inside a comment or inside a script, style, textarea or title body is returned as the header's content
     // Broiler-Human:        PENDING
-    public static string? FindHttpEquivContent(string html, string headerName, bool trimHeader = false)
-    {
-        ArgumentNullException.ThrowIfNull(headerName);
-        if (string.IsNullOrWhiteSpace(html))
-            return null;
-
-        foreach (var token in new HtmlTokenizer().Tokenize(html))
-        {
-            if (token.Type != TokenType.StartTag ||
-                !string.Equals(token.Name, "meta", StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            if (!token.Attributes.TryGetValue("http-equiv", out var httpEquiv))
-                continue;
-
-            var matchValue = trimHeader ? httpEquiv?.Trim() : httpEquiv;
-            if (!string.Equals(matchValue, headerName, StringComparison.OrdinalIgnoreCase))
-                continue;
-
-            if (token.Attributes.TryGetValue("content", out var content) &&
-                !string.IsNullOrWhiteSpace(content))
-            {
-                return content;
-            }
-        }
-
-        return null;
-    }
+    public static string? FindHttpEquivContent(string html, string headerName, bool trimHeader = false) =>
+        FindAllHttpEquivContents(html, headerName, trimHeader).FirstOrDefault();
 
     /// <summary>
     /// Enumerates the <c>content</c> attribute values of all <c>&lt;meta http-equiv="..."&gt;</c>
@@ -66,7 +38,10 @@ public static class HtmlMetaScanner
     public static IEnumerable<string> FindAllHttpEquivContents(string html, string headerName, bool trimHeader = false)
     {
         ArgumentNullException.ThrowIfNull(headerName);
-        if (string.IsNullOrWhiteSpace(html))
+
+        // Most sources have no such attribute, and need no tokenizing to tell: the tokenizer lowercases
+        // an attribute's name but never decodes it, so the name is there as text or not at all.
+        if (html?.Contains("http-equiv", StringComparison.OrdinalIgnoreCase) != true)
             yield break;
 
         foreach (var token in new HtmlTokenizer().Tokenize(html))

@@ -74,9 +74,13 @@ public static class DomSlotting
         var host = shadowRoot.Host;
         var assigned = new List<DomNode>();
 
+        // The nodes one slot accepts all have the same slot name, so the first slot of that name, which
+        // may be another one, gets either all of them or none: finding it once is enough.
+        bool? isAssignedSlot = null;
         foreach (var child in host.ChildNodes)
         {
-            if (FindAssignedSlot(child) == slot)
+            if (SlotAcceptsNode(slot, child) &&
+                (isAssignedSlot ??= ReferenceEquals(FindAssignedSlot(child), slot)))
             {
                 if (flatten && child is DomElement childSlot &&
                     string.Equals(childSlot.LocalName, "slot", StringComparison.OrdinalIgnoreCase))

@@ -38,6 +38,11 @@ public static class HtmlScriptScanner
     // Broiler-Human:        PENDING
     public static IEnumerable<HtmlScriptTag> EnumerateScripts(string html)
     {
+        // Without this text there is no such tag: the tokenizer lowercases a name but never decodes it.
+        ArgumentNullException.ThrowIfNull(html);
+        if (!html.Contains("<script", StringComparison.OrdinalIgnoreCase))
+            yield break;
+
         HtmlToken? open = null;
         var content = new StringBuilder();
 
