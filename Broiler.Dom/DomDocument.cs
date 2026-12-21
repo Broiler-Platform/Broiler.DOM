@@ -185,7 +185,7 @@ public sealed class DomDocument : DomNode
     // Broiler-Human:        PENDING
     internal void UpdateElementId(DomElement element, string? oldId, string? newId)
     {
-        if (!element.IsConnected)
+        if (!element.IsInDocumentTree)
             return;
 
         UnindexId(oldId, element);
@@ -219,9 +219,9 @@ public sealed class DomDocument : DomNode
     }
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: an element inside a subtree that is connected as a whole is not found by GetElementById afterwards
+    // Broiler-Falsified-If: an element inside a subtree that enters the document tree as a whole is not found by GetElementById afterwards
     // Broiler-Human:        PENDING
-    internal void IndexConnectedSubtree(DomNode root)
+    internal void IndexSubtree(DomNode root)
     {
         for (DomNode? node = root; node is not null; node = node.NextInTree(root))
         {
@@ -231,9 +231,9 @@ public sealed class DomDocument : DomNode
     }
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: an element in the shadow tree of a removed host keeps its id entry, so once its id changes and it moves into the document GetElementById returns it for the old id
+    // Broiler-Falsified-If: an element removed from the document, or one in the shadow tree of a removed host, is kept in memory by the index
     // Broiler-Human:        PENDING
-    internal void UnindexConnectedSubtree(DomNode root)
+    internal void UnindexSubtree(DomNode root)
     {
         for (DomNode? node = root; node is not null; node = node.NextInTree(root))
         {
@@ -247,28 +247,21 @@ public sealed class DomDocument : DomNode
     /// order, or <see langword="null"/> (DOM <c>getElementById</c>).
     /// </summary>
     /// <remarks>
-    /// The index behind this is keyed by shadow-including connectedness, because that is what
-    /// decides when an id is added and removed, so it also holds elements inside a shadow tree.
-    /// <c>getElementById</c> searches this document's own descendants, which a shadow tree is not
-    /// one of — hence the root check on the single-candidate path, where the tree walk that the
-    /// ambiguous path takes would already have answered correctly. The two used to disagree: with
-    /// one element carrying an id the encapsulated one came back, with two it did not.
+    /// <c>getElementById</c> searches this document's own descendants, which the elements of a shadow
+    /// tree are not. The index behind it therefore holds the elements in the document tree and no
+    /// others: a shadow tree leaves with its host, without passing through here.
     /// </remarks>
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: with a single indexed candidate inside a shadow tree, GetElementById returns that element instead of null
+    // Broiler-Falsified-If: an element inside a shadow tree is returned, or the first of two elements with the id in tree order is not
     // Broiler-Human:        PENDING
     public DomElement? GetElementById(string id)
     {
         if (!_elementsById.TryGetValue(id, out var candidates) || candidates.Count == 0)
             return null;
 
-        if (candidates.Count == 1)
-        {
-            var only = candidates.First();
-            return ReferenceEquals(only.GetRootNode(), this) ? only : null;
-        }
-
-        return Descendants().OfType<DomElement>().FirstOrDefault(candidates.Contains);
+        return candidates.Count == 1
+            ? candidates.First()
+            : Descendants().OfType<DomElement>().FirstOrDefault(candidates.Contains);
     }
 
     /// <summary>

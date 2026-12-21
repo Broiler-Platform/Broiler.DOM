@@ -267,6 +267,9 @@ public sealed class DomTreeWalker
 // Broiler-Human:        PENDING
 public sealed class DomNodeIterator : IDisposable
 {
+    // The document whose removals adjust the iterator. Kept, because the root can be adopted by another
+    // document before the iterator is disposed of.
+    private readonly DomDocument _document;
     private int _lastKnownIndex = -1;
     private readonly Func<DomNode, DomFilterResult>? _filter;
     private readonly Dictionary<DomNode, int> _snapshotIndices = new(ReferenceEqualityComparer.Instance);
@@ -283,7 +286,8 @@ public sealed class DomNodeIterator : IDisposable
         WhatToShow = whatToShow;
         ReferenceNode = root;
         PointerBeforeReferenceNode = true;
-        root.OwnerDocument.Mutated += OnMutation;
+        _document = root.OwnerDocument;
+        _document.Mutated += OnMutation;
         _filter = filter;
     }
 
@@ -296,14 +300,14 @@ public sealed class DomNodeIterator : IDisposable
     public bool PointerBeforeReferenceNode { get; private set; }
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: after the root is adopted into another document, Dispose() unsubscribes from the new owner document and leaves OnMutation attached to the document it subscribed to at construction
+    // Broiler-Falsified-If: a disposed iterator is still reachable from a document's Mutated event, as when the root was adopted into another document in the meantime
     // Broiler-Human:        PENDING
     public void Dispose()
     {
         if (_disposed)
             return;
         _disposed = true;
-        Root.OwnerDocument.Mutated -= OnMutation;
+        _document.Mutated -= OnMutation;
         _snapshot = null;
         _snapshotIndices.Clear();
     }

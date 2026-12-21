@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Broiler.Dom.Tests;
 
 public sealed class DomKernelTests
@@ -500,6 +502,54 @@ public sealed class DomKernelTests
                 tree = parent;
             }
             return tree;
+        }
+    }
+
+    [Fact(Timeout = 600000)]
+    public void A_Document_Keeps_Nothing_That_Has_Left_It()
+    {
+        var document = CreateHtmlDocument(out var body);
+        var gone = Leave(document, body);
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.All(gone, static item => Assert.False(item.Reference.IsAlive, item.What));
+        GC.KeepAlive(document);
+
+        // Not inlined, so that no local keeps the objects alive.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static (string What, WeakReference Reference)[] Leave(DomDocument document, DomElement body)
+        {
+            var element = document.CreateElement("p");
+            element.SetAttribute("id", "a");
+            body.AppendChild(element);
+            body.RemoveChild(element);
+
+            // Its shadow tree leaves with the host, without a removal of its own.
+            var host = document.CreateElement("div");
+            body.AppendChild(host);
+            var inner = document.CreateElement("p");
+            inner.SetAttribute("id", "b");
+            host.AttachShadow(DomShadowRootMode.Open).AppendChild(inner);
+            body.RemoveChild(host);
+
+            // Disposed of only once their root belongs to another document.
+            var root = document.CreateElement("div");
+            var range = new DomRange(root);
+            var iterator = new DomNodeIterator(root);
+            new DomDocument().AdoptNode(root);
+            range.Dispose();
+            iterator.Dispose();
+
+            return
+            [
+                ("removed element", new WeakReference(element)),
+                ("element in the shadow tree of a removed host", new WeakReference(inner)),
+                ("disposed range", new WeakReference(range)),
+                ("disposed iterator", new WeakReference(iterator)),
+            ];
         }
     }
 

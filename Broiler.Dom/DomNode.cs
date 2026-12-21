@@ -212,6 +212,9 @@ public abstract partial class DomNode
 
     public bool IsConnected => GetRootNode(composed: true) is DomDocument;
 
+    // The DOM's "in a document tree": connected, and not only through a shadow host.
+    internal bool IsInDocumentTree => GetRootNode() is DomDocument;
+
     public ulong TreeVersion { get; private set; }
 
     public DomNode AppendChild(DomNode node) => InsertBefore(node, null);
@@ -255,8 +258,8 @@ public abstract partial class DomNode
         var previousSibling = index > 0 ? Children[index - 1] : null;
         LinkChild(index, node);
 
-        if (IsConnected)
-            targetDocument.IndexConnectedSubtree(node);
+        if (IsInDocumentTree)
+            targetDocument.IndexSubtree(node);
 
         MarkChanged();
         targetDocument.RecordMutation()?.Invoke(new DomMutationRecord(
@@ -315,7 +318,7 @@ public abstract partial class DomNode
         var previousSibling = index > 0 ? Children[index - 1] : null;
         LinkChild(index, node);
 
-        // No Index/UnindexConnectedSubtree pair: connectedness is invariant across a move, so the
+        // No Index/UnindexSubtree pair: a move never leaves its tree, so the
         // id index the two would tear down and rebuild is already correct.
         oldParent.MarkChanged();
         if (!ReferenceEquals(oldParent, this))
@@ -397,8 +400,8 @@ public abstract partial class DomNode
         var previousSibling = child.PreviousSibling;
         var nextSibling = child.NextSibling;
 
-        if (child.IsConnected)
-            document.UnindexConnectedSubtree(child);
+        if (IsInDocumentTree)
+            document.UnindexSubtree(child);
 
         _children!.RemoveAt(child.IndexInParent);
         child.ParentNode = null;
@@ -675,11 +678,12 @@ public abstract partial class DomNode
         if (!Children.IsEmpty && document.HasRemovingHandlers && IsConnected)
             document.RaiseRemoving(new DomRemoval(this, ChildrenOnly: true));
 
+        var isIndexed = IsInDocumentTree;
         var removed = Children.ToArray();
         foreach (var child in removed)
         {
-            if (child.IsConnected)
-                document.UnindexConnectedSubtree(child);
+            if (isIndexed)
+                document.UnindexSubtree(child);
             child.ParentNode = null;
         }
         _children?.Clear();
@@ -692,16 +696,16 @@ public abstract partial class DomNode
             foreach (var child in fragChildren)
             {
                 LinkChild(Children.Length, child);
-                if (IsConnected)
-                    document.IndexConnectedSubtree(child);
+                if (isIndexed)
+                    document.IndexSubtree(child);
             }
             added = fragChildren.Length == 0 ? null : fragChildren;
         }
         else if (node is not null)
         {
             LinkChild(0, node);
-            if (IsConnected)
-                document.IndexConnectedSubtree(node);
+            if (isIndexed)
+                document.IndexSubtree(node);
             added = [node];
         }
 

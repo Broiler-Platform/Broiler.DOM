@@ -16,7 +16,9 @@ public class DomRange : IDisposable
     private DomNode _endContainer;
     private int _endOffset;
 
-    private readonly bool _tracksMutations;
+    // The document whose mutations adjust the range, or null when the host does that. Kept, because the
+    // root can be adopted by another document before the range is disposed of.
+    private readonly DomDocument? _trackedDocument;
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=4; Fingerprint=TBF
     // Broiler-Falsified-If: a range built with this constructor does not adjust its start offset when a child before that offset is removed from the start container
@@ -42,9 +44,11 @@ public class DomRange : IDisposable
         Root = root ?? throw new ArgumentNullException(nameof(root));
         _startContainer = root;
         _endContainer = root;
-        _tracksMutations = trackMutations;
         if (trackMutations)
-            root.OwnerDocument.Mutated += OnMutation;
+        {
+            _trackedDocument = root.OwnerDocument;
+            _trackedDocument.Mutated += OnMutation;
+        }
     }
 
     public DomNode Root { get; }
@@ -165,15 +169,15 @@ public class DomRange : IDisposable
     }
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=TBF
-    // Broiler-Falsified-If: after Root is adopted into another document, Dispose leaves the range subscribed to the original document's Mutated event, so its boundaries still move on removals there
+    // Broiler-Falsified-If: a disposed range is still reachable from a document's Mutated event, as when Root was adopted into another document in the meantime
     // Broiler-Human:        PENDING
     public void Dispose()
     {
         if (_disposed)
             return;
         _disposed = true;
-        if (_tracksMutations)
-            Root.OwnerDocument.Mutated -= OnMutation;
+        if (_trackedDocument is not null)
+            _trackedDocument.Mutated -= OnMutation;
     }
 
     /// <summary>
