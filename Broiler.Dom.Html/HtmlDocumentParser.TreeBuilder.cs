@@ -1,0 +1,762 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
+using System.Linq;
+
+namespace Broiler.Dom.Html;
+
+// Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=TBF
+// Broiler-Falsified-If: two parses at once share state, so that the open elements or flags of one show in the tree of the other
+// Broiler-Human:        PENDING
+public sealed partial class HtmlDocumentParser
+{
+    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
+    // Broiler-Falsified-If: a second <body> start tag creates a new body element, or overwrites an attribute the existing one has, instead of adding the attributes that are missing there
+    // Broiler-Human:        PENDING
+    private static readonly HashSet<string> StructuralTags = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "html", "head", "body"
+    };
+
+    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
+    // Broiler-Falsified-If: a <div> or <img> start tag before any body content is appended to the head instead of the body
+    // Broiler-Human:        PENDING
+    private static readonly HashSet<string> HeadMetadataElements = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "style", "link", "meta", "base", "basefont", "bgsound", "script", "noscript", "title"
+    };
+
+    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
+    // Broiler-Falsified-If: a <div> or <table> start tag while a <p> is the current node nests inside the paragraph instead of closing it
+    // Broiler-Human:        PENDING
+    private static readonly HashSet<string> PClosers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "address", "article", "aside", "blockquote", "details", "dialog",
+        "dd", "div", "dl", "dt", "fieldset", "figcaption", "figure",
+        "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header",
+        "hgroup", "hr", "li", "main", "nav", "ol", "p", "pre", "section",
+        "table", "ul"
+    };
+
+    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
+    // Broiler-Falsified-If: non-whitespace text whose current node is a table, tbody or tr becomes a child of that element instead of being fostered out
+    // Broiler-Human:        PENDING
+    private static readonly HashSet<string> TableElements = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "table", "thead", "tbody", "tfoot", "tr"
+    };
+
+    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
+    // Broiler-Falsified-If: a start tag outside a table's content model, such as <div>, becomes a child of a table, tbody or tr element
+    // Broiler-Human:        PENDING
+    private static readonly HashSet<string> TableChildElements = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "caption", "colgroup", "col", "thead", "tbody", "tfoot", "tr",
+        "td", "th", "style", "script", "template"
+    };
+
+    /// <summary>
+    /// One parse: what tree construction (HTML §13.2.6) carries from token to token, and a method for
+    /// each kind of token.
+    /// </summary>
+    /// <remarks>
+    /// It also answers the two questions HTML §13.2.5 leaves to tree construction
+    /// (<see cref="IHtmlTokenizerFeedback"/>): whether a start tag's element is HTML (so a
+    /// <c>&lt;style&gt;</c> or <c>&lt;title&gt;</c> switches the tokenizer to RAWTEXT or RCDATA, and an
+    /// SVG one does not), and whether a CDATA section is in foreign content. Tokens are pulled one at a
+    /// time, so each answer sees every earlier token in the tree.
+    /// </remarks>
+    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6; IP=Low; Security=High; Resources=6; Fingerprint=TBF
+    // Broiler-Falsified-If: with an <svg> open, a <style> start tag is answered as HTML content, so the tokenizer reads the SVG style's text as RAWTEXT
+    // Broiler-Human:        PENDING
+    private sealed partial class TreeBuilder : IHtmlTokenizerFeedback
+    {
+        private readonly DomDocument _document;
+        private readonly DomElement _root;
+        private readonly DomElement _head;
+        private readonly DomElement _body;
+        private readonly HtmlParseOptions _options;
+        private readonly int _declarativeShadowRootFloor;
+        private readonly List<HtmlParseDiagnostic> _diagnostics = [];
+
+        // The stack of open elements. The body stays at its bottom for the whole parse, so there is
+        // always a current node.
+        private readonly Stack<DomElement> _openElements = new();
+
+        // Parse errors, when they are asked for, and where each element opened by a start tag began,
+        // so that one still open at end of input is reported at its start tag rather than at the end.
+        private readonly HtmlParseErrorSink? _errors;
+        private readonly Dictionary<DomElement, int>? _startTags;
+
+        // The template elements whose contents are a declarative shadow root rather than their own
+        // fragment. Parse-local by construction: these templates are never in the tree, so the map
+        // dies with the parse, and a template that reaches a caller always carries its own
+        // TemplateContents.
+        private readonly Dictionary<DomElement, DomShadowRoot> _shadowContents = [];
+
+        // The HTML title elements the parse inserts into the document — not into a template's contents
+        // or a declarative shadow root — in the order it meets them. The document's title element is
+        // the first of them in tree order (HTML §4.2.2, "the title element"; document.title reads
+        // it), settled once the tree is built, and the result's Title is its text.
+        private List<DomElement>? _titleElements;
+
+        // The open elements no end tag in the markup may close: the body at the bottom of the stack,
+        // and in a fragment every element the string wrapper opened, or the foreign context element
+        // opened ahead of the markup — the context element included, which the fragment parsing
+        // algorithm (§13.4) never puts on the stack at all.
+        private readonly int _endTagFloor;
+
+        // The document's head and body exist from the start here, so these two flags stand in for
+        // the insertion modes that decide where inter-element whitespace belongs (HTML §13.2.6.4):
+        // "before html"/"before head" ignore it, "in head" keeps it in the head, and "after head"
+        // puts it in the html element, between head and body.
+        private bool _headOpened;
+        private bool _headClosed;
+
+        // Whether anything has gone into the body, or its start tag has been met.
+        private bool _bodyOpened;
+
+        // HTML §13.2.6.4.1: the parser starts in the "initial" insertion mode, and only a DOCTYPE
+        // token seen there becomes the document's DocumentType. Comments and ASCII whitespace keep it
+        // there; anything else ends it, and every later mode ("before html" onward, and the fragment
+        // parsing algorithm, which never enters "initial") ignores a DOCTYPE as a parse error. A
+        // DocumentType node is the only document-mode signal this component emits, so a DOCTYPE
+        // accepted after content turned a quirks-mode page into a standards-mode one for every
+        // consumer of the tree.
+        private bool _initialInsertionMode = true;
+
+        // Decided where the initial insertion mode ends, as HTML §13.2.6.4.1 decides it: by the
+        // DOCTYPE token that ends it, or by its absence. A source that never leaves the mode is in
+        // quirks mode, which is why this starts true.
+        private bool _quirksMode = true;
+
+        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=TBF
+        // Broiler-Falsified-If: a node the document held before the parse is still in it afterwards
+        // Broiler-Human:        PENDING
+        public TreeBuilder(
+            DomDocument document,
+            HtmlParseOptions options,
+            int declarativeShadowRootFloor,
+            bool reportParseErrors,
+            DomElement? fragmentContext)
+        {
+            _document = document;
+            _options = options;
+            _declarativeShadowRootFloor = declarativeShadowRootFloor;
+            _endTagFloor = Math.Max(1, declarativeShadowRootFloor);
+            if (reportParseErrors)
+            {
+                _errors = new HtmlParseErrorSink(_diagnostics);
+                _startTags = [];
+            }
+
+            foreach (var child in document.ChildNodes.ToArray())
+                document.RemoveChild(child);
+
+            _root = document.CreateElement("html");
+            _head = document.CreateElement("head");
+            _body = document.CreateElement("body");
+            document.AppendChild(_root);
+            _root.AppendChild(_head);
+            _root.AppendChild(_body);
+            _openElements.Push(_body);
+
+            // A fragment in an SVG or MathML context starts with that context open, where the string
+            // wrapper's markup would have opened an HTML element of its name. Nothing is tokenized ahead
+            // of the caller's markup, so the tokenizer starts in the data state, which is the state
+            // §13.4 gives any context that is not an HTML element; and the parse is past the initial
+            // insertion mode and in the body, as "reset the insertion mode appropriately" leaves it for
+            // such a context ("in body"). The context is the current node until the markup opens an
+            // element, which makes it the adjusted current node Process asks about.
+            if (fragmentContext is not null)
+            {
+                _body.AppendChild(fragmentContext);
+                _openElements.Push(fragmentContext);
+                _bodyOpened = true;
+                _initialInsertionMode = false;
+            }
+        }
+
+        private DomElement CurrentNode => _openElements.Peek();
+
+        bool IHtmlTokenizerFeedback.AdjustedCurrentNodeIsForeign => !HtmlForeignContent.IsHtml(CurrentNode);
+
+        bool IHtmlTokenizerFeedback.IsHtmlContent(HtmlToken startTag) =>
+            !UsesForeignContentRules(startTag) || HtmlForeignContent.IsBreakout(startTag);
+
+        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=TBF
+        // Broiler-Falsified-If: markup between a <template>'s tags changes the live document, as a <body onload> start tag inside a template copies onload onto the document's body
+        // Broiler-Human:        PENDING
+        public HtmlDocumentParseResult Build(string html)
+        {
+            foreach (var token in new HtmlTokenizer().TokenizeWith(html, _errors, this))
+                Process(token);
+
+            // Only the first HTML title element counts. The text of every title used to be appended, so
+            // two titles in a head gave both, and an icon's SVG title joined the page's.
+            var documentTitle = FirstInTreeOrder(_titleElements);
+            return new HtmlDocumentParseResult(_document, documentTitle?.TextContent.Trim() ?? string.Empty, _diagnostics)
+            {
+                IsQuirksMode = _quirksMode,
+            };
+        }
+
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6; IP=Low; Security=High; Resources=6; Fingerprint=TBF
+        // Broiler-Falsified-If: a U+00A0 before the first tag leaves the parse in the initial insertion mode
+        // Broiler-Human:        PENDING
+        private void Process(HtmlToken token)
+        {
+            // Decided here, ahead of the switch, rather than in the methods it calls: ProcessCharacters
+            // drops whitespace before the head exists — testing Unicode whitespace, so U+00A0 with it —
+            // and a U+00A0 must still end the initial mode.
+            var inInitialInsertionMode = _initialInsertionMode;
+            if (inInitialInsertionMode && !StaysInInitialInsertionMode(token))
+                LeaveInitialInsertionMode(token);
+
+            // The tree construction dispatcher (HTML §13.2.6): inside SVG and MathML, a token is
+            // processed by the rules for foreign content, unless it is HTML content again at an
+            // integration point. A token those rules hand back is processed below as HTML.
+            if (UsesForeignContentRules(token) && ProcessForeignContent(token))
+                return;
+
+            switch (token.Type)
+            {
+                case TokenType.Doctype:
+                    ProcessDoctype(token, inInitialInsertionMode);
+                    break;
+                case TokenType.StartTag:
+                    ProcessStartTag(token);
+                    break;
+                case TokenType.EndTag:
+                    ProcessEndTag(token);
+                    break;
+                case TokenType.Character:
+                    ProcessCharacters(token);
+                    break;
+                case TokenType.Comment:
+                    ProcessComment(token);
+                    break;
+                case TokenType.EndOfFile:
+                    ReportUnclosedElements(token.SourceOffset);
+                    break;
+            }
+        }
+
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=High; Resources=1; Fingerprint=TBF
+        // Broiler-Falsified-If: a source without a DOCTYPE is put in standards mode
+        // Broiler-Human:        PENDING
+        private void LeaveInitialInsertionMode(HtmlToken token)
+        {
+            _initialInsertionMode = false;
+            _quirksMode = token.Type != TokenType.Doctype
+                || HtmlDocumentQueries.IsQuirksDoctype(token.Name, token.PublicId, token.SystemId);
+            if (token.Type != TokenType.Doctype)
+            {
+                _errors?.Report("missing-doctype",
+                    "The document does not begin with a DOCTYPE, which renders it in quirks mode.",
+                    Math.Max(token.SourceOffset, 0));
+            }
+        }
+
+        // A DOCTYPE after the initial insertion mode is a parse error and ignored: no
+        // node, quirks mode (which, with no mode property, is just that absence). The
+        // first named DOCTYPE used to go in before <html> wherever it appeared, so
+        // `<p>x</p><!DOCTYPE html>` read as standards where Chromium gives
+        // document.doctype === null. The mode flag also covers what the old
+        // `DocumentType is null` guard did: the first DOCTYPE ends the mode, so a second
+        // one is never in it, and the constructor removed the document's own children. A
+        // nameless DOCTYPE (`<!DOCTYPE>`) ends the mode too, so the named one after it is
+        // ignored; that the nameless token creates no node itself is a separate gap.
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=High; Resources=1; Fingerprint=TBF
+        // Broiler-Falsified-If: a DOCTYPE after content becomes the document's DocumentType
+        // Broiler-Human:        PENDING
+        private void ProcessDoctype(HtmlToken token, bool inInitialInsertionMode)
+        {
+            if (!inInitialInsertionMode)
+            {
+                _errors?.Report("unexpected-doctype",
+                    "A DOCTYPE after the start of the document is ignored and does not set its mode.",
+                    token.SourceOffset);
+            }
+            else if (!string.IsNullOrWhiteSpace(token.Name))
+            {
+                _document.InsertBefore(_document.CreateDocumentType(token.Name, token.PublicId, token.SystemId), _root);
+                if (_errors is not null && IsLegacyDoctype(token))
+                {
+                    _errors.Report("legacy-doctype",
+                        "This DOCTYPE is not <!DOCTYPE html>; by its name and identifiers a browser may render the document in quirks or limited-quirks mode.",
+                        token.SourceOffset);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Whether a DOCTYPE is a parse error in the "initial" insertion mode (HTML §13.2.6.4.1): a name
+        /// other than <c>html</c>, a public identifier, or a system identifier other than
+        /// <c>about:legacy-compat</c>. The tokenizer gives an absent identifier as the empty string, so an
+        /// empty one written out (<c>PUBLIC ""</c>) counts as absent here.
+        /// </summary>
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=Low; Resources=1; Fingerprint=TBF
+        // Broiler-Falsified-If: a plain <!DOCTYPE html> with no identifiers is reported as legacy-doctype
+        // Broiler-Human:        PENDING
+        private static bool IsLegacyDoctype(HtmlToken token) =>
+            !string.Equals(token.Name, "html", StringComparison.Ordinal) ||
+            token.PublicId.Length > 0 ||
+            token.SystemId.Length > 0 && !string.Equals(token.SystemId, "about:legacy-compat", StringComparison.Ordinal);
+
+        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=TBF
+        // Broiler-Falsified-If: a <meta> or <title> start tag before the body starts leaves the head without that element
+        // Broiler-Human:        PENDING
+        private void ProcessStartTag(HtmlToken token)
+        {
+            var tag = token.Name;
+            if (string.IsNullOrEmpty(tag))
+                return;
+
+            if (StructuralTags.Contains(tag))
+            {
+                MergeStructuralTag(tag, token);
+                return;
+            }
+
+            // An <svg/> or <math/> in HTML content acknowledges its flag: it is the start of
+            // foreign content, inserted and popped at once.
+            var foreignRoot = tag is "svg" or "math";
+            if (_errors is not null && token.SelfClosing && !VoidElements.Contains(tag) && !foreignRoot)
+                _errors.Report("non-void-html-element-start-tag-with-trailing-solidus", TrailingSolidusMessage(tag), token.SourceOffset);
+
+            if (tag is "title")
+                InsertTitle(token);
+            else if (!_bodyOpened && HeadMetadataElements.Contains(tag))
+                InsertMetadata(tag, token);
+            else
+                InsertElement(tag, token, foreignRoot);
+        }
+
+        // The html, head and body elements exist from the start, so their start tags open nothing and
+        // only add attributes.
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: a second <body> or <html> start tag overwrites an attribute the element already has instead of only adding missing ones
+        // Broiler-Human:        PENDING
+        private void MergeStructuralTag(string tag, HtmlToken token)
+        {
+            // "In body" ignores these inside a template (HTML §13.2.6.4.7): what is between
+            // a template's tags is inert, and does not change the document around it.
+            if (IsInTemplate())
+                return;
+
+            var target = tag switch { "html" => _root, "head" => _head, _ => _body };
+            _headOpened |= tag is "head";
+            _bodyOpened |= tag is "body";
+            foreach (var (name, value) in token.Attributes)
+            {
+                if (!target.HasAttribute(name))
+                    target.SetAttribute(name, value);
+            }
+        }
+
+        // An SVG or MathML <title> — an inline icon's tooltip, its accessible name — never
+        // gets here: the rules for foreign content (HTML §13.2.6.5) insert it where it
+        // stands. A title at an HTML integration point is HTML content, and an HTML title
+        // element.
+        //
+        // Before the body, the "before head", "in head" and "after head" modes all put a
+        // title in the head. Once the body has started, "in body" processes it with the
+        // "in head" rules (HTML §13.2.6.4.7), which insert it at the appropriate place for
+        // inserting a node: the current node, or the foster parent in a table. Every
+        // fragment whose context is not the html or head element is past that point
+        // before its markup starts — the string wrapper opens the body, and an SVG or
+        // MathML context opens it too. Every title outside a template used to go in the
+        // head, so div.innerHTML = '<title>t</title>x' lost the title with the synthetic
+        // document it is parsed in, and a <title> in the body moved into the head. The
+        // title is always opened, a <title/> too: the flag is not acknowledged on a
+        // non-void HTML element, and its text follows in RCDATA.
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: a <title> in the body is moved into the head, or one in a template becomes the document's title
+        // Broiler-Human:        PENDING
+        private void InsertTitle(HtmlToken token)
+        {
+            var title = CreateElement(_document, token);
+            var inTemplate = IsInTemplate();
+            if (!_bodyOpened && !inTemplate)
+            {
+                _headOpened = true;
+                _head.AppendChild(title);
+            }
+            else
+            {
+                InsertionTarget(CurrentNode).AppendChild(title);
+            }
+
+            Open(title, token);
+            if (!inTemplate)
+                (_titleElements ??= []).Add(title);
+        }
+
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.4; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: a <script> before the body starts goes into the body
+        // Broiler-Human:        PENDING
+        private void InsertMetadata(string tag, HtmlToken token)
+        {
+            _headOpened = true;
+            var metadata = CreateElement(_document, token);
+            _head.AppendChild(metadata);
+            if (!VoidElements.Contains(tag) && !token.SelfClosing)
+                Open(metadata, token);
+        }
+
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=6; Fingerprint=TBF
+        // Broiler-Falsified-If: a <tr> directly inside a <table> is not put into a tbody, or a <div> there is not fostered out
+        // Broiler-Human:        PENDING
+        private void InsertElement(string tag, HtmlToken token, bool foreignRoot)
+        {
+            _bodyOpened = true;
+            AutoCloseCurrent(tag);
+
+            // HTML §13.2.6.4.7: an <svg> or <math> start tag in HTML content inserts a foreign
+            // element, with the SVG or MathML attribute adjustments, and everything after it is
+            // foreign content until it closes. Both used to be HTML elements, and so was
+            // everything inside them.
+            var element = foreignRoot
+                ? HtmlForeignContent.CreateElement(_document, token, tag == "svg" ? DomNamespaces.Svg : DomNamespaces.MathMl)
+                : CreateElement(_document, token);
+            var parent = CurrentNode;
+
+            if (tag is "tr" && HtmlForeignContent.IsHtml(parent, "table"))
+            {
+                var tbody = _document.CreateElement("tbody");
+                parent.AppendChild(tbody);
+                _openElements.Push(tbody);
+                parent = tbody;
+            }
+
+            if (_options.AllowDeclarativeShadowRoots && !token.SelfClosing &&
+                _openElements.Count > _declarativeShadowRootFloor &&
+                TryAttachDeclarativeShadowRoot(parent, token, _diagnostics, out var declarativeShadow))
+            {
+                // HTML §13.2.6.4.4 inserts this template into the stack of open elements
+                // only — never into the tree — and makes its template contents the shadow
+                // root, so everything up to </template> is parsed straight into the shadow
+                // tree and the template itself is gone once the end tag pops it.
+                _shadowContents[element] = declarativeShadow;
+                Open(element, token);
+                return;
+            }
+
+            InsertionTarget(parent, fosters: !TableChildElements.Contains(tag)).AppendChild(element);
+            if (!VoidElements.Contains(tag) && !token.SelfClosing)
+                Open(element, token);
+        }
+
+        // Makes an element the current node, and remembers where its start tag was for the error report.
+        // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
+        // Broiler-Falsified-If: an element still open at the end of the input is reported there although its start tag was written
+        // Broiler-Human:        PENDING
+        private void Open(DomElement element, HtmlToken token)
+        {
+            _openElements.Push(element);
+            _startTags?.TryAdd(element, token.SourceOffset);
+        }
+
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: text before an implied body, such as "a<p>b", is left out of the body
+        // Broiler-Human:        PENDING
+        private void ProcessCharacters(HtmlToken token)
+        {
+            if (string.IsNullOrEmpty(token.Data))
+                return;
+
+            var isWhitespace = string.IsNullOrWhiteSpace(token.Data);
+            var parent = CurrentNode;
+            if (!_bodyOpened && ReferenceEquals(parent, _body))
+            {
+                // HTML tree construction ("in head" / "after head"): leading
+                // whitespace before the body is ignored (kept in the head as
+                // non-rendering text), but the first non-whitespace character
+                // opens the body and is inserted there. Previously *all*
+                // pre-body text was redirected to the head, so a document
+                // without an explicit <body> that began with text — extremely
+                // common in WPT reftests ("Test passes if …") — silently
+                // dropped that text from the rendered output.
+                if (!isWhitespace)
+                {
+                    _bodyOpened = true;
+                }
+                else
+                {
+                    // Where the whitespace belongs depends on how far the document has got
+                    // (HTML §13.2.6.4). Before the head exists it is dropped; between
+                    // </head> and the body it belongs to the html element; inside the head
+                    // it stays there. All of it used to land in the head, which put the
+                    // newline after the doctype — and the one before <body> — inside it.
+                    if (!_headOpened)
+                        return;
+
+                    parent = _headClosed ? _root : _head;
+                }
+            }
+
+            var target = InsertionTarget(parent, fosters: !isWhitespace);
+            if (ReferenceEquals(target, _root))
+            {
+                // "after head" whitespace goes where the spec's insertion point is — after
+                // the head — but this builder creates the body up front, so appending to
+                // the html element would put it after the body instead.
+                _root.InsertBefore(_document.CreateTextNode(token.Data), _body);
+            }
+            else
+            {
+                InsertText(target, token.Data);
+            }
+        }
+
+        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: a comment before any body content goes into the body
+        // Broiler-Human:        PENDING
+        private void ProcessComment(HtmlToken token)
+        {
+            var parent = !_bodyOpened && ReferenceEquals(CurrentNode, _body) ? _head : CurrentNode;
+            InsertionPoint(parent).AppendChild(_document.CreateComment(token.Data ?? string.Empty));
+        }
+
+        // HTML §13.2.6.1, "insert a character": text goes into the Text node already at the insertion
+        // point when there is one. Adjacent character tokens are rare here — the tokenizer emits a
+        // whole run up to the next '<' — but a CDATA section is one of them: the text before, inside
+        // and after <![CDATA[...]]> is one text node, as in a browser.
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=High; Resources=4; Fingerprint=TBF
+        // Broiler-Falsified-If: the text on both sides of a CDATA section in an svg becomes more than one text node
+        // Broiler-Human:        PENDING
+        private void InsertText(DomNode target, string data)
+        {
+            if (target.LastChild is DomText previous)
+                previous.AppendData(data);
+            else
+                target.AppendChild(_document.CreateTextNode(data));
+        }
+
+        // An element an end tag stands for — the <p> of a stray </p>, the <br> of a </br> — inserted
+        // where a start tag's element would go, and closed at once.
+        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: the br of a </br> takes what follows it as children
+        // Broiler-Human:        PENDING
+        private void InsertClosedElement(string name)
+        {
+            _bodyOpened = true;
+            InsertionTarget(CurrentNode).AppendChild(_document.CreateElement(name));
+        }
+
+        // Where a node goes whose place is parent: into it, or in front of the table when parent is a
+        // part of one that does not take the node.
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: text between a <table> and its first <tr> goes into the table, or a <tr> there goes in front of it
+        // Broiler-Human:        PENDING
+        private DomNode InsertionTarget(DomElement parent, bool fosters = true) =>
+            fosters && IsHtmlTablePart(parent) ? FosterParent() : InsertionPoint(parent);
+
+        /// <summary>
+        /// Where a node inserted into <paramref name="parent"/> actually goes (HTML §13.2.6.1, "the
+        /// appropriate place for inserting a node"). A <c>&lt;template&gt;</c> takes no children of its
+        /// own: everything between its tags belongs to its template contents (§4.12.3), so insertions
+        /// are redirected into that fragment — or, for a template that declared a shadow root, into
+        /// the shadow root that became its contents.
+        /// </summary>
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=High; Resources=1; Fingerprint=TBF
+        // Broiler-Falsified-If: a node inserted while a <template> or a declarative shadow template is the current node lands in the template element's own child list
+        // Broiler-Human:        PENDING
+        private DomNode InsertionPoint(DomElement parent) =>
+            _shadowContents.TryGetValue(parent, out var shadow)
+                ? shadow
+                : parent.TemplateContents ?? (DomNode)parent;
+
+        /// <remarks>
+        /// HTML §13.2.6.1 fosters into the last table's <em>parent node</em>, which need not be an
+        /// element: a table written inside a <c>&lt;template&gt;</c> hangs off the contents fragment,
+        /// and one inside a declarative shadow root hangs off the shadow root. Narrowing the parent to
+        /// <see cref="DomElement"/> turned both into the fallback, so
+        /// <c>&lt;template&gt;&lt;table&gt;&lt;div&gt;</c> put the div in the body — markup the
+        /// template model exists to keep inert, back in the document tree where every query here sees
+        /// it again. The reverse case, a template <em>below</em> the table, needs nothing: a template
+        /// is then the current node, which is not a table, so nothing is fostered at all.
+        /// </remarks>
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: fostered content, such as text between <table> and <tr>, is placed after the table in its parent rather than immediately before it
+        // Broiler-Human:        PENDING
+        private DomNode FosterParent()
+        {
+            foreach (var element in _openElements)
+            {
+                if (HtmlForeignContent.IsHtml(element, "table"))
+                    return element.ParentNode ?? _body;
+            }
+            return _body;
+        }
+
+        /// <summary>
+        /// Whether <paramref name="element"/> is an HTML table, tbody, thead, tfoot or tr — a current node
+        /// that fosters out what the table does not take. An SVG or MathML element of one of those names
+        /// takes it as content.
+        /// </summary>
+        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=TBF
+        // Broiler-Falsified-If: text inside an SVG element named tr is fostered out of the svg instead of becoming that element's child
+        // Broiler-Human:        PENDING
+        private static bool IsHtmlTablePart(DomElement element) =>
+            HtmlForeignContent.IsHtml(element) && TableElements.Contains(element.LocalName);
+
+        /// <summary>Whether any element still open is a <c>&lt;template&gt;</c>.</summary>
+        /// <remarks>
+        /// Asked only by the branches that answer "where does this go" with the document's head rather
+        /// than the current insertion point. Inside a template those would pull content back out of the
+        /// inert fragment the Standard just put it in — and, for a <c>&lt;title&gt;</c>, make markup
+        /// that renders nothing the document's title.
+        /// </remarks>
+        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: a <title> inside a <template> that is not the current node, as in <template><div><title>, is moved into the document head
+        // Broiler-Human:        PENDING
+        private bool IsInTemplate()
+        {
+            foreach (var element in _openElements)
+            {
+                if (HtmlForeignContent.IsHtml(element, "template"))
+                    return true;
+            }
+
+            return false;
+        }
+
+        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=TBF
+        // Broiler-Falsified-If: a <tr> start tag while a cell of the previous row is open nests the new row inside that row instead of closing both
+        // Broiler-Human:        PENDING
+        private void AutoCloseCurrent(string incomingTag)
+        {
+            if (!HtmlForeignContent.IsHtml(CurrentNode))
+                return;
+
+            var current = CurrentNode.LocalName;
+            var close =
+                current is "p" && PClosers.Contains(incomingTag) ||
+                current is "li" && incomingTag is "li" ||
+                current is "dd" or "dt" && incomingTag is "dd" or "dt" ||
+                current is "td" or "th" && incomingTag is "td" or "th" or "tr" ||
+                current is "tr" && incomingTag is "tr" ||
+                current is "thead" or "tbody" or "tfoot" && incomingTag is "thead" or "tbody" or "tfoot" ||
+                current is "option" && incomingTag is "option" or "optgroup" ||
+                current is "optgroup" && incomingTag is "optgroup";
+            if (close)
+                _openElements.Pop();
+        }
+
+        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: a tag name holding U+212A KELVIN SIGN, such as lin followed by that sign, yields an element whose local name is the ASCII link
+        // Broiler-Human:        PENDING
+        private static DomElement CreateElement(DomDocument document, HtmlToken token)
+        {
+            var element = document.CreateElement(token.Name ?? throw new InvalidOperationException("A start tag must have a name."));
+            CopyAttributes(element, token);
+            return element;
+        }
+
+        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: an attribute of the token is missing on the element, or has another value there
+        // Broiler-Human:        PENDING
+        private static void CopyAttributes(DomElement element, HtmlToken token)
+        {
+            if (!token.HasAttributes)
+                return;
+
+            foreach (var (name, value) in token.Attributes)
+                element.SetAttribute(name, value);
+        }
+
+        /// <summary>
+        /// Attribute values that put <c>shadowrootmode</c> in a state other than "none", and the
+        /// encapsulation mode each one asks for (HTML §4.12.3).
+        /// </summary>
+        // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
+        // Broiler-Falsified-If: the value closed maps to an open shadow root, so the host's ShadowRoot property exposes a tree declared closed
+        // Broiler-Human:        PENDING
+        private static readonly Dictionary<string, DomShadowRootMode> ShadowRootModes =
+            new(StringComparer.OrdinalIgnoreCase)
+            {
+                ["open"] = DomShadowRootMode.Open,
+                ["closed"] = DomShadowRootMode.Closed,
+            };
+
+        /// <summary>
+        /// Attaches a shadow root to <paramref name="intendedParent"/> when <paramref name="token"/> is
+        /// a <c>&lt;template&gt;</c> start tag declaring one (HTML §13.2.6.4.4, the "in head" insertion
+        /// mode's template start tag), and reports it as the template's contents.
+        /// </summary>
+        /// <remarks>
+        /// All four <c>shadowroot*</c> attributes are read, not just the mode: the other three are the
+        /// options <c>attachShadow</c> takes, and an author who wrote them meant them. The three
+        /// besides the mode are HTML boolean attributes, so presence is the value.
+        /// <para>
+        /// Attaching can legitimately fail — the intended parent may be an element that hosts no shadow
+        /// tree, or may already host one, which is how the Standard makes only the first declarative
+        /// shadow root on a host win. Both are parse errors and neither is fatal: the template stays an
+        /// ordinary, inert template and a diagnostic records why, because a document is not worth
+        /// refusing over one template a browser would simply leave alone.
+        /// </para>
+        /// </remarks>
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.4; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: a shadowrootmode value other than open or closed once trimmed, such as none or auto, attaches a shadow root instead of leaving an ordinary template
+        // Broiler-Human:        PENDING
+        private static bool TryAttachDeclarativeShadowRoot(
+            DomElement intendedParent,
+            HtmlToken token,
+            List<HtmlParseDiagnostic> diagnostics,
+            [NotNullWhen(true)] out DomShadowRoot? shadowRoot)
+        {
+            shadowRoot = null;
+            if (!string.Equals(token.Name, "template", StringComparison.OrdinalIgnoreCase) ||
+                !token.Attributes.TryGetValue("shadowrootmode", out var declaredMode) ||
+                !ShadowRootModes.TryGetValue(declaredMode?.Trim() ?? string.Empty, out var mode))
+            {
+                return false;
+            }
+
+            try
+            {
+                shadowRoot = intendedParent.AttachShadow(
+                    mode,
+                    delegatesFocus: token.Attributes.ContainsKey("shadowrootdelegatesfocus"),
+                    slotAssignment: DomSlotAssignmentMode.Named,
+                    clonable: token.Attributes.ContainsKey("shadowrootclonable"),
+                    serializable: token.Attributes.ContainsKey("shadowrootserializable"));
+                return true;
+            }
+            catch (DomException exception)
+            {
+                diagnostics.Add(new HtmlParseDiagnostic(
+                    $"A <template shadowrootmode=\"{declaredMode}\"> inside <{intendedParent.LocalName}> " +
+                    $"stays an ordinary template: {exception.Message}"));
+                return false;
+            }
+        }
+
+        /// <summary>The element of <paramref name="elements"/> that comes first in tree order.</summary>
+        /// <remarks>
+        /// The first one the parse met is usually first in the tree too — a head title before any body
+        /// title, and each title in the body after everything inserted ahead of it — but not a fostered
+        /// one: content fostered out of a table is placed outside it, while a title the parse meets later,
+        /// in a cell, is inside it.
+        /// </remarks>
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s4.2.2; IP=Low; Security=Low; Resources=1; Fingerprint=TBF
+        // Broiler-Falsified-If: a document whose first title in tree order is not the first one parsed, as in a table whose cell holds a title after one fostered out of it, reports the fostered title's text
+        // Broiler-Human:        PENDING
+        private static DomElement? FirstInTreeOrder(List<DomElement>? elements)
+        {
+            if (elements is null)
+                return null;
+
+            var first = elements[0];
+            for (var i = 1; i < elements.Count; i++)
+            {
+                if ((elements[i].CompareDocumentPosition(first) & DomDocumentPosition.Following) != 0)
+                    first = elements[i];
+            }
+
+            return first;
+        }
+    }
+}
