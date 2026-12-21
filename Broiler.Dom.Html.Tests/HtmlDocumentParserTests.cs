@@ -75,6 +75,18 @@ public sealed class HtmlDocumentParserTests
     }
 
     [Fact(Timeout = 600000)]
+    public void A_Second_Html_Or_Body_Tag_Only_Adds_Attributes_That_Are_Missing()
+    {
+        var document = HtmlDocumentParser.ParseDocument(
+            "<!DOCTYPE html><html lang=a><body class=a>x<body class=b title=t><html lang=b dir=ltr>").Document;
+
+        Assert.Equal("a", document.Body!.GetAttribute("class"));
+        Assert.Equal("t", document.Body.GetAttribute("title"));
+        Assert.Equal("a", document.DocumentElement!.GetAttribute("lang"));
+        Assert.Equal("ltr", document.DocumentElement.GetAttribute("dir"));
+    }
+
+    [Fact(Timeout = 600000)]
     public void Leading_Text_Without_Body_Tag_Opens_The_Body()
     {
         // A document without an explicit <body> that begins with non-whitespace

@@ -131,7 +131,7 @@ public sealed class HtmlDocumentParser
     private static readonly IReadOnlySet<string> VoidElements = HtmlElementNames.VoidElements;
 
     // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a second <body> start tag creates a new body element instead of carrying its attributes onto the existing one
+    // Broiler-Falsified-If: a second <body> start tag creates a new body element, or overwrites an attribute the existing one has, instead of adding the attributes that are missing there
     // Broiler-Human:        PENDING
     private static readonly HashSet<string> StructuralTags = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -654,6 +654,11 @@ public sealed class HtmlDocumentParser
 
                     if (StructuralTags.Contains(tag))
                     {
+                        // "In body" ignores these inside a template (HTML §13.2.6.4.7): what is between
+                        // a template's tags is inert, and does not change the document around it.
+                        if (IsInTemplate(openElements))
+                            break;
+
                         var target = tag.Equals("html", StringComparison.OrdinalIgnoreCase)
                             ? root
                             : tag.Equals("head", StringComparison.OrdinalIgnoreCase) ? head : body;
@@ -661,7 +666,13 @@ public sealed class HtmlDocumentParser
                             headOpened = true;
                         if (tag.Equals("body", StringComparison.OrdinalIgnoreCase))
                             bodyOpened = true;
-                        CopyAttributes(target, token);
+
+                        // The element exists already, so the tag adds the attributes it does not have.
+                        foreach (var (name, value) in token.Attributes)
+                        {
+                            if (!target.HasAttribute(name))
+                                target.SetAttribute(name, value);
+                        }
                         break;
                     }
 
@@ -1461,7 +1472,7 @@ public sealed class HtmlDocumentParser
     }
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-    // Broiler-Falsified-If: a second <body> or <html> start tag overwrites an attribute the element already has instead of only adding missing ones
+    // Broiler-Falsified-If: an attribute of the token is missing on the element, or has another value there
     // Broiler-Human:        PENDING
     private static void CopyAttributes(DomElement element, HtmlToken token)
     {
