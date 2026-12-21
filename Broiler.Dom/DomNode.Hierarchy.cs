@@ -7,12 +7,14 @@ namespace Broiler.Dom;
 // Broiler-Human:        PENDING
 public abstract partial class DomNode
 {
+    private bool CanHaveChildren => this is not (DomText or DomComment or DomDocumentType);
+
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=TBF
     // Broiler-Falsified-If: called on a DomText, DomComment or DomDocumentType node it returns instead of throwing HierarchyRequestError
     // Broiler-Human:        PENDING
     private void EnsureCanHaveChildren()
     {
-        if (this is DomText or DomComment or DomDocumentType)
+        if (!CanHaveChildren)
             throw DomException.HierarchyRequest($"{NodeType} nodes cannot have children.");
     }
 
@@ -44,7 +46,7 @@ public abstract partial class DomNode
 
         // Validate the resulting child order before removal, adoption, or notifications.
         // Exclude both a moved node and a replaced child when checking document uniqueness.
-        var children = document._children
+        var children = document.OwnChildren()
             .Where(child => !ReferenceEquals(child, node) && !ReferenceEquals(child, replacedChild))
             .ToList();
         var insertionIndex = referenceNode is null ? children.Count : children.IndexOf(referenceNode);

@@ -363,7 +363,7 @@ public static class HtmlSerializer
         GetChildren: static node => node is DomElement { TemplateContents: { } contents }
             ? contents.ChildNodes
             : node.ChildNodes,
-        GetAttributes: static node => node is DomElement element
+        GetAttributes: static node => node is DomElement { HasAttributes: true } element
             ? element.Attributes.Values.Select(static attribute =>
                 new KeyValuePair<string, string>(attribute.QualifiedName, attribute.Value))
             : [],

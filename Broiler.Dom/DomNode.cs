@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
@@ -11,15 +11,15 @@ namespace Broiler.Dom;
 
 public abstract partial class DomNode
 {
-    private readonly List<DomNode> _children = [];
-    private readonly ReadOnlyCollection<DomNode> _childNodes;
+    // Created on demand: text, comments and doctypes never have a child, and many elements never do.
+    private List<DomNode>? _children;
+    private ReadOnlyCollection<DomNode>? _childNodes;
     private DomDocument? _ownerDocument;
 
     protected DomNode(DomNodeType nodeType, DomDocument? ownerDocument)
     {
         NodeType = nodeType;
         _ownerDocument = ownerDocument;
-        _childNodes = _children.AsReadOnly();
     }
 
     public DomNodeType NodeType { get; }
@@ -39,7 +39,18 @@ public abstract partial class DomNode
 
     public DomNode? ParentNode { get; private set; }
 
-    public IReadOnlyList<DomNode> ChildNodes => _childNodes;
+    /// <summary>The children in tree order, as a live read-only view.</summary>
+    public IReadOnlyList<DomNode> ChildNodes =>
+        _childNodes ??= CanHaveChildren ? OwnChildren().AsReadOnly() : ReadOnlyCollection<DomNode>.Empty;
+
+    // The children as they are now, without creating the list to find out there are none. Not to be
+    // held across a call that can change them.
+    private ReadOnlySpan<DomNode> Children => CollectionsMarshal.AsSpan(_children);
+
+    // The list itself, for a change or a live view. The exchange makes threads that read ChildNodes
+    // for the first time at once agree on one list, so that no view is left on a list of its own.
+    private List<DomNode> OwnChildren() =>
+        _children ?? Interlocked.CompareExchange(ref _children, [], null) ?? _children;
 
     public DomNode ReplaceChild(DomNode node, DomNode child)
     {
@@ -68,8 +79,9 @@ public abstract partial class DomNode
             if (ParentNode is null)
                 return null;
 
-            var index = ParentNode._children.IndexOf(this);
-            return index > 0 ? ParentNode._children[index - 1] : null;
+            var siblings = ParentNode.OwnChildren();
+            var index = siblings.IndexOf(this);
+            return index > 0 ? siblings[index - 1] : null;
         }
     }
 
@@ -80,16 +92,15 @@ public abstract partial class DomNode
             if (ParentNode is null)
                 return null;
 
-            var index = ParentNode._children.IndexOf(this);
-            return index >= 0 && index + 1 < ParentNode._children.Count
-                ? ParentNode._children[index + 1]
-                : null;
+            var siblings = ParentNode.OwnChildren();
+            var index = siblings.IndexOf(this);
+            return index >= 0 && index + 1 < siblings.Count ? siblings[index + 1] : null;
         }
     }
 
-    public DomNode? FirstChild => _children.Count == 0 ? null : _children[0];
+    public DomNode? FirstChild => _children is { Count: > 0 } ? _children[0] : null;
 
-    public DomNode? LastChild => _children.Count == 0 ? null : _children[^1];
+    public DomNode? LastChild => _children is { Count: > 0 } ? _children[^1] : null;
 
     /// <summary>The DOM <c>parentElement</c>: the parent when it is an element, otherwise <c>null</c>
     /// (a document or fragment parent, or no parent at all).</summary>
@@ -104,14 +115,14 @@ public abstract partial class DomNode
     /// The DOM <c>children</c>: this node's element children in tree order, as a snapshot taken when
     /// read. Text, comment and doctype children are skipped.
     /// </summary>
-    public IReadOnlyList<DomElement> ChildElements => _children.OfType<DomElement>().ToArray();
+    public IReadOnlyList<DomElement> ChildElements => _children is null ? [] : _children.OfType<DomElement>().ToArray();
 
     /// <summary>The DOM <c>firstElementChild</c>: the first child that is an element.</summary>
     public DomElement? FirstElementChild
     {
         get
         {
-            foreach (var child in _children)
+            foreach (var child in Children)
             {
                 if (child is DomElement element)
                     return element;
@@ -125,9 +136,10 @@ public abstract partial class DomNode
     {
         get
         {
-            for (var index = _children.Count - 1; index >= 0; index--)
+            var children = Children;
+            for (var index = children.Length - 1; index >= 0; index--)
             {
-                if (_children[index] is DomElement element)
+                if (children[index] is DomElement element)
                     return element;
             }
             return null;
@@ -140,7 +152,7 @@ public abstract partial class DomNode
         get
         {
             var count = 0;
-            foreach (var child in _children)
+            foreach (var child in Children)
             {
                 if (child is DomElement)
                     count++;
@@ -206,7 +218,7 @@ public abstract partial class DomNode
 
         if (node is DomDocumentFragment fragment)
         {
-            var fragmentChildren = fragment._children.ToArray();
+            var fragmentChildren = fragment.Children.ToArray();
             foreach (var child in fragmentChildren)
                 InsertBefore(child, referenceNode);
             return fragment;
@@ -227,9 +239,10 @@ public abstract partial class DomNode
         if (referenceNode is not null && !ReferenceEquals(referenceNode.ParentNode, this))
             throw DomException.NotFound("The reference node is not a child of this node.");
 
-        var index = referenceNode is null ? _children.Count : _children.IndexOf(referenceNode);
-        var previousSibling = index > 0 ? _children[index - 1] : null;
-        _children.Insert(index, node);
+        var children = OwnChildren();
+        var index = referenceNode is null ? children.Count : children.IndexOf(referenceNode);
+        var previousSibling = index > 0 ? children[index - 1] : null;
+        children.Insert(index, node);
         node.ParentNode = this;
 
         if (IsConnected)
@@ -284,16 +297,16 @@ public abstract partial class DomNode
         // Detach from the old parent's child list WITHOUT RemoveChild: that would unindex the
         // subtree and publish a removal record, i.e. exactly the disconnection this operation
         // exists to avoid.
-        var oldIndex = oldParent._children.IndexOf(node);
-        var oldPreviousSibling = oldIndex > 0 ? oldParent._children[oldIndex - 1] : null;
-        var oldNextSibling = oldIndex + 1 < oldParent._children.Count
-            ? oldParent._children[oldIndex + 1]
-            : null;
-        oldParent._children.RemoveAt(oldIndex);
+        var oldSiblings = oldParent.OwnChildren();
+        var oldIndex = oldSiblings.IndexOf(node);
+        var oldPreviousSibling = oldIndex > 0 ? oldSiblings[oldIndex - 1] : null;
+        var oldNextSibling = oldIndex + 1 < oldSiblings.Count ? oldSiblings[oldIndex + 1] : null;
+        oldSiblings.RemoveAt(oldIndex);
 
-        var index = referenceNode is null ? _children.Count : _children.IndexOf(referenceNode);
-        var previousSibling = index > 0 ? _children[index - 1] : null;
-        _children.Insert(index, node);
+        var children = OwnChildren();
+        var index = referenceNode is null ? children.Count : children.IndexOf(referenceNode);
+        var previousSibling = index > 0 ? children[index - 1] : null;
+        children.Insert(index, node);
         node.ParentNode = this;
 
         // No Index/UnindexConnectedSubtree pair: connectedness is invariant across a move, so the
@@ -359,7 +372,8 @@ public abstract partial class DomNode
     {
         ArgumentNullException.ThrowIfNull(child);
 
-        var index = _children.IndexOf(child);
+        var children = OwnChildren();
+        var index = children.IndexOf(child);
         if (index < 0)
             throw DomException.NotFound("The node to remove is not a child of this node.");
 
@@ -375,16 +389,16 @@ public abstract partial class DomNode
             if (!ReferenceEquals(child.ParentNode, this))
                 throw DomException.NotFound(MovedWhileRemovingMessage);
 
-            index = _children.IndexOf(child);
+            index = children.IndexOf(child);
         }
 
-        var previousSibling = index > 0 ? _children[index - 1] : null;
-        var nextSibling = index + 1 < _children.Count ? _children[index + 1] : null;
+        var previousSibling = index > 0 ? children[index - 1] : null;
+        var nextSibling = index + 1 < children.Count ? children[index + 1] : null;
 
         if (child.IsConnected)
             document.UnindexConnectedSubtree(child);
 
-        _children.RemoveAt(index);
+        children.RemoveAt(index);
         child.ParentNode = null;
         MarkChanged();
         document.RecordMutation()?.Invoke(new DomMutationRecord(
@@ -401,7 +415,7 @@ public abstract partial class DomNode
         var clone = CloneShallow(OwnerDocument);
         if (deep)
         {
-            foreach (var child in _children)
+            foreach (var child in _children ?? [])
                 clone.AppendChild(child.CloneNode(true));
             CopyTemplateContents(this, clone, static child => child.CloneNode(true));
         }
@@ -462,35 +476,21 @@ public abstract partial class DomNode
             case DomElement thisEl when other is DomElement otherEl:
                 if (!string.Equals(thisEl.TagName, otherEl.TagName, StringComparison.Ordinal)
                     || !string.Equals(thisEl.NamespaceUri, otherEl.NamespaceUri, StringComparison.Ordinal)
-                    || !AttributesEqual(thisEl, otherEl))
+                    || !thisEl.HasSameAttributesAs(otherEl))
                 {
                     return false;
                 }
                 break;
         }
 
-        if (_children.Count != other._children.Count)
+        var children = Children;
+        var otherChildren = other.Children;
+        if (children.Length != otherChildren.Length)
             return false;
-        for (var index = 0; index < _children.Count; index++)
+        for (var index = 0; index < children.Length; index++)
         {
-            if (!_children[index].IsEqualNode(other._children[index]))
+            if (!children[index].IsEqualNode(otherChildren[index]))
                 return false;
-        }
-        return true;
-    }
-
-    private static bool AttributesEqual(DomElement first, DomElement second)
-    {
-        if (first.Attributes.Count != second.Attributes.Count)
-            return false;
-        foreach (var (key, attribute) in first.Attributes)
-        {
-            if (!second.Attributes.TryGetValue(key, out var other)
-                || !string.Equals(attribute.Value, other.Value, StringComparison.Ordinal)
-                || !string.Equals(attribute.QualifiedName, other.QualifiedName, StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
         }
         return true;
     }
@@ -514,11 +514,11 @@ public abstract partial class DomNode
     {
         // Snapshot each level: Descendants() is enumerated lazily by long-lived
         // consumers (querySelectorAll, getElementsByTagName, tree walkers) while
-        // script — or anchor/style reflection on the bridge — mutates _children
+        // script — or anchor/style reflection on the bridge — mutates the children
         // between MoveNext calls. Iterating the live list then throws "Collection
         // was modified" and aborts the walk (WPT issue #1143). Snapshotting is the
         // same defensive idiom the bridge uses for its Children walks.
-        foreach (var child in _children.ToArray())
+        foreach (var child in Children.ToArray())
         {
             yield return child;
             foreach (var descendant in child.Descendants())
@@ -584,33 +584,34 @@ public abstract partial class DomNode
     /// </summary>
     private void ReplaceAllChildren(DomNode? node)
     {
-        if (_children.Count == 0 && (node is null || (node is DomDocumentFragment frag && frag.ChildNodes.Count == 0)))
+        var children = OwnChildren();
+        if (children.Count == 0 && (node is null || (node is DomDocumentFragment frag && frag.Children.IsEmpty)))
             return;
 
         var document = this is DomDocument doc ? doc : OwnerDocument;
 
         // Announced once for all of them, before any goes (see RemoveChild); what goes is whatever
         // children there are once the handlers have run.
-        if (_children.Count > 0 && document.HasRemovingHandlers && IsConnected)
+        if (children.Count > 0 && document.HasRemovingHandlers && IsConnected)
             document.RaiseRemoving(new DomRemoval(this, ChildrenOnly: true));
 
-        var removed = _children.ToArray();
+        var removed = children.ToArray();
         foreach (var child in removed)
         {
             if (child.IsConnected)
                 document.UnindexConnectedSubtree(child);
             child.ParentNode = null;
         }
-        _children.Clear();
+        children.Clear();
 
         DomNode[]? added = null;
         if (node is DomDocumentFragment fragment)
         {
-            var fragChildren = fragment._children.ToArray();
-            fragment._children.Clear();
+            var fragChildren = fragment.Children.ToArray();
+            fragment._children?.Clear();
             foreach (var child in fragChildren)
             {
-                _children.Add(child);
+                children.Add(child);
                 child.ParentNode = this;
                 if (IsConnected)
                     document.IndexConnectedSubtree(child);
@@ -619,7 +620,7 @@ public abstract partial class DomNode
         }
         else if (node is not null)
         {
-            _children.Add(node);
+            children.Add(node);
             node.ParentNode = this;
             if (IsConnected)
                 document.IndexConnectedSubtree(node);
@@ -644,7 +645,7 @@ public abstract partial class DomNode
 
         // Snapshot for the same reason Descendants() does: a lazy consumer may mutate
         // the child list mid-walk (WPT issue #1143).
-        foreach (var child in node._children.ToArray())
+        foreach (var child in node.Children.ToArray())
             AppendDescendantText(child, builder);
     }
 
@@ -691,9 +692,12 @@ public abstract partial class DomNode
 
     public void Normalize()
     {
-        for (var index = 0; index < _children.Count;)
+        if (_children is not { } children)
+            return;
+
+        for (var index = 0; index < children.Count;)
         {
-            if (_children[index] is DomText text)
+            if (children[index] is DomText text)
             {
                 // DOM §4.4 "normalize": concatenate the node's contiguous exclusive Text siblings'
                 // data and set the node's data ONCE, so a characterData observer sees a single
@@ -701,7 +705,7 @@ public abstract partial class DomNode
                 // siblings are then removed. (Previously `text.Data += next.Data` per sibling, which
                 // published one CharacterData record for each merge step.)
                 System.Text.StringBuilder? merged = null;
-                while (index + 1 < _children.Count && _children[index + 1] is DomText next)
+                while (index + 1 < children.Count && children[index + 1] is DomText next)
                 {
                     merged ??= new System.Text.StringBuilder(text.Data);
                     merged.Append(next.Data);
@@ -719,7 +723,7 @@ public abstract partial class DomNode
             }
             else
             {
-                _children[index].Normalize();
+                children[index].Normalize();
             }
 
             index++;
@@ -739,7 +743,7 @@ public abstract partial class DomNode
         _ownerDocument = document;
         if (this is DomElement { TemplateContents: { } contents })
             contents.SetOwnerDocument(document);
-        foreach (var child in _children)
+        foreach (var child in Children)
             child.SetOwnerDocument(document);
     }
 
