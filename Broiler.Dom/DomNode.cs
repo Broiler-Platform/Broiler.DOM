@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
@@ -11,15 +11,19 @@ namespace Broiler.Dom;
 
 public abstract partial class DomNode
 {
-    private readonly List<DomNode> _children = [];
-    private readonly ReadOnlyCollection<DomNode> _childNodes;
+    // Created on demand: text, comments and doctypes never have a child, and many elements never do.
+    private List<DomNode>? _children;
+    private ReadOnlyCollection<DomNode>? _childNodes;
     private DomDocument? _ownerDocument;
+
+    // Where this node last stood among its siblings. Only a hint: a sibling that comes or goes before
+    // the node moves it without touching this, so IndexInParent checks it and looks again when it is off.
+    private int _indexHint;
 
     protected DomNode(DomNodeType nodeType, DomDocument? ownerDocument)
     {
         NodeType = nodeType;
         _ownerDocument = ownerDocument;
-        _childNodes = _children.AsReadOnly();
     }
 
     public DomNodeType NodeType { get; }
@@ -39,7 +43,57 @@ public abstract partial class DomNode
 
     public DomNode? ParentNode { get; private set; }
 
-    public IReadOnlyList<DomNode> ChildNodes => _childNodes;
+    /// <summary>The children in tree order, as a live read-only view.</summary>
+    public IReadOnlyList<DomNode> ChildNodes =>
+        _childNodes ??= CanHaveChildren ? OwnChildren().AsReadOnly() : ReadOnlyCollection<DomNode>.Empty;
+
+    // The children as they are now, without creating the list to find out there are none. Not to be
+    // held across a call that can change them.
+    private ReadOnlySpan<DomNode> Children => CollectionsMarshal.AsSpan(_children);
+
+    // The list itself, for a change or a live view. The exchange makes threads that read ChildNodes
+    // for the first time at once agree on one list, so that no view is left on a list of its own.
+    private List<DomNode> OwnChildren() =>
+        _children ?? Interlocked.CompareExchange(ref _children, [], null) ?? _children;
+
+    // This node's place among its siblings; it must have a parent. Takes constant time unless a sibling
+    // before it came or went since it was last asked, and a walk from sibling to sibling keeps the
+    // hints right as it goes. Every thread reading an unchanging tree stores the same, correct value.
+    internal int IndexInParent
+    {
+        get
+        {
+            var siblings = ParentNode!._children!;
+            var index = _indexHint;
+            if ((uint)index >= (uint)siblings.Count || !ReferenceEquals(siblings[index], this))
+                _indexHint = index = siblings.IndexOf(this);
+            return index;
+        }
+    }
+
+    private DomNode? SiblingAt(int offset)
+    {
+        if (ParentNode is null)
+            return null;
+
+        var siblings = ParentNode.Children;
+        var index = IndexInParent + offset;
+        if ((uint)index >= (uint)siblings.Length)
+            return null;
+
+        var sibling = siblings[index];
+        sibling._indexHint = index;
+        return sibling;
+    }
+
+    // Puts a node that has no parent into the child list at index: only the links, none of the checks,
+    // the id index or the notification.
+    private void LinkChild(int index, DomNode node)
+    {
+        OwnChildren().Insert(index, node);
+        node.ParentNode = this;
+        node._indexHint = index;
+    }
 
     public DomNode ReplaceChild(DomNode node, DomNode child)
     {
@@ -61,35 +115,13 @@ public abstract partial class DomNode
         return child;
     }
 
-    public DomNode? PreviousSibling
-    {
-        get
-        {
-            if (ParentNode is null)
-                return null;
+    public DomNode? PreviousSibling => SiblingAt(-1);
 
-            var index = ParentNode._children.IndexOf(this);
-            return index > 0 ? ParentNode._children[index - 1] : null;
-        }
-    }
+    public DomNode? NextSibling => SiblingAt(+1);
 
-    public DomNode? NextSibling
-    {
-        get
-        {
-            if (ParentNode is null)
-                return null;
+    public DomNode? FirstChild => _children is { Count: > 0 } ? _children[0] : null;
 
-            var index = ParentNode._children.IndexOf(this);
-            return index >= 0 && index + 1 < ParentNode._children.Count
-                ? ParentNode._children[index + 1]
-                : null;
-        }
-    }
-
-    public DomNode? FirstChild => _children.Count == 0 ? null : _children[0];
-
-    public DomNode? LastChild => _children.Count == 0 ? null : _children[^1];
+    public DomNode? LastChild => _children is { Count: > 0 } ? _children[^1] : null;
 
     /// <summary>The DOM <c>parentElement</c>: the parent when it is an element, otherwise <c>null</c>
     /// (a document or fragment parent, or no parent at all).</summary>
@@ -104,14 +136,14 @@ public abstract partial class DomNode
     /// The DOM <c>children</c>: this node's element children in tree order, as a snapshot taken when
     /// read. Text, comment and doctype children are skipped.
     /// </summary>
-    public IReadOnlyList<DomElement> ChildElements => _children.OfType<DomElement>().ToArray();
+    public IReadOnlyList<DomElement> ChildElements => _children is null ? [] : _children.OfType<DomElement>().ToArray();
 
     /// <summary>The DOM <c>firstElementChild</c>: the first child that is an element.</summary>
     public DomElement? FirstElementChild
     {
         get
         {
-            foreach (var child in _children)
+            foreach (var child in Children)
             {
                 if (child is DomElement element)
                     return element;
@@ -125,9 +157,10 @@ public abstract partial class DomNode
     {
         get
         {
-            for (var index = _children.Count - 1; index >= 0; index--)
+            var children = Children;
+            for (var index = children.Length - 1; index >= 0; index--)
             {
-                if (_children[index] is DomElement element)
+                if (children[index] is DomElement element)
                     return element;
             }
             return null;
@@ -140,7 +173,7 @@ public abstract partial class DomNode
         get
         {
             var count = 0;
-            foreach (var child in _children)
+            foreach (var child in Children)
             {
                 if (child is DomElement)
                     count++;
@@ -154,13 +187,9 @@ public abstract partial class DomNode
     {
         get
         {
-            var siblings = ParentNode?._children;
-            if (siblings is null)
-                return null;
-
-            for (var index = siblings.IndexOf(this) - 1; index >= 0; index--)
+            for (var node = PreviousSibling; node is not null; node = node.PreviousSibling)
             {
-                if (siblings[index] is DomElement element)
+                if (node is DomElement element)
                     return element;
             }
             return null;
@@ -172,14 +201,9 @@ public abstract partial class DomNode
     {
         get
         {
-            var siblings = ParentNode?._children;
-            var index = siblings?.IndexOf(this) ?? -1;
-            if (index < 0)
-                return null;
-
-            for (index++; index < siblings!.Count; index++)
+            for (var node = NextSibling; node is not null; node = node.NextSibling)
             {
-                if (siblings[index] is DomElement element)
+                if (node is DomElement element)
                     return element;
             }
             return null;
@@ -187,6 +211,9 @@ public abstract partial class DomNode
     }
 
     public bool IsConnected => GetRootNode(composed: true) is DomDocument;
+
+    // The DOM's "in a document tree": connected, and not only through a shadow host.
+    internal bool IsInDocumentTree => GetRootNode() is DomDocument;
 
     public ulong TreeVersion { get; private set; }
 
@@ -206,13 +233,13 @@ public abstract partial class DomNode
 
         if (node is DomDocumentFragment fragment)
         {
-            var fragmentChildren = fragment._children.ToArray();
+            var fragmentChildren = fragment.Children.ToArray();
             foreach (var child in fragmentChildren)
                 InsertBefore(child, referenceNode);
             return fragment;
         }
 
-        var targetDocument = this is DomDocument document ? document : OwnerDocument;
+        var targetDocument = OwnerDocument;
         if (!ReferenceEquals(node.OwnerDocument, targetDocument))
             targetDocument.AdoptNode(node);
 
@@ -227,16 +254,15 @@ public abstract partial class DomNode
         if (referenceNode is not null && !ReferenceEquals(referenceNode.ParentNode, this))
             throw DomException.NotFound("The reference node is not a child of this node.");
 
-        var index = referenceNode is null ? _children.Count : _children.IndexOf(referenceNode);
-        var previousSibling = index > 0 ? _children[index - 1] : null;
-        _children.Insert(index, node);
-        node.ParentNode = this;
+        var index = referenceNode?.IndexInParent ?? Children.Length;
+        var previousSibling = index > 0 ? Children[index - 1] : null;
+        LinkChild(index, node);
 
-        if (IsConnected)
-            targetDocument.IndexConnectedSubtree(node);
+        if (IsInDocumentTree)
+            targetDocument.IndexSubtree(node);
 
         MarkChanged();
-        targetDocument.PublishMutation(new DomMutationRecord(
+        targetDocument.RecordMutation()?.Invoke(new DomMutationRecord(
             DomMutationType.ChildList,
             this,
             AddedNodes: [node],
@@ -279,24 +305,20 @@ public abstract partial class DomNode
         if (ReferenceEquals(oldParent, this) && ReferenceEquals(node.NextSibling, referenceNode))
             return node;
 
-        var document = this is DomDocument self ? self : OwnerDocument;
+        var document = OwnerDocument;
 
         // Detach from the old parent's child list WITHOUT RemoveChild: that would unindex the
         // subtree and publish a removal record, i.e. exactly the disconnection this operation
         // exists to avoid.
-        var oldIndex = oldParent._children.IndexOf(node);
-        var oldPreviousSibling = oldIndex > 0 ? oldParent._children[oldIndex - 1] : null;
-        var oldNextSibling = oldIndex + 1 < oldParent._children.Count
-            ? oldParent._children[oldIndex + 1]
-            : null;
-        oldParent._children.RemoveAt(oldIndex);
+        var oldPreviousSibling = node.PreviousSibling;
+        var oldNextSibling = node.NextSibling;
+        oldParent._children!.RemoveAt(node.IndexInParent);
 
-        var index = referenceNode is null ? _children.Count : _children.IndexOf(referenceNode);
-        var previousSibling = index > 0 ? _children[index - 1] : null;
-        _children.Insert(index, node);
-        node.ParentNode = this;
+        var index = referenceNode?.IndexInParent ?? Children.Length;
+        var previousSibling = index > 0 ? Children[index - 1] : null;
+        LinkChild(index, node);
 
-        // No Index/UnindexConnectedSubtree pair: connectedness is invariant across a move, so the
+        // No Index/UnindexSubtree pair: a move never leaves its tree, so the
         // id index the two would tear down and rebuild is already correct.
         oldParent.MarkChanged();
         if (!ReferenceEquals(oldParent, this))
@@ -304,13 +326,13 @@ public abstract partial class DomNode
 
         // Observers still see the move as a removal from the old parent and an insertion into the
         // new one — the spec queues both records; only the disconnection is skipped.
-        document.PublishMutation(new DomMutationRecord(
+        document.RecordMutation()?.Invoke(new DomMutationRecord(
             DomMutationType.ChildList,
             oldParent,
             RemovedNodes: [node],
             PreviousSibling: oldPreviousSibling,
             NextSibling: oldNextSibling));
-        document.PublishMutation(new DomMutationRecord(
+        document.RecordMutation()?.Invoke(new DomMutationRecord(
             DomMutationType.ChildList,
             this,
             AddedNodes: [node],
@@ -330,7 +352,7 @@ public abstract partial class DomNode
         if (this is not (DomDocument or DomDocumentFragment or DomElement))
             throw DomException.HierarchyRequest($"{NodeType} nodes cannot be a moveBefore parent.");
 
-        if (ReferenceEquals(node, this) || InclusiveAncestors().Contains(node))
+        if (node.IsHostIncludingAncestorOf(this))
             throw DomException.HierarchyRequest("A node cannot be moved into itself or one of its descendants.");
 
         // Only Element and CharacterData are movable; a fragment has no single identity to
@@ -359,11 +381,10 @@ public abstract partial class DomNode
     {
         ArgumentNullException.ThrowIfNull(child);
 
-        var index = _children.IndexOf(child);
-        if (index < 0)
+        if (!ReferenceEquals(child.ParentNode, this))
             throw DomException.NotFound("The node to remove is not a child of this node.");
 
-        var document = this is DomDocument owner ? owner : OwnerDocument;
+        var document = OwnerDocument;
 
         // What has to happen before a node leaves the document -- a browser blurs the focused element
         // there -- happens while it is still connected and still here. Its handlers can run script,
@@ -374,20 +395,18 @@ public abstract partial class DomNode
             document.RaiseRemoving(new DomRemoval(child, ChildrenOnly: false));
             if (!ReferenceEquals(child.ParentNode, this))
                 throw DomException.NotFound(MovedWhileRemovingMessage);
-
-            index = _children.IndexOf(child);
         }
 
-        var previousSibling = index > 0 ? _children[index - 1] : null;
-        var nextSibling = index + 1 < _children.Count ? _children[index + 1] : null;
+        var previousSibling = child.PreviousSibling;
+        var nextSibling = child.NextSibling;
 
-        if (child.IsConnected)
-            document.UnindexConnectedSubtree(child);
+        if (IsInDocumentTree)
+            document.UnindexSubtree(child);
 
-        _children.RemoveAt(index);
+        _children!.RemoveAt(child.IndexInParent);
         child.ParentNode = null;
         MarkChanged();
-        document.PublishMutation(new DomMutationRecord(
+        document.RecordMutation()?.Invoke(new DomMutationRecord(
             DomMutationType.ChildList,
             this,
             RemovedNodes: [child],
@@ -396,40 +415,63 @@ public abstract partial class DomNode
         return child;
     }
 
-    public DomNode CloneNode(bool deep = false)
-    {
-        var clone = CloneShallow(OwnerDocument);
-        if (deep)
-        {
-            foreach (var child in _children)
-                clone.AppendChild(child.CloneNode(true));
-            CopyTemplateContents(this, clone, static child => child.CloneNode(true));
-        }
+    public DomNode CloneNode(bool deep = false) =>
+        deep ? CopyTree(OwnerDocument) : CloneShallow(OwnerDocument);
 
-        return clone;
+    /// <summary>
+    /// Copies this node and everything below it into <paramref name="document"/>: the deep copy of
+    /// both <see cref="CloneNode"/> and <see cref="DomDocument.ImportNode"/>. Each copy gets its
+    /// children before it goes into its own parent, and the walk keeps the copies still waiting for
+    /// children on a stack of its own, so that a deep tree does not overflow the thread's.
+    /// </summary>
+    internal DomNode CopyTree(DomDocument document)
+    {
+        var source = this;
+        var copy = source.CloneShallow(document);
+        var parents = new Stack<DomNode>();
+        while (true)
+        {
+            if (source.FirstChild is { } child)
+            {
+                parents.Push(copy);
+                (source, copy) = (child, child.CloneShallow(document));
+                continue;
+            }
+
+            while (true)
+            {
+                source.CopyTemplateContentsTo(copy, document);
+                if (ReferenceEquals(source, this))
+                    return copy;
+
+                parents.Peek().AppendChild(copy);
+                if (source.NextSibling is { } next)
+                {
+                    (source, copy) = (next, next.CloneShallow(document));
+                    break;
+                }
+
+                (source, copy) = (source.ParentNode!, parents.Pop());
+            }
+        }
     }
 
     /// <summary>
-    /// Copies a template's contents (HTML §4.12.3's cloning steps) from <paramref name="source"/>
-    /// onto <paramref name="clone"/>, using <paramref name="copyChild"/> to produce each copy.
-    /// Does nothing when either node is not an HTML <c>&lt;template&gt;</c>.
+    /// Copies a template's contents onto its copy (HTML §4.12.3's cloning steps). They are not
+    /// children, so <see cref="CopyTree"/>'s walk does not reach them on its own, and a copy without
+    /// them would be an empty template. Does nothing for a node that is not an HTML
+    /// <c>&lt;template&gt;</c>.
     /// </summary>
-    /// <remarks>
-    /// Template contents are not children, so the deep-copy child walks in <see cref="CloneNode"/>
-    /// and <see cref="DomDocument.ImportNode"/> do not reach them on their own, and a copy that
-    /// skipped them would hand back an empty template. The two differ only in how a child is
-    /// copied — cloned into the same document, or imported into another — which is the parameter.
-    /// </remarks>
-    internal static void CopyTemplateContents(DomNode source, DomNode clone, Func<DomNode, DomNode> copyChild)
+    private void CopyTemplateContentsTo(DomNode copy, DomDocument document)
     {
-        if (source is not DomElement { TemplateContents: { } contents } ||
-            clone is not DomElement { TemplateContents: { } target })
+        if (this is not DomElement { TemplateContents: { } contents } ||
+            copy is not DomElement { TemplateContents: { } target })
         {
             return;
         }
 
         foreach (var child in contents.ChildNodes)
-            target.AppendChild(copyChild(child));
+            target.AppendChild(child.CopyTree(document));
     }
 
     /// <summary>
@@ -446,6 +488,24 @@ public abstract partial class DomNode
             return false;
         if (ReferenceEquals(this, other))
             return true;
+
+        // Both trees in step: as long as each pair of nodes has as many children, one walk ends with
+        // the other.
+        var otherRoot = other;
+        DomNode? node = this;
+        while (node is not null && other is not null)
+        {
+            if (!node.IsEqualApartFromChildren(other) || node.Children.Length != other.Children.Length)
+                return false;
+
+            node = node.NextInTree(this);
+            other = other.NextInTree(otherRoot);
+        }
+        return true;
+    }
+
+    private bool IsEqualApartFromChildren(DomNode other)
+    {
         if (NodeType != other.NodeType)
             return false;
 
@@ -462,36 +522,13 @@ public abstract partial class DomNode
             case DomElement thisEl when other is DomElement otherEl:
                 if (!string.Equals(thisEl.TagName, otherEl.TagName, StringComparison.Ordinal)
                     || !string.Equals(thisEl.NamespaceUri, otherEl.NamespaceUri, StringComparison.Ordinal)
-                    || !AttributesEqual(thisEl, otherEl))
+                    || !thisEl.HasSameAttributesAs(otherEl))
                 {
                     return false;
                 }
                 break;
         }
 
-        if (_children.Count != other._children.Count)
-            return false;
-        for (var index = 0; index < _children.Count; index++)
-        {
-            if (!_children[index].IsEqualNode(other._children[index]))
-                return false;
-        }
-        return true;
-    }
-
-    private static bool AttributesEqual(DomElement first, DomElement second)
-    {
-        if (first.Attributes.Count != second.Attributes.Count)
-            return false;
-        foreach (var (key, attribute) in first.Attributes)
-        {
-            if (!second.Attributes.TryGetValue(key, out var other)
-                || !string.Equals(attribute.Value, other.Value, StringComparison.Ordinal)
-                || !string.Equals(attribute.QualifiedName, other.QualifiedName, StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-        }
         return true;
     }
 
@@ -502,7 +539,7 @@ public abstract partial class DomNode
         {
             if (current.ParentNode is not null)
                 current = current.ParentNode;
-            else if (composed && current is DomShadowRoot shadowRoot && shadowRoot.Host is not null)
+            else if (composed && current is DomShadowRoot shadowRoot)
                 current = shadowRoot.Host;
             else
                 break;
@@ -514,16 +551,70 @@ public abstract partial class DomNode
     {
         // Snapshot each level: Descendants() is enumerated lazily by long-lived
         // consumers (querySelectorAll, getElementsByTagName, tree walkers) while
-        // script — or anchor/style reflection on the bridge — mutates _children
+        // script — or anchor/style reflection on the bridge — mutates the children
         // between MoveNext calls. Iterating the live list then throws "Collection
         // was modified" and aborts the walk (WPT issue #1143). Snapshotting is the
         // same defensive idiom the bridge uses for its Children walks.
-        foreach (var child in _children.ToArray())
+        // A level is snapshotted when the walk reaches it, after the consumer has had its parent. The
+        // levels wait on a stack here rather than in nested iterators, where each step would pass
+        // through every level above it and a deep tree would overflow the thread's stack.
+        var level = Children.ToArray();
+        var next = 0;
+        var outer = new Stack<(DomNode[] Level, int Next)>();
+        while (true)
         {
-            yield return child;
-            foreach (var descendant in child.Descendants())
-                yield return descendant;
+            if (next < level.Length)
+            {
+                var node = level[next++];
+                yield return node;
+                if (node.Children.IsEmpty)
+                    continue;
+
+                outer.Push((level, next));
+                (level, next) = (node.Children.ToArray(), 0);
+            }
+            else if (!outer.TryPop(out var parent))
+            {
+                yield break;
+            }
+            else
+            {
+                (level, next) = parent;
+            }
         }
+    }
+
+    /// <summary>
+    /// The node after this one in tree order that is still within <paramref name="root"/>, or
+    /// <see langword="null"/> at the end. A walk made of these steps allocates nothing and does not
+    /// recurse. It goes on from where its node is by then, so a consumer that can take the node away
+    /// between two steps wants <see cref="Descendants"/> instead.
+    /// </summary>
+    internal DomNode? NextInTree(DomNode root, bool skipChildren = false)
+    {
+        if (!skipChildren && FirstChild is { } child)
+            return child;
+
+        for (DomNode? node = this; node is not null && !ReferenceEquals(node, root); node = node.ParentNode)
+        {
+            if (node.NextSibling is { } sibling)
+                return sibling;
+        }
+        return null;
+    }
+
+    /// <summary>The node before this one in tree order: <see cref="NextInTree"/> the other way.</summary>
+    internal DomNode? PreviousInTree(DomNode root)
+    {
+        if (ReferenceEquals(this, root))
+            return null;
+
+        if (PreviousSibling is not { } node)
+            return ParentNode;
+
+        while (node.LastChild is { } last)
+            node = last;
+        return node;
     }
 
     public IEnumerable<DomNode> InclusiveDescendants()
@@ -558,7 +649,14 @@ public abstract partial class DomNode
                 return characterData.Data;
 
             var builder = new StringBuilder();
-            AppendDescendantText(this, builder);
+            for (DomNode? node = this; node is not null;)
+            {
+                // A host can represent text with a node class of its own, whose NodeValue is its text.
+                var isText = node.NodeType == DomNodeType.Text;
+                if (isText)
+                    builder.Append(node.NodeValue);
+                node = node.NextInTree(this, skipChildren: isText);
+            }
             return builder.ToString();
         }
         set
@@ -584,68 +682,57 @@ public abstract partial class DomNode
     /// </summary>
     private void ReplaceAllChildren(DomNode? node)
     {
-        if (_children.Count == 0 && (node is null || (node is DomDocumentFragment frag && frag.ChildNodes.Count == 0)))
+        if (Children.IsEmpty && (node is null || (node is DomDocumentFragment frag && frag.Children.IsEmpty)))
             return;
 
-        var document = this is DomDocument doc ? doc : OwnerDocument;
+        var document = OwnerDocument;
 
         // Announced once for all of them, before any goes (see RemoveChild); what goes is whatever
         // children there are once the handlers have run.
-        if (_children.Count > 0 && document.HasRemovingHandlers && IsConnected)
+        if (!Children.IsEmpty && document.HasRemovingHandlers && IsConnected)
             document.RaiseRemoving(new DomRemoval(this, ChildrenOnly: true));
 
-        var removed = _children.ToArray();
+        // Checked only now, because a handler can move this node into the one that is to go in here.
+        if (node?.IsHostIncludingAncestorOf(this) == true)
+            throw DomException.HierarchyRequest("The node replacing the children cannot contain the node whose children it replaces.");
+
+        var isIndexed = IsInDocumentTree;
+        var removed = Children.ToArray();
         foreach (var child in removed)
         {
-            if (child.IsConnected)
-                document.UnindexConnectedSubtree(child);
+            if (isIndexed)
+                document.UnindexSubtree(child);
             child.ParentNode = null;
         }
-        _children.Clear();
+        _children?.Clear();
 
         DomNode[]? added = null;
         if (node is DomDocumentFragment fragment)
         {
-            var fragChildren = fragment._children.ToArray();
-            fragment._children.Clear();
+            var fragChildren = fragment.Children.ToArray();
+            fragment._children?.Clear();
             foreach (var child in fragChildren)
             {
-                _children.Add(child);
-                child.ParentNode = this;
-                if (IsConnected)
-                    document.IndexConnectedSubtree(child);
+                LinkChild(Children.Length, child);
+                if (isIndexed)
+                    document.IndexSubtree(child);
             }
             added = fragChildren.Length == 0 ? null : fragChildren;
         }
         else if (node is not null)
         {
-            _children.Add(node);
-            node.ParentNode = this;
-            if (IsConnected)
-                document.IndexConnectedSubtree(node);
+            LinkChild(0, node);
+            if (isIndexed)
+                document.IndexSubtree(node);
             added = [node];
         }
 
         MarkChanged();
-        document.PublishMutation(new DomMutationRecord(
+        document.RecordMutation()?.Invoke(new DomMutationRecord(
             DomMutationType.ChildList,
             this,
             AddedNodes: added,
             RemovedNodes: removed.Length == 0 ? null : removed));
-    }
-
-    private static void AppendDescendantText(DomNode node, StringBuilder builder)
-    {
-        if (node.NodeType == DomNodeType.Text)
-        {
-            builder.Append(node is DomCharacterData data ? data.Data : node.NodeValue ?? string.Empty);
-            return;
-        }
-
-        // Snapshot for the same reason Descendants() does: a lazy consumer may mutate
-        // the child list mid-walk (WPT issue #1143).
-        foreach (var child in node._children.ToArray())
-            AppendDescendantText(child, builder);
     }
 
     public IEnumerable<DomNode> InclusiveAncestors()
@@ -666,7 +753,7 @@ public abstract partial class DomNode
     }
 
     public bool Contains(DomNode? other) =>
-        other is not null && (ReferenceEquals(this, other) || other.IsDescendantOf(this));
+        other is not null && (ReferenceEquals(this, other) || (!Children.IsEmpty && other.IsDescendantOf(this)));
 
     /// <summary>
     /// The nearest common inclusive ancestor of this node and <paramref name="other"/> — the deepest
@@ -680,67 +767,71 @@ public abstract partial class DomNode
     {
         if (other is null)
             return null;
-        var ancestors = InclusiveAncestors().ToHashSet();
-        foreach (var ancestor in other.InclusiveAncestors())
+
+        // Climb from both nodes at once, each going on from the other's start on running out of
+        // ancestors. Both have then climbed equally far when they meet: at the common ancestor, or past
+        // the two roots, at null.
+        DomNode? a = this, b = other;
+        while (!ReferenceEquals(a, b))
         {
-            if (ancestors.Contains(ancestor))
-                return ancestor;
+            a = a is null ? other : a.ParentNode;
+            b = b is null ? this : b.ParentNode;
         }
-        return null;
+        return a;
     }
 
     public void Normalize()
     {
-        for (var index = 0; index < _children.Count;)
+        for (var node = NextInTree(this); node is not null;)
         {
-            if (_children[index] is DomText text)
+            if (node is not DomText text)
             {
-                // DOM §4.4 "normalize": concatenate the node's contiguous exclusive Text siblings'
-                // data and set the node's data ONCE, so a characterData observer sees a single
-                // record per contiguous text run (not one per merged sibling). The following Text
-                // siblings are then removed. (Previously `text.Data += next.Data` per sibling, which
-                // published one CharacterData record for each merge step.)
-                System.Text.StringBuilder? merged = null;
-                while (index + 1 < _children.Count && _children[index + 1] is DomText next)
-                {
-                    merged ??= new System.Text.StringBuilder(text.Data);
-                    merged.Append(next.Data);
-                    RemoveChild(next);
-                }
-
-                if (merged is not null)
-                    text.Data = merged.ToString();
-
-                if (text.Data.Length == 0)
-                {
-                    RemoveChild(text);
-                    continue;
-                }
-            }
-            else
-            {
-                _children[index].Normalize();
+                node = node.NextInTree(this);
+                continue;
             }
 
-            index++;
+            // DOM §4.4 "normalize": concatenate the node's contiguous exclusive Text siblings'
+            // data and set the node's data ONCE, so a characterData observer sees a single
+            // record per contiguous text run (not one per merged sibling). The following Text
+            // siblings are then removed. (Previously `text.Data += next.Data` per sibling, which
+            // published one CharacterData record for each merge step.)
+            StringBuilder? merged = null;
+            while (text.NextSibling is DomText next)
+            {
+                merged ??= new StringBuilder(text.Data);
+                merged.Append(next.Data);
+                next.Remove();
+            }
+
+            if (merged is not null)
+                text.Data = merged.ToString();
+
+            node = text.NextInTree(this);
+            if (text.Length == 0)
+                text.Remove();
         }
     }
 
     internal abstract DomNode CloneShallow(DomDocument ownerDocument);
 
     /// <remarks>
-    /// Template contents travel with the template (HTML §4.12.3's adopting steps), and a child walk
-    /// does not reach them — the same reason <see cref="CopyTemplateContents"/> exists for the two
-    /// copying paths. Without this, adopting a template left its contents, and everything inside
-    /// them, owned by the document they came from.
+    /// Template contents travel with the template (HTML §4.12.3's adopting steps) and a shadow tree
+    /// with its host (DOM §4.5 "adopt" covers shadow-including descendants). A child walk reaches
+    /// neither — the same reason <see cref="CopyTemplateContentsTo"/> exists for the two copying
+    /// paths. Without this, adopting a template or a host left what is inside owned by the document
+    /// it came from.
     /// </remarks>
     internal void SetOwnerDocument(DomDocument document)
     {
-        _ownerDocument = document;
-        if (this is DomElement { TemplateContents: { } contents })
-            contents.SetOwnerDocument(document);
-        foreach (var child in _children)
-            child.SetOwnerDocument(document);
+        for (DomNode? node = this; node is not null; node = node.NextInTree(this))
+        {
+            node._ownerDocument = document;
+            if (node is DomElement element)
+            {
+                element.TemplateContents?.SetOwnerDocument(document);
+                element.InternalShadowRoot?.SetOwnerDocument(document);
+            }
+        }
     }
 
     protected void MarkChanged()

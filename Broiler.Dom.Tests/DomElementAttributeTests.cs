@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Broiler.Dom.Tests;
@@ -223,5 +224,111 @@ public sealed class DomElementAttributeTests
         Assert.Equal("foo:bar", attribute.LocalName);
         Assert.Null(attribute.NamespaceUri);
         Assert.Null(attribute.Name.Prefix);
+    }
+
+    [Fact(Timeout = 600000)]
+    public void Attributes_Are_Listed_In_The_Order_They_Were_Added_Whatever_Was_Removed()
+    {
+        // Against a plain list: every way of removing some and adding others, in a clone too, and in a
+        // view that was read before any of it.
+        var random = new Random(1);
+        for (var round = 0; round < 200; round++)
+        {
+            var element = new DomDocument().CreateElement("p");
+            var view = element.Attributes;
+            var expected = new List<(string Name, string Value)>();
+            for (var step = 0; step < 40; step++)
+            {
+                var name = "a" + random.Next(7);
+                var index = expected.FindIndex(attribute => attribute.Name == name);
+                if (random.Next(2) == 0)
+                {
+                    Assert.Equal(index >= 0, element.RemoveAttribute(name));
+                    if (index >= 0)
+                        expected.RemoveAt(index);
+                }
+                else
+                {
+                    element.SetAttribute(name, step.ToString());
+                    if (index >= 0)
+                        expected[index] = (name, step.ToString());
+                    else
+                        expected.Add((name, step.ToString()));
+                }
+
+                Assert.Equal(expected, view.Values.Select(static attribute => (attribute.QualifiedName, attribute.Value)));
+                Assert.Equal(expected.Select(static attribute => attribute.Name), ((DomElement)element.CloneNode()).AttributeQualifiedNames);
+                if (step == 20)
+                    element = (DomElement)element.CloneNode();
+                if (step >= 20)
+                    view = element.Attributes;
+            }
+        }
+    }
+
+    [Fact(Timeout = 600000)]
+    public void Attributes_Can_Be_Removed_While_They_Are_Listed()
+    {
+        var element = new DomDocument().CreateElement("p");
+        foreach (var name in new[] { "a", "b", "c", "d" })
+            element.SetAttribute(name, "1");
+
+        foreach (var attribute in element.Attributes.Values)
+        {
+            if (attribute.QualifiedName != "c")
+                element.RemoveAttribute(attribute.QualifiedName);
+        }
+        Assert.Equal(["c"], element.AttributeQualifiedNames);
+
+        element.SetAttribute("e", "1");
+        foreach (var name in element.AttributeQualifiedNames)
+            element.RemoveAttribute(name);
+        Assert.False(element.HasAttributes);
+    }
+
+    [Fact(Timeout = 600000)]
+    public void Reading_An_Element_And_Toggling_An_Attribute_Allocate_Nothing()
+    {
+        // Selector matching asks these of every element, and Broiler.CSS pins that they cost no memory.
+        // Measured on the second call, long before the JIT optimizes one: code it has optimized can do
+        // without an allocation that is there until then.
+        var document = new DomDocument();
+        var parent = document.CreateElement("p");
+        document.AppendChild(parent);
+        var element = document.CreateElement("input");
+        parent.Append(document.CreateElement("b"), element, document.CreateElement("i"));
+        element.SetAttribute("type", "checkbox");
+        element.SetAttribute("disabled", "");
+        element.SetAttributeNS(DomNamespaces.XLink, "xlink:href", "#a");
+
+        (string What, Func<object?> Do)[] operations =
+        [
+            ("HasAttribute", () => element.HasAttribute("disabled") ? element : null),
+            ("HasAttribute, absent", () => element.HasAttribute("hidden") ? null : element),
+            ("GetAttribute", () => element.GetAttribute("type")),
+            ("GetAttribute, namespaced", () => element.GetAttribute("xlink:href")),
+            ("GetAttributeNS", () => element.GetAttributeNS(DomNamespaces.XLink, "href")),
+            ("GetAttributeByQualifiedName", () => element.GetAttributeByQualifiedName("TYPE")),
+            ("HasAttributes", () => element.HasAttributes ? element : null),
+            ("Attributes", () => element.Attributes),
+            ("ChildNodes", () => parent.ChildNodes),
+            ("siblings", () => element.PreviousSibling == element.NextSibling ? null : element),
+            ("element siblings", () => element.PreviousElementSibling == element.NextElementSibling ? null : element),
+            ("children", () => parent.FirstChild == parent.LastChild ? null : parent.FirstElementChild),
+            ("ancestors", () => element.IsConnected && element.IsDescendantOf(parent) ? element.ParentElement : null),
+            ("toggling", () =>
+            {
+                element.RemoveAttribute("disabled");
+                element.SetAttribute("disabled", "");
+                return element;
+            }),
+        ];
+        foreach (var (what, operation) in operations)
+        {
+            Assert.NotNull(operation());
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            operation();
+            Assert.Equal((what, 0L), (what, GC.GetAllocatedBytesForCurrentThread() - before));
+        }
     }
 }

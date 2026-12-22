@@ -375,6 +375,12 @@ fix once the package is bumped.
   This is not opt-in: it is what the tree should always have been, and the bridge's
   `DivertTemplateContents` pass (`DomBridge/HtmlParsing.cs`) exists only because it was not.
   Removing that pass is the bridge's follow-up.
+- `<html>`, `<head>` and `<body>` start tags between a `<template>`'s tags, a declarative shadow
+  root's included, are ignored (HTML §13.2.6.4.7). They used to hand their attributes to the
+  document's own elements, so `<template><body onload=…>` put that `onload` on the page's body.
+  Outside a template, a second `<html>` or `<body>` start tag now only adds the attributes its
+  element does not have; it used to overwrite the ones it has. A second `<head>` start tag, which
+  the Standard ignores, still adds its attributes.
 
 **API:**
 

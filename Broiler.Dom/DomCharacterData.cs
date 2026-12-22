@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 
 namespace Broiler.Dom;
 
@@ -8,24 +9,47 @@ namespace Broiler.Dom;
 public abstract class DomCharacterData(DomNodeType nodeType, DomDocument ownerDocument, string data) : 
     DomNode(nodeType, ownerDocument)
 {
-    private string _data = data ?? throw new ArgumentNullException(nameof(data));
+    // Shorter text is copied whole for each append, which costs less than a StringBuilder does.
+    private const int LongTextLength = 512;
+
+    // The text: a string, or while one append follows another onto a long text something that is not
+    // copied whole for each: the text and one piece, then, from the second piece on, a StringBuilder.
+    // Reading it makes it a string again, so an append that is read at once costs one copy, as a
+    // plain one does; threads that read it at once each make an equal one.
+    private object _data = data ?? throw new ArgumentNullException(nameof(data));
+
+    // Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=3; Fingerprint=TBF
+    // Broiler-Falsified-If: a long text read right after one append lacks the appended piece
+    // Broiler-Human:        PENDING
+    private sealed record Appended(string Text, string Piece)
+    {
+        public override string ToString() => Text + Piece;
+    }
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=4; Fingerprint=TBF
     // Broiler-Falsified-If: a Data write that changes the value publishes no CharacterData mutation record or leaves an ancestor's TreeVersion unchanged
     // Broiler-Human:        PENDING
     public string Data
     {
-        get => _data;
+        get
+        {
+            if (_data is string text)
+                return text;
+
+            text = _data.ToString()!;
+            _data = text;
+            return text;
+        }
         set
         {
             ArgumentNullException.ThrowIfNull(value);
-            if (string.Equals(_data, value, StringComparison.Ordinal))
+            var oldValue = Data;
+            if (string.Equals(oldValue, value, StringComparison.Ordinal))
                 return;
 
-            var oldValue = _data;
             _data = value;
             MarkChanged();
-            OwnerDocument.PublishMutation(new DomMutationRecord(
+            OwnerDocument.RecordMutation()?.Invoke(new DomMutationRecord(
                 DomMutationType.CharacterData,
                 this,
                 OldValue: oldValue,
@@ -34,12 +58,17 @@ public abstract class DomCharacterData(DomNodeType nodeType, DomDocument ownerDo
     }
 
     /// <summary>The length of the character data in UTF-16 code units.</summary>
-    public int Length => _data.Length;
+    public int Length => _data switch
+    {
+        string text => text.Length,
+        Appended appended => appended.Text.Length + appended.Piece.Length,
+        var pieces => ((StringBuilder)pieces).Length,
+    };
 
     /// <summary>The character data, exposed through the canonical <see cref="DomNode.NodeValue"/>.</summary>
     // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=TBF
     // Broiler-Human:        PENDING
-    public override string? NodeValue => _data;
+    public override string? NodeValue => Data;
 
     /// <summary>
     /// Returns a substring of the character data starting at <paramref name="offset"/> with
@@ -50,19 +79,45 @@ public abstract class DomCharacterData(DomNodeType nodeType, DomDocument ownerDo
     // Broiler-Human:        PENDING
     public string SubstringData(int offset, int count)
     {
-        if (offset < 0 || offset > _data.Length || count < 0)
-            throw DomException.IndexSize($"The offset {offset} or count {count} is out of bounds (length is {_data.Length}).");
+        return Data.Substring(offset, CountWithin(offset, count));
+    }
 
-        var clampedCount = (int)Math.Min((long)count, _data.Length - offset);
-        return _data.Substring(offset, clampedCount);
+    // How many of the count code units from offset on there are.
+    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s4.10; IP=Low; Security=Medium; Resources=0; Fingerprint=TBF
+    // Broiler-Falsified-If: an offset past the end of the data, or a negative offset or count, is accepted
+    // Broiler-Human:        PENDING
+    private int CountWithin(int offset, int count)
+    {
+        if (offset < 0 || offset > Length || count < 0)
+            throw DomException.IndexSize($"The offset {offset} or count {count} is out of bounds (length is {Length}).");
+
+        return Math.Min(count, Length - offset);
     }
 
     /// <summary>
     /// Appends the specified string to the end of the character data.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=4; Fingerprint=TBF
+    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=4; Fingerprint=TBF
+    // Broiler-Falsified-If: an append nobody subscribed to leaves the document's Version or an ancestor's TreeVersion where a subscriber's presence would have moved it
     // Broiler-Human:        PENDING
-    public void AppendData(string data) => ReplaceData(_data.Length, 0, data);
+    public void AppendData(string data)
+    {
+        // A subscriber's record carries the whole text before and after, so there is nothing to save.
+        if (Length < LongTextLength || string.IsNullOrEmpty(data) || OwnerDocument.HasMutationSubscribers)
+        {
+            ReplaceData(Length, 0, data);
+            return;
+        }
+
+        _data = _data switch
+        {
+            string text => new Appended(text, data),
+            Appended appended => new StringBuilder(appended.Text).Append(appended.Piece).Append(data),
+            var pieces => ((StringBuilder)pieces).Append(data),
+        };
+        MarkChanged();
+        OwnerDocument.RecordMutation();
+    }
 
     /// <summary>
     /// Inserts the specified string at <paramref name="offset"/>.
@@ -86,12 +141,9 @@ public abstract class DomCharacterData(DomNodeType nodeType, DomDocument ownerDo
     // Broiler-Human:        PENDING
     public void ReplaceData(int offset, int count, string data)
     {
-        if (offset < 0 || offset > _data.Length || count < 0)
-            throw DomException.IndexSize($"The offset {offset} or count {count} is out of bounds (length is {_data.Length}).");
-
-        var clampedCount = (int)Math.Min((long)count, _data.Length - offset);
-        var insert = data ?? string.Empty;
-        Data = string.Concat(_data.AsSpan(0, offset), insert, _data.AsSpan(offset + clampedCount));
+        var end = offset + CountWithin(offset, count);
+        var text = Data;
+        Data = string.Concat(text.AsSpan(0, offset), data, text.AsSpan(end));
     }
 }
 

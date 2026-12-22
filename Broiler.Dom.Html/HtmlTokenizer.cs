@@ -32,6 +32,10 @@ public sealed class HtmlToken(TokenType type, string? name = null, string? data 
     bool selfClosing = false, Dictionary<string, string>? attributes = null,
     string publicId = "", string systemId = "")
 {
+    // Null for a token without attributes, which is every text, comment and end-of-file token and
+    // most tags, until someone asks for the map.
+    private Dictionary<string, string>? _attributes = attributes;
+
     /// <summary>The kind of token.</summary>
     public TokenType Type { get; } = type;
     /// <summary>Tag or doctype name (lower-cased).</summary>
@@ -41,7 +45,9 @@ public sealed class HtmlToken(TokenType type, string? name = null, string? data 
     /// <summary>Whether the tag uses self-closing syntax.</summary>
     public bool SelfClosing { get; } = selfClosing;
     /// <summary>Attribute map (keys are lower-cased).</summary>
-    public Dictionary<string, string> Attributes { get; } = attributes ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, string> Attributes => _attributes ??= new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Whether there are any <see cref="Attributes"/>, without creating the map to find out.</summary>
+    internal bool HasAttributes => _attributes is { Count: > 0 };
     /// <summary>Doctype PUBLIC identifier (empty when absent). Only set on <see cref="TokenType.Doctype"/> tokens.</summary>
     public string PublicId { get; } = publicId ?? "";
     /// <summary>Doctype SYSTEM identifier (empty when absent). Only set on <see cref="TokenType.Doctype"/> tokens.</summary>
@@ -258,7 +264,7 @@ public sealed class HtmlTokenizer
         private readonly StringBuilder _tag = new();
         private readonly StringBuilder _buf = new();
         private readonly StringBuilder _av = new();
-        private Dictionary<string, string> _attrs = NewAttrs();
+        private Dictionary<string, string>? _attrs; // null until the tag's first attribute
         private readonly StringBuilder _attributeName = new();
         private bool _selfClose, _isEnd;
 
@@ -319,7 +325,7 @@ public sealed class HtmlTokenizer
                     case State.TagOpen:
                         if (eof)
                         {
-                            Error("eof-before-tag-name", "The input ends after a '<', which is kept as text.");
+                            _errors?.Report("eof-before-tag-name", "The input ends after a '<', which is kept as text.", _pos);
                             _buf.Append('<');
                             _state = State.Data;
                         }
@@ -330,8 +336,8 @@ public sealed class HtmlTokenizer
                         }
                         else if (c == '?')
                         {
-                            Error("unexpected-question-mark-instead-of-tag-name",
-                                "'<?' opens a processing instruction, which HTML does not have; it is dropped up to its '>'.");
+                            _errors?.Report("unexpected-question-mark-instead-of-tag-name",
+                                "'<?' opens a processing instruction, which HTML does not have; it is dropped up to its '>'.", _pos);
                             _pos++;
                             SkipProcessingInstruction();
                             _state = State.Data;
@@ -348,8 +354,8 @@ public sealed class HtmlTokenizer
                         }
                         else
                         {
-                            Error("invalid-first-character-of-tag-name",
-                                $"'<' followed by {Printable(c)} does not start a tag and is kept as text (write &lt; for a literal '<').");
+                            _errors?.Report("invalid-first-character-of-tag-name",
+                                $"'<' followed by {Printable(c)} does not start a tag and is kept as text (write &lt; for a literal '<').", _pos);
                             _buf.Append('<');
                             _state = State.Data;
                         }
@@ -358,7 +364,7 @@ public sealed class HtmlTokenizer
                     case State.EndTagOpen:
                         if (eof)
                         {
-                            Error("eof-before-tag-name", "The input ends after '</', which is kept as text.");
+                            _errors?.Report("eof-before-tag-name", "The input ends after '</', which is kept as text.", _pos);
                             _buf.Append("</");
                             _state = State.Data;
                         }
@@ -370,10 +376,10 @@ public sealed class HtmlTokenizer
                         else
                         {
                             if (c == '>')
-                                Error("missing-end-tag-name", "'</>' names no element.");
+                                _errors?.Report("missing-end-tag-name", "'</>' names no element.", _pos);
                             else
-                                Error("invalid-first-character-of-tag-name",
-                                    $"'</' followed by {Printable(c)} is not an end tag; it becomes a comment up to the next '>'.");
+                                _errors?.Report("invalid-first-character-of-tag-name",
+                                    $"'</' followed by {Printable(c)} is not an end tag; it becomes a comment up to the next '>'.", _pos);
                             _buf.Clear();
                             _state = State.BogusComment;
                         }
@@ -433,8 +439,8 @@ public sealed class HtmlTokenizer
                         else
                         {
                             if (c == '=')
-                                Error("unexpected-equals-sign-before-attribute-name",
-                                    $"An '=' in <{_tag}> has no attribute name before it.");
+                                _errors?.Report("unexpected-equals-sign-before-attribute-name",
+                                    $"An '=' in <{_tag}> has no attribute name before it.", _pos);
                             Flush();
                             _attributeName.Clear();
                             _av.Clear();
@@ -459,8 +465,8 @@ public sealed class HtmlTokenizer
                         else
                         {
                             if (c is '"' or '\'' or '<')
-                                Error("unexpected-character-in-attribute-name",
-                                    $"{Printable(c)} inside an attribute name of <{_tag}> becomes part of the name.");
+                                _errors?.Report("unexpected-character-in-attribute-name",
+                                    $"{Printable(c)} inside an attribute name of <{_tag}> becomes part of the name.", _pos);
                             _attributeName.Append(char.ToLowerInvariant(c));
                             _pos++;
                         }
@@ -553,8 +559,8 @@ public sealed class HtmlTokenizer
                         else
                         {
                             if (c == '>')
-                                Error("missing-attribute-value",
-                                    $"The attribute '{_attributeName}' of <{_tag}> has an '=' and no value; it is empty.");
+                                _errors?.Report("missing-attribute-value",
+                                    $"The attribute '{_attributeName}' of <{_tag}> has an '=' and no value; it is empty.", _pos);
                             _state = State.AttributeValueUnquoted;
                         }
 
@@ -617,8 +623,8 @@ public sealed class HtmlTokenizer
                         else
                         {
                             if (c is '"' or '\'' or '<' or '=' or '`')
-                                Error("unexpected-character-in-unquoted-attribute-value",
-                                    $"{Printable(c)} inside the unquoted value of '{_attributeName}' in <{_tag}> becomes part of the value.");
+                                _errors?.Report("unexpected-character-in-unquoted-attribute-value",
+                                    $"{Printable(c)} inside the unquoted value of '{_attributeName}' in <{_tag}> becomes part of the value.", _pos);
                             _av.Append(c);
                             _pos++;
                         }
@@ -648,8 +654,8 @@ public sealed class HtmlTokenizer
                         }
                         else
                         {
-                            Error("missing-whitespace-between-attributes",
-                                $"Two attributes of <{_tag}> with no space between them.");
+                            _errors?.Report("missing-whitespace-between-attributes",
+                                $"Two attributes of <{_tag}> with no space between them.", _pos);
                             _state = State.BeforeAttributeName;
                         }
 
@@ -668,7 +674,7 @@ public sealed class HtmlTokenizer
                         }
                         else
                         {
-                            Error("unexpected-solidus-in-tag", $"A '/' inside <{_tag}> that does not end it; it is ignored.");
+                            _errors?.Report("unexpected-solidus-in-tag", $"A '/' inside <{_tag}> that does not end it; it is ignored.", _pos);
                             _state = State.BeforeAttributeName;
                         }
 
@@ -716,7 +722,7 @@ public sealed class HtmlTokenizer
                         {
                             // End of input: the text read so far is the element's (§13.2.5.2/3 emit the
                             // end-of-file token), and a trailing "</title" was already appended to it.
-                            Error("eof-in-text",
+                            _errors?.Report("eof-in-text",
                                 $"<{_rawTextTag}> has no </{_rawTextTag}>: everything after its start tag became its text.",
                                 _rawTextStart);
                             if (_buf.Length > 0)
@@ -763,9 +769,9 @@ public sealed class HtmlTokenizer
                         else
                         {
                             if (Ahead("[CDATA["))
-                                Error("cdata-in-html-content", "A CDATA section outside SVG or MathML becomes a comment.");
+                                _errors?.Report("cdata-in-html-content", "A CDATA section outside SVG or MathML becomes a comment.", _pos);
                             else
-                                Error("incorrectly-opened-comment", "'<!' not followed by '--' or DOCTYPE opens a bogus comment up to the next '>'.");
+                                _errors?.Report("incorrectly-opened-comment", "'<!' not followed by '--' or DOCTYPE opens a bogus comment up to the next '>'.", _pos);
                             _buf.Clear();
                             _state = State.BogusComment;
                         }
@@ -780,7 +786,7 @@ public sealed class HtmlTokenizer
                         var end = _input.IndexOf("]]>", _pos, StringComparison.Ordinal);
                         if (end < 0)
                         {
-                            Error("eof-in-cdata", "The input ends inside a CDATA section: everything after '<![CDATA[' is its text.", _tokenStart);
+                            _errors?.Report("eof-in-cdata", "The input ends inside a CDATA section: everything after '<![CDATA[' is its text.", _tokenStart);
                             end = _input.Length;
                         }
 
@@ -806,7 +812,7 @@ public sealed class HtmlTokenizer
                         {
                             // `<!-->`: the abrupt-closing-of-empty-comment parse error (HTML
                             // §13.2.5.43, comment start state). The comment is empty and over.
-                            Error("abrupt-closing-of-empty-comment", "'<!-->' closes the comment it opens.");
+                            _errors?.Report("abrupt-closing-of-empty-comment", "'<!-->' closes the comment it opens.", _pos);
                             _pos++;
                             yield return ComTok();
                             _state = State.Data;
@@ -841,7 +847,7 @@ public sealed class HtmlTokenizer
                         }
                         else if (c == '>')
                         {
-                            Error("abrupt-closing-of-empty-comment", "'<!--->' closes the comment it opens.");
+                            _errors?.Report("abrupt-closing-of-empty-comment", "'<!--->' closes the comment it opens.", _pos);
                             _pos++;
                             yield return ComTok();
                             _state = State.Data;
@@ -922,7 +928,7 @@ public sealed class HtmlTokenizer
                     case State.Doctype:
                         if (eof)
                         {
-                            Error("eof-in-doctype", "The input ends inside the DOCTYPE.");
+                            _errors?.Report("eof-in-doctype", "The input ends inside the DOCTYPE.", _pos);
                             yield return new HtmlToken(TokenType.Doctype) { SourceOffset = _tokenStart };
                             yield return Eof();
                             yield break;
@@ -933,7 +939,7 @@ public sealed class HtmlTokenizer
                         }
                         else if (c == '>')
                         {
-                            Error("missing-doctype-name", "'<!DOCTYPE>' names no document type, which puts the document in quirks mode.", _tokenStart);
+                            _errors?.Report("missing-doctype-name", "'<!DOCTYPE>' names no document type, which puts the document in quirks mode.", _tokenStart);
                             _pos++;
                             yield return new HtmlToken(TokenType.Doctype, name: _tag.ToString()) { SourceOffset = _tokenStart };
                             _state = State.Data;
@@ -977,7 +983,7 @@ public sealed class HtmlTokenizer
             _isEnd = end;
             _tag.Clear();
             _selfClose = false;
-            _attrs = NewAttrs();
+            _attrs = null;
             _attributeName.Clear();
             _av.Clear();
         }
@@ -997,11 +1003,14 @@ public sealed class HtmlTokenizer
             // `[attr="…"]` selector had to be written against the escaped spelling, and serializing
             // re-escaped the ampersand so a DOM round-trip corrupted the value a little more each time.
             // The downstream decode is gone with it — decoding twice would eat a level of escaping.
-            var attributeName = _attributeName.ToString();
-            if (attributeName.Length > 0 && !_attrs.ContainsKey(attributeName))
-                _attrs[attributeName] = DecodeReferences(_av.ToString());
-            else if (attributeName.Length > 0)
-                Error("duplicate-attribute", $"<{_tag}> repeats the attribute '{attributeName}'; the first value is kept.");
+            if (_attributeName.Length > 0)
+            {
+                var attributeName = _attributeName.ToString();
+                _attrs ??= NewAttrs();
+                if (!_attrs.TryAdd(attributeName, DecodeReferences(_av.ToString())))
+                    _errors?.Report("duplicate-attribute", $"<{_tag}> repeats the attribute '{attributeName}'; the first value is kept.", _pos);
+            }
+
             _attributeName.Clear();
             _av.Clear();
         }
@@ -1018,10 +1027,10 @@ public sealed class HtmlTokenizer
                 SourceOffset = _tokenStart,
             };
 
-            if (_isEnd && _attrs.Count > 0)
-                Error("end-tag-with-attributes", $"</{tagName}> has attributes; an end tag's attributes are ignored.", _tokenStart);
+            if (_isEnd && tok.HasAttributes)
+                _errors?.Report("end-tag-with-attributes", $"</{tagName}> has attributes; an end tag's attributes are ignored.", _tokenStart);
             if (_isEnd && _selfClose)
-                Error("end-tag-with-trailing-solidus", $"</{tagName}/> ends with '/', which an end tag ignores.", _tokenStart);
+                _errors?.Report("end-tag-with-trailing-solidus", $"</{tagName}/> ends with '/', which an end tag ignores.", _tokenStart);
 
             // Every state that emits a tag does it through here, so this is the one place that decides
             // the state the tokenizer resumes in — before the token is yielded. Each call site used to
@@ -1140,21 +1149,15 @@ public sealed class HtmlTokenizer
         // Broiler-Human:        PENDING
         private HtmlToken Eof() => new(TokenType.EndOfFile) { SourceOffset = _input.Length };
 
-        /// <summary>Reports a parse error at <paramref name="at"/>, or where the tokenizer is.</summary>
-        // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: with no error sink attached, a start tag with a 64,000-character name followed by 64,000 stray quote characters takes seconds, because every discarded message copies the tag name
-        // Broiler-Human:        PENDING
-        private void Error(string code, string message, int? at = null) => _errors?.Report(code, message, at ?? _pos);
-
         // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=TBF
         // Broiler-Human:        PENDING
         private void EofInTag() =>
-            Error("eof-in-tag", $"The input ends inside the <{(_isEnd ? "/" : string.Empty)}{_tag}> tag, which is dropped.", _tokenStart);
+            _errors?.Report("eof-in-tag", $"The input ends inside the <{(_isEnd ? "/" : string.Empty)}{_tag}> tag, which is dropped.", _tokenStart);
 
         // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=1; Fingerprint=TBF
         // Broiler-Human:        PENDING
         private void EofInComment() =>
-            Error("eof-in-comment", "The input ends inside a comment: everything after '<!--' is the comment.", _tokenStart);
+            _errors?.Report("eof-in-comment", "The input ends inside a comment: everything after '<!--' is the comment.", _tokenStart);
 
         /// <summary>A character as a message can show it: quoted, or by its code point when it would not show.</summary>
         // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=1; Fingerprint=TBF
@@ -1211,7 +1214,7 @@ public sealed class HtmlTokenizer
             if (_pos < _input.Length)
                 _pos++;
             else
-                Error("eof-in-doctype", "The input ends inside the DOCTYPE.", _tokenStart);
+                _errors?.Report("eof-in-doctype", "The input ends inside the DOCTYPE.", _tokenStart);
         }
 
         // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF

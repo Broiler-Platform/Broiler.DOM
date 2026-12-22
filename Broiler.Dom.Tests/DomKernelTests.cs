@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Broiler.Dom.Tests;
 
 public sealed class DomKernelTests
@@ -374,6 +376,233 @@ public sealed class DomKernelTests
         }
 
         Assert.True(visited >= 4);
+    }
+
+    [Fact(Timeout = 600000)]
+    public void Versions_Advance_Without_A_Subscriber()
+    {
+        // A mutation record is only worth building for a subscriber; the counters are not.
+        var document = CreateHtmlDocument(out var body);
+        var text = document.CreateTextNode("a");
+        var (version, treeVersion) = (document.Version, document.TreeVersion);
+
+        body.AppendChild(text);
+        body.SetAttribute("id", "b");
+        text.Data = "b";
+        text.AppendData("c");
+        body.RemoveAttribute("id");
+        body.RemoveChild(text);
+
+        Assert.Equal(version + 6, document.Version);
+        Assert.Equal(treeVersion + 6, document.TreeVersion);
+    }
+
+    [Fact(Timeout = 600000)]
+    public void Views_Read_While_Empty_Show_What_Is_Added_Later()
+    {
+        var document = CreateHtmlDocument(out var body);
+        var children = body.ChildNodes;
+        var attributes = body.Attributes;
+        Assert.Empty(children);
+        Assert.Empty(attributes);
+        Assert.Empty(document.CreateTextNode("a").ChildNodes);
+
+        var child = body.AppendChild(document.CreateElement("p"));
+        body.SetAttribute("id", "b");
+
+        Assert.Equal([child], children);
+        Assert.Equal("b", Assert.Single(attributes).Value.Value);
+    }
+
+    [Fact(Timeout = 600000)]
+    public void Siblings_Are_Right_After_Changes_Before_Between_And_Behind_Them()
+    {
+        var document = CreateHtmlDocument(out var body);
+        for (var i = 0; i < 6; i++)
+            body.AppendChild(document.CreateElement("i" + i));
+        AssertSiblings();
+
+        body.RemoveChild(body.ChildNodes[0]);
+        AssertSiblings();
+        body.InsertBefore(document.CreateTextNode("front"), body.FirstChild);
+        body.InsertBefore(document.CreateTextNode("middle"), body.ChildNodes[3]);
+        AssertSiblings();
+        body.MoveBefore(body.LastChild!, body.ChildNodes[1]);
+        body.AppendChild(body.FirstChild!);
+        AssertSiblings();
+
+        // Asked from the back, from the front and from the middle: no answer may depend on the last one.
+        void AssertSiblings()
+        {
+            var nodes = body.ChildNodes.ToArray();
+            foreach (var i in Enumerable.Range(0, nodes.Length).Reverse().Concat(Enumerable.Range(0, nodes.Length)).Append(nodes.Length / 2))
+            {
+                Assert.Same(i > 0 ? nodes[i - 1] : null, nodes[i].PreviousSibling);
+                Assert.Same(i + 1 < nodes.Length ? nodes[i + 1] : null, nodes[i].NextSibling);
+                Assert.Equal(i, body.ChildNodes.IndexOfReference(nodes[i]));
+                Assert.Equal(i, nodes.IndexOfReference(nodes[i]));
+            }
+        }
+    }
+
+    [Fact(Timeout = 600000)]
+    public void TextContent_Counts_A_Hosts_Own_Text_Node_Class()
+    {
+        var document = CreateHtmlDocument(out var body);
+        var text = new HostText(document, "b");
+        body.Append(document.CreateTextNode("a"), text, document.CreateComment("x"), document.CreateTextNode("c"));
+
+        Assert.Equal("abc", body.TextContent);
+        Assert.Equal("b", text.TextContent);
+    }
+
+    private sealed class HostText(DomDocument document, string value)
+        : DomElement(document, new DomName(null, "text"), DomNodeType.Text)
+    {
+        public override string? NodeValue => value;
+    }
+
+    [Fact(Timeout = 600000)]
+    public void No_Operation_Needs_Stack_For_Each_Level_Of_A_Deep_Tree()
+    {
+        // A page can nest elements as deep as it likes, and a stack overflow cannot be caught: it ends
+        // the process. The small stack makes one that recurses per level fail here at once.
+        Exception? failure = null;
+        var thread = new Thread(() => failure = Record.Exception(Exercise), maxStackSize: 256 * 1024);
+        thread.Start();
+        thread.Join();
+        Assert.Null(failure);
+
+        static void Exercise()
+        {
+            var (tree, same) = (Chain(), Chain());
+            var document = tree.OwnerDocument;
+
+            Assert.Equal("x", tree.TextContent);
+            Assert.True(tree.IsEqualNode(same));
+            Assert.True(tree.IsEqualNode(tree.CloneNode(true)));
+            Assert.True(tree.IsEqualNode(document.ImportNode(tree, true)));
+            Assert.Equal(20_001, tree.InclusiveDescendants().Count());
+            tree.Normalize();
+            document.AdoptNode(tree);
+            document.AppendChild(tree);
+            Assert.Equal(20_000, document.GetElementsByTagName("div").Count);
+            document.RemoveChild(tree);
+        }
+
+        // Grown from the inside out, which costs the same for every level.
+        static DomNode Chain()
+        {
+            var document = new DomDocument();
+            DomNode tree = document.CreateTextNode("x");
+            for (var i = 0; i < 20_000; i++)
+            {
+                var parent = document.CreateElement("div");
+                parent.AppendChild(tree);
+                tree = parent;
+            }
+            return tree;
+        }
+    }
+
+    [Fact(Timeout = 600000)]
+    public void A_Document_Keeps_Nothing_That_Has_Left_It()
+    {
+        var document = CreateHtmlDocument(out var body);
+        var gone = Leave(document, body);
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.All(gone, static item => Assert.False(item.Reference.IsAlive, item.What));
+        GC.KeepAlive(document);
+
+        // Not inlined, so that no local keeps the objects alive.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static (string What, WeakReference Reference)[] Leave(DomDocument document, DomElement body)
+        {
+            var element = document.CreateElement("p");
+            element.SetAttribute("id", "a");
+            body.AppendChild(element);
+            body.RemoveChild(element);
+
+            // Its shadow tree leaves with the host, without a removal of its own.
+            var host = document.CreateElement("div");
+            body.AppendChild(host);
+            var inner = document.CreateElement("p");
+            inner.SetAttribute("id", "b");
+            host.AttachShadow(DomShadowRootMode.Open).AppendChild(inner);
+            body.RemoveChild(host);
+
+            // Disposed of only once their root belongs to another document.
+            var root = document.CreateElement("div");
+            var range = new DomRange(root);
+            var iterator = new DomNodeIterator(root);
+            new DomDocument().AdoptNode(root);
+            range.Dispose();
+            iterator.Dispose();
+
+            return
+            [
+                ("removed element", new WeakReference(element)),
+                ("element in the shadow tree of a removed host", new WeakReference(inner)),
+                ("disposed range", new WeakReference(range)),
+                ("disposed iterator", new WeakReference(iterator)),
+            ];
+        }
+    }
+
+    [Fact(Timeout = 600000)]
+    public void Attributes_Keep_The_Order_They_Were_Added_In()
+    {
+        var element = new DomDocument().CreateElement("p");
+        element.SetAttribute("a", "1");
+        element.SetAttribute("b", "2");
+        element.SetAttribute("c", "3");
+
+        element.RemoveAttribute("a");
+        element.SetAttribute("d", "4");
+        element.SetAttribute("b", "5");
+
+        Assert.Equal(["b", "c", "d"], element.AttributeQualifiedNames);
+        Assert.Equal(["5", "3", "4"], element.Attributes.Values.Select(static attribute => attribute.Value));
+    }
+
+    [Fact(Timeout = 600000)]
+    public void Adopting_A_Shadow_Host_Takes_Its_Shadow_Tree_Along()
+    {
+        var document = CreateHtmlDocument(out var body);
+        var host = document.CreateElement("div");
+        body.AppendChild(host);
+        var shadow = host.AttachShadow(DomShadowRootMode.Open);
+        var inner = shadow.AppendChild(document.CreateElement("b"));
+
+        var other = new DomDocument();
+        other.AdoptNode(host);
+
+        Assert.Same(other, shadow.OwnerDocument);
+        Assert.Same(other, inner.OwnerDocument);
+    }
+
+    [Fact(Timeout = 600000)]
+    public void Replacing_Children_Refuses_A_Node_That_Contains_The_Parent()
+    {
+        // Either would make two nodes each other's parent, and the next walk up the tree endless.
+        var document = CreateHtmlDocument(out var body);
+        var parent = body.AppendChild(document.CreateElement("p"));
+        var child = parent.AppendChild(document.CreateElement("i"));
+        Assert.Equal("HierarchyRequestError", Assert.Throws<DomException>(() => child.ReplaceChildren(parent)).Name);
+
+        var target = body.AppendChild(document.CreateElement("div"));
+        target.AppendChild(document.CreateElement("b"));
+        var replacement = document.CreateElement("section");
+        document.Removing += removal =>
+        {
+            if (removal.ChildrenOnly)
+                replacement.AppendChild(target);
+        };
+        Assert.Equal("HierarchyRequestError", Assert.Throws<DomException>(() => target.ReplaceChildren(replacement)).Name);
     }
 
     private static DomDocument CreateHtmlDocument(out DomElement body)

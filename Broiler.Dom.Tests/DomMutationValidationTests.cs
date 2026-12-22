@@ -27,6 +27,33 @@ public sealed class DomMutationValidationTests
         Assert.Empty(mutations);
     }
 
+    // A shadow tree is inside its host and a template's contents are inside the template, although no
+    // parent link says so. Accepted, the cycle would keep every walk to the root from ending.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void An_Element_Cannot_Go_Into_Its_Own_Shadow_Tree_Or_Template_Contents(bool template)
+    {
+        var document = new DomDocument();
+        var element = document.CreateElement(template ? "template" : "div");
+        var inside = template ? element.TemplateContents! : element.AttachShadow(DomShadowRootMode.Closed);
+        var nested = document.CreateElement("template");
+        inside.AppendChild(nested);
+        var wrapper = document.CreateElement("div");
+        wrapper.AppendChild(element);
+
+        foreach (var parent in new DomNode[] { inside, nested, nested.TemplateContents! })
+        {
+            foreach (var node in new[] { element, wrapper })
+                Assert.Equal("HierarchyRequestError", Assert.Throws<DomException>(() => parent.AppendChild(node)).Name);
+        }
+
+        Assert.Same(element, Assert.Single(wrapper.ChildNodes));
+        Assert.Equal("HierarchyRequestError", Assert.Throws<DomException>(() => nested.ReplaceChildren(wrapper)).Name);
+        Assert.Same(nested, Assert.Single(inside.ChildNodes));
+        Assert.Empty(nested.ChildNodes);
+    }
+
     [Fact]
     public void Rejected_Document_Fragment_Replacement_Preserves_Both_Trees()
     {

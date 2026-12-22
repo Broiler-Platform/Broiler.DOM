@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading;
 
 namespace Broiler.Dom;
 
@@ -9,8 +11,9 @@ namespace Broiler.Dom;
 // Broiler-Human:        PENDING
 public class DomElement : DomNode
 {
-    private readonly Dictionary<(string? NamespaceUri, string LocalName), DomAttribute> _attributes = [];
-    private readonly ReadOnlyDictionary<(string? NamespaceUri, string LocalName), DomAttribute> _readOnlyAttributes;
+    // Created on demand, as DomNode's child list is: most elements have no attributes.
+    private AttributeMap? _attributes;
+    private ReadOnlyDictionary<(string? NamespaceUri, string LocalName), DomAttribute>? _readOnlyAttributes;
 
     // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=TBF
     // Broiler-Human:        PENDING
@@ -26,8 +29,7 @@ public class DomElement : DomNode
         : base(nodeType, ownerDocument)
     {
         Name = name;
-        _readOnlyAttributes = _attributes.AsReadOnly();
-        TemplateContents = IsHtmlTemplateName(name) ? new DomDocumentFragment(ownerDocument) : null;
+        TemplateContents = IsHtmlTemplateName(name) ? new DomDocumentFragment(ownerDocument, host: this) : null;
     }
 
     /// <summary>
@@ -86,10 +88,99 @@ public class DomElement : DomNode
     public void SetAttributeNS(string? namespaceUri, string qualifiedName, string value) =>
     SetAttributeCore(new DomName(namespaceUri, qualifiedName), value);
 
-    // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=TBF
+    /// <summary>The attributes, as a live read-only view.</summary>
+    // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=TBF
+    // Broiler-Falsified-If: a view read before the first attribute is set does not show that attribute
     // Broiler-Human:        PENDING
     public IReadOnlyDictionary<(string? NamespaceUri, string LocalName), DomAttribute> Attributes =>
-        _readOnlyAttributes;
+        _readOnlyAttributes ??= new(OwnAttributes());
+
+    /// <summary>
+    /// Whether the element has any attribute (DOM <c>hasAttributes()</c>). Unlike reading
+    /// <see cref="Attributes"/>, asking allocates nothing.
+    /// </summary>
+    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s4.9; IP=None; Security=Medium; Resources=0; Fingerprint=TBF
+    // Broiler-Falsified-If: an element whose last attribute was removed still reports having attributes
+    // Broiler-Human:        PENDING
+    public bool HasAttributes => _attributes is { Count: > 0 };
+
+    // The attribute map itself, for a change or a live view. The exchange makes threads that read
+    // Attributes for the first time at once agree on one map (see DomNode.OwnChildren).
+    // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=TBF
+    // Broiler-Falsified-If: two threads reading Attributes of a new element at once leave one of them with a view that misses attributes set later
+    // Broiler-Human:        PENDING
+    private AttributeMap OwnAttributes() =>
+        _attributes ?? Interlocked.CompareExchange(ref _attributes, new AttributeMap(), null) ?? _attributes;
+
+    /// <summary>
+    /// The attributes in the order they were added in, which is the order they are listed and serialized
+    /// in. A Dictionary keeps it, except that the first entry added after a removal takes the place of the
+    /// one removed. This one closes such a gap before it adds.
+    /// </summary>
+    /// <remarks>
+    /// An OrderedDictionary has no gaps to close, but it lacks two things that consumers count on: a
+    /// lookup in one allocates until the JIT has optimized it, where selector matching asks for attributes
+    /// all the time, and one cannot be removed from while it is listed.
+    /// </remarks>
+    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s4.9; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
+    // Broiler-Falsified-If: an attribute added after another one was removed is listed ahead of one that was there before it
+    // Broiler-Human:        PENDING
+    private sealed class AttributeMap : Dictionary<(string? NamespaceUri, string LocalName), DomAttribute>
+    {
+        private bool _hasGap;
+
+        // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=TBF
+        // Broiler-Human:        PENDING
+        public AttributeMap()
+        {
+        }
+
+        // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: a copy lists the attributes in another order than the original
+        // Broiler-Human:        PENDING
+        public AttributeMap(AttributeMap other) : base(other.Count)
+        {
+            foreach (var (key, attribute) in other)
+                Add(key, attribute);
+        }
+
+        // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: an attribute that gets a new value is listed in another place than before
+        // Broiler-Human:        PENDING
+        public void Set((string? NamespaceUri, string LocalName) key, DomAttribute attribute)
+        {
+            if (_hasGap && !ContainsKey(key))
+            {
+                var others = this.ToArray();
+                Clear();
+                foreach (var (otherKey, other) in others)
+                    Add(otherKey, other);
+                _hasGap = false;
+            }
+
+            this[key] = attribute;
+        }
+
+        // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: removing and setting the last attribute again and again writes the others anew each time
+        // Broiler-Human:        PENDING
+        public new bool Remove((string? NamespaceUri, string LocalName) key, out DomAttribute attribute)
+        {
+            if (!TryGetValue(key, out attribute))
+                return false;
+
+            // Behind the last attribute there is no gap: its place is where the next one belongs.
+            if (!_hasGap)
+            {
+                (string? NamespaceUri, string LocalName) last = default;
+                foreach (var entry in this)
+                    last = entry.Key;
+                _hasGap = last != key;
+            }
+
+            return Remove(key);
+        }
+    }
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=4; Fingerprint=TBF
     // Broiler-Falsified-If: setting Id to null leaves an id attribute in place or the element still findable by GetElementById
@@ -161,6 +252,10 @@ public class DomElement : DomNode
     // Broiler-Human:        PENDING
     private DomAttribute? FindAttributeByName(string qualifiedName)
     {
+        ArgumentNullException.ThrowIfNull(qualifiedName);
+        if (_attributes is null)
+            return null;
+
         var lowered = qualifiedName.ToLowerInvariant();
         if (_attributes.TryGetValue((null, lowered), out var attribute))
             return attribute;
@@ -184,7 +279,7 @@ public class DomElement : DomNode
     public string? GetAttributeNS(string? namespaceUri, string localName)
     {
         var key = (NormalizeNamespace(namespaceUri), localName);
-        return _attributes.TryGetValue(key, out var attribute) ? attribute.Value : null;
+        return _attributes is not null && _attributes.TryGetValue(key, out var attribute) ? attribute.Value : null;
     }
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=4; Fingerprint=TBF
@@ -226,6 +321,28 @@ public class DomElement : DomNode
         RemoveAttributeCore(attribute.NamespaceUri, attribute.LocalName);
 
     /// <summary>
+    /// The first attribute whose qualified name matches in any ASCII case, in any namespace: what the
+    /// <c>…ByQualifiedName</c> methods mean by a name.
+    /// </summary>
+    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
+    // Broiler-Falsified-If: an attribute whose qualified name differs only in ASCII case from the query is not found
+    // Broiler-Human:        PENDING
+    private DomAttribute? FindAttributeByQualifiedName(string qualifiedName)
+    {
+        ArgumentNullException.ThrowIfNull(qualifiedName);
+        if (_attributes is null)
+            return null;
+
+        foreach (var attribute in _attributes.Values)
+        {
+            if (string.Equals(attribute.QualifiedName, qualifiedName, StringComparison.OrdinalIgnoreCase))
+                return attribute;
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Attempts to retrieve an attribute by its qualified name using ASCII case-insensitive comparison.
     /// Yields <c>string.Empty</c> when absent.
     /// </summary>
@@ -234,19 +351,9 @@ public class DomElement : DomNode
     // Broiler-Human:        PENDING
     public bool TryGetAttributeByQualifiedName(string qualifiedName, out string value)
     {
-        ArgumentNullException.ThrowIfNull(qualifiedName);
-
-        foreach (var attribute in _attributes.Values)
-        {
-            if (string.Equals(attribute.QualifiedName, qualifiedName, StringComparison.OrdinalIgnoreCase))
-            {
-                value = attribute.Value;
-                return true;
-            }
-        }
-
-        value = string.Empty;
-        return false;
+        var attribute = FindAttributeByQualifiedName(qualifiedName);
+        value = attribute?.Value ?? string.Empty;
+        return attribute is not null;
     }
 
     /// <summary>
@@ -276,20 +383,9 @@ public class DomElement : DomNode
     // Broiler-Human:        PENDING
     public void SetAttributeByQualifiedName(string qualifiedName, string value)
     {
-        ArgumentNullException.ThrowIfNull(qualifiedName);
         ArgumentNullException.ThrowIfNull(value);
 
-        DomAttribute? existing = null;
-        foreach (var attribute in _attributes.Values)
-        {
-            if (string.Equals(attribute.QualifiedName, qualifiedName, StringComparison.OrdinalIgnoreCase))
-            {
-                existing = attribute;
-                break;
-            }
-        }
-
-        if (existing is { } found)
+        if (FindAttributeByQualifiedName(qualifiedName) is { } found)
             SetAttributeCore(found.Name, value);
         else
             SetAttribute(qualifiedName, value);
@@ -301,22 +397,9 @@ public class DomElement : DomNode
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=4; Fingerprint=TBF
     // Broiler-Falsified-If: removing by a qualified name that matches a namespaced attribute returns true while the attribute stays
     // Broiler-Human:        PENDING
-    public bool RemoveAttributeByQualifiedName(string qualifiedName)
-    {
-        ArgumentNullException.ThrowIfNull(qualifiedName);
-
-        DomAttribute? existing = null;
-        foreach (var attribute in _attributes.Values)
-        {
-            if (string.Equals(attribute.QualifiedName, qualifiedName, StringComparison.OrdinalIgnoreCase))
-            {
-                existing = attribute;
-                break;
-            }
-        }
-
-        return existing is { } found && RemoveAttributeCore(found.NamespaceUri, found.LocalName);
-    }
+    public bool RemoveAttributeByQualifiedName(string qualifiedName) =>
+        FindAttributeByQualifiedName(qualifiedName) is { } found &&
+        RemoveAttributeCore(found.NamespaceUri, found.LocalName);
 
     /// <summary>
     /// Looks up an attribute by namespace URI and local name, yielding its qualified name and value.
@@ -330,7 +413,7 @@ public class DomElement : DomNode
         ArgumentNullException.ThrowIfNull(localName);
 
         var ns = NormalizeNamespace(namespaceUri);
-        if (_attributes.TryGetValue((ns, localName), out var attribute))
+        if (_attributes is not null && _attributes.TryGetValue((ns, localName), out var attribute))
         {
             qualifiedName = attribute.QualifiedName;
             value = attribute.Value;
@@ -352,6 +435,8 @@ public class DomElement : DomNode
     {
         get
         {
+            if (_attributes is null)
+                yield break;
             foreach (var attribute in _attributes.Values)
                 yield return attribute.QualifiedName;
         }
@@ -363,9 +448,32 @@ public class DomElement : DomNode
     internal override DomNode CloneShallow(DomDocument ownerDocument)
     {
         var clone = new DomElement(ownerDocument, Name);
-        foreach (var attribute in _attributes.Values)
-            clone._attributes.Add((attribute.NamespaceUri, attribute.LocalName), attribute);
+        if (HasAttributes)
+            clone._attributes = new(_attributes!);
         return clone;
+    }
+
+    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s4.4; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
+    // Broiler-Falsified-If: two elements with the same attributes in a different order compare unequal, or an extra attribute on either goes unnoticed
+    // Broiler-Human:        PENDING
+    internal bool HasSameAttributesAs(DomElement other)
+    {
+        if ((_attributes?.Count ?? 0) != (other._attributes?.Count ?? 0))
+            return false;
+        if (!HasAttributes)
+            return true;
+
+        foreach (var (key, attribute) in _attributes!)
+        {
+            if (!other._attributes!.TryGetValue(key, out var match)
+                || !string.Equals(attribute.Value, match.Value, StringComparison.Ordinal)
+                || !string.Equals(attribute.QualifiedName, match.QualifiedName, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=4; Fingerprint=TBF
@@ -373,8 +481,9 @@ public class DomElement : DomNode
     // Broiler-Human:        PENDING
     private void SetAttributeCore(DomName name, string value)
     {
+        var attributes = OwnAttributes();
         var key = (name.NamespaceUri, name.LocalName);
-        var oldValue = _attributes.TryGetValue(key, out var oldAttribute)
+        var oldValue = attributes.TryGetValue(key, out var oldAttribute)
             ? oldAttribute.Value
             : null;
 
@@ -384,12 +493,12 @@ public class DomElement : DomNode
             return;
         }
 
-        _attributes[key] = new DomAttribute(name, value);
+        attributes.Set(key, new DomAttribute(name, value));
         if (name.NamespaceUri is null && string.Equals(name.LocalName, "id", StringComparison.OrdinalIgnoreCase))
             OwnerDocument.UpdateElementId(this, oldValue, value);
 
         MarkChanged();
-        OwnerDocument.PublishMutation(new DomMutationRecord(
+        OwnerDocument.RecordMutation()?.Invoke(new DomMutationRecord(
             DomMutationType.Attributes,
             this,
             AttributeName: name.QualifiedName,
@@ -404,14 +513,14 @@ public class DomElement : DomNode
     private bool RemoveAttributeCore(string? namespaceUri, string localName)
     {
         var key = (namespaceUri, localName);
-        if (!_attributes.Remove(key, out var removed))
+        if (_attributes is null || !_attributes.Remove(key, out var removed))
             return false;
 
         if (namespaceUri is null && string.Equals(localName, "id", StringComparison.OrdinalIgnoreCase))
             OwnerDocument.UpdateElementId(this, removed.Value, null);
 
         MarkChanged();
-        OwnerDocument.PublishMutation(new DomMutationRecord(
+        OwnerDocument.RecordMutation()?.Invoke(new DomMutationRecord(
             DomMutationType.Attributes,
             this,
             AttributeName: removed.QualifiedName,

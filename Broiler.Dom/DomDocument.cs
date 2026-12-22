@@ -5,7 +5,7 @@ using System.Linq;
 namespace Broiler.Dom;
 
 // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-// Broiler-Falsified-If: a script-built subtree nested about 20,000 elements deep ends the process with a stack overflow when imported deeply or connected to the document
+// Broiler-Falsified-If: templates nested in each other about 8,000 deep end the process with a stack overflow when imported deeply or adopted, because each template's contents are walked by a nested call
 // Broiler-Human:        PENDING
 public sealed class DomDocument : DomNode
 {
@@ -58,6 +58,8 @@ public sealed class DomDocument : DomNode
 
     internal bool HasRemovingHandlers => Removing is not null;
 
+    internal bool HasMutationSubscribers => Mutated is not null;
+
     internal void RaiseRemoving(DomRemoval removal) => Removing?.Invoke(removal);
 
     // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=TBF
@@ -79,7 +81,7 @@ public sealed class DomDocument : DomNode
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
     // Broiler-Falsified-If: a document whose first child is a doctype or comment returns null although an element child follows
     // Broiler-Human:        PENDING
-    public DomElement? DocumentElement => ChildNodes.OfType<DomElement>().FirstOrDefault();
+    public DomElement? DocumentElement => FirstElementChild;
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
     // Broiler-Falsified-If: Head returns an element outside the HTML namespace, such as an SVG element named head placed before the HTML head
@@ -107,7 +109,7 @@ public sealed class DomDocument : DomNode
             return node;
 
         node.SetOwnerDocument(this);
-        PublishMutation(new DomMutationRecord(
+        RecordMutation()?.Invoke(new DomMutationRecord(
             DomMutationType.Adoption,
             node,
             OldDocument: oldDocument,
@@ -116,7 +118,7 @@ public sealed class DomDocument : DomNode
     }
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: a deep import of a detached chain about 20,000 elements deep ends the process with a stack overflow in the recursive ImportNode calls
+    // Broiler-Falsified-If: a deep import of a template leaves its contents out, or in the document it came from
     // Broiler-Human:        PENDING
     public DomNode ImportNode(DomNode node, bool deep = false)
     {
@@ -124,15 +126,7 @@ public sealed class DomDocument : DomNode
         if (node is DomDocument)
             throw DomException.HierarchyRequest("A document cannot be imported.");
 
-        var clone = node.CloneShallow(this);
-        if (deep)
-        {
-            foreach (var child in node.ChildNodes)
-                clone.AppendChild(ImportNode(child, true));
-            DomNode.CopyTemplateContents(node, clone, child => ImportNode(child, true));
-        }
-
-        return clone;
+        return deep ? node.CopyTree(this) : node.CloneShallow(this);
     }
 
     /// <summary>
@@ -173,13 +167,17 @@ public sealed class DomDocument : DomNode
     internal override DomNode CloneShallow(DomDocument ownerDocument) =>
         throw new InvalidOperationException("Document cloning is not supported by the Phase 1 kernel.");
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=4; Fingerprint=TBF
-    // Broiler-Falsified-If: a subscriber observes a record while Version still holds its value from before the mutation
+    /// <summary>
+    /// Counts a mutation and returns the subscribers to its record, or <see langword="null"/> when there
+    /// are none: <c>RecordMutation()?.Invoke(new DomMutationRecord(…))</c> then builds no record at all.
+    /// </summary>
+    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=TBF
+    // Broiler-Falsified-If: a subscriber observes a record while Version still holds its value from before the mutation, or a mutation nobody subscribed to leaves Version unchanged
     // Broiler-Human:        PENDING
-    internal void PublishMutation(DomMutationRecord mutation)
+    internal Action<DomMutationRecord>? RecordMutation()
     {
         Version++;
-        Mutated?.Invoke(mutation);
+        return Mutated;
     }
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=2; Fingerprint=TBF
@@ -187,44 +185,61 @@ public sealed class DomDocument : DomNode
     // Broiler-Human:        PENDING
     internal void UpdateElementId(DomElement element, string? oldId, string? newId)
     {
-        if (!element.IsConnected)
+        if (!element.IsInDocumentTree)
             return;
 
-        if (!string.IsNullOrEmpty(oldId) && _elementsById.TryGetValue(oldId, out var oldSet))
-        {
-            oldSet.Remove(element);
-            if (oldSet.Count == 0)
-                _elementsById.Remove(oldId);
-        }
+        UnindexId(oldId, element);
+        IndexId(newId, element);
+    }
 
-        if (!string.IsNullOrEmpty(newId))
-        {
-            if (!_elementsById.TryGetValue(newId, out var newSet))
-            {
-                newSet = [];
-                _elementsById.Add(newId, newSet);
-            }
+    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=2; Fingerprint=TBF
+    // Broiler-Falsified-If: an element with an empty id attribute is found by GetElementById with the empty string
+    // Broiler-Human:        PENDING
+    private void IndexId(string? id, DomElement element)
+    {
+        if (string.IsNullOrEmpty(id))
+            return;
 
-            newSet.Add(element);
+        if (!_elementsById.TryGetValue(id, out var elements))
+            _elementsById.Add(id, elements = []);
+        elements.Add(element);
+    }
+
+    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=TBF
+    // Broiler-Falsified-If: taking one of two elements with the same id out of the index takes the other out with it
+    // Broiler-Human:        PENDING
+    private void UnindexId(string? id, DomElement element)
+    {
+        if (string.IsNullOrEmpty(id) || !_elementsById.TryGetValue(id, out var elements))
+            return;
+
+        elements.Remove(element);
+        if (elements.Count == 0)
+            _elementsById.Remove(id);
+    }
+
+    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
+    // Broiler-Falsified-If: an element inside a subtree that enters the document tree as a whole is not found by GetElementById afterwards
+    // Broiler-Human:        PENDING
+    internal void IndexSubtree(DomNode root)
+    {
+        for (DomNode? node = root; node is not null; node = node.NextInTree(root))
+        {
+            if (node is DomElement element)
+                IndexId(element.Id, element);
         }
     }
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: connecting a detached chain of 50,000 nested elements ends the process with a stack overflow in the nested InclusiveDescendants iterators
+    // Broiler-Falsified-If: an element removed from the document, or one in the shadow tree of a removed host, is kept in memory by the index
     // Broiler-Human:        PENDING
-    internal void IndexConnectedSubtree(DomNode node)
+    internal void UnindexSubtree(DomNode root)
     {
-        foreach (var element in node.InclusiveDescendants().OfType<DomElement>())
-            UpdateElementId(element, null, element.Id);
-    }
-
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: an element in the shadow tree of a removed host keeps its id entry, so once its id changes and it moves into the document GetElementById returns it for the old id
-    // Broiler-Human:        PENDING
-    internal void UnindexConnectedSubtree(DomNode node)
-    {
-        foreach (var element in node.InclusiveDescendants().OfType<DomElement>())
-            UpdateElementId(element, element.Id, null);
+        for (DomNode? node = root; node is not null; node = node.NextInTree(root))
+        {
+            if (node is DomElement element)
+                UnindexId(element.Id, element);
+        }
     }
 
     /// <summary>
@@ -232,28 +247,21 @@ public sealed class DomDocument : DomNode
     /// order, or <see langword="null"/> (DOM <c>getElementById</c>).
     /// </summary>
     /// <remarks>
-    /// The index behind this is keyed by shadow-including connectedness, because that is what
-    /// decides when an id is added and removed, so it also holds elements inside a shadow tree.
-    /// <c>getElementById</c> searches this document's own descendants, which a shadow tree is not
-    /// one of — hence the root check on the single-candidate path, where the tree walk that the
-    /// ambiguous path takes would already have answered correctly. The two used to disagree: with
-    /// one element carrying an id the encapsulated one came back, with two it did not.
+    /// <c>getElementById</c> searches this document's own descendants, which the elements of a shadow
+    /// tree are not. The index behind it therefore holds the elements in the document tree and no
+    /// others: a shadow tree leaves with its host, without passing through here.
     /// </remarks>
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: with a single indexed candidate inside a shadow tree, GetElementById returns that element instead of null
+    // Broiler-Falsified-If: an element inside a shadow tree is returned, or the first of two elements with the id in tree order is not
     // Broiler-Human:        PENDING
     public DomElement? GetElementById(string id)
     {
         if (!_elementsById.TryGetValue(id, out var candidates) || candidates.Count == 0)
             return null;
 
-        if (candidates.Count == 1)
-        {
-            var only = candidates.First();
-            return ReferenceEquals(only.GetRootNode(), this) ? only : null;
-        }
-
-        return Descendants().OfType<DomElement>().FirstOrDefault(candidates.Contains);
+        return candidates.Count == 1
+            ? candidates.First()
+            : Descendants().OfType<DomElement>().FirstOrDefault(candidates.Contains);
     }
 
     /// <summary>
@@ -271,9 +279,10 @@ public sealed class DomDocument : DomNode
 
         var matchAll = qualifiedName == "*";
         var result = new List<DomElement>();
-        foreach (var element in Descendants().OfType<DomElement>())
+        for (var node = NextInTree(this); node is not null; node = node.NextInTree(this))
         {
-            if (matchAll || string.Equals(element.TagName, qualifiedName, StringComparison.OrdinalIgnoreCase))
+            if (node is DomElement element &&
+                (matchAll || string.Equals(element.TagName, qualifiedName, StringComparison.OrdinalIgnoreCase)))
                 result.Add(element);
         }
 

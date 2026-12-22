@@ -5,7 +5,7 @@ using System.Linq;
 namespace Broiler.Dom;
 
 // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=TBF
-// Broiler-Falsified-If: a node is moved in without the pre-insert checks and ends up as its own ancestor, as when an element's parent is passed to that element's ReplaceChildren
+// Broiler-Falsified-If: a node is moved in without the pre-insert checks and ends up as its own ancestor
 // Broiler-Human:        PENDING
 public abstract partial class DomNode
 {
@@ -38,9 +38,8 @@ public abstract partial class DomNode
         while (viablePreviousSibling is not null && nodesList.Contains(viablePreviousSibling))
             viablePreviousSibling = viablePreviousSibling.PreviousSibling;
 
-        var fragment = parent.ConvertNodesToFragment(nodesList);
-        var reference = viablePreviousSibling is not null ? viablePreviousSibling.NextSibling : parent.FirstChild;
-        parent.InsertBefore(fragment, reference);
+        var node = parent.ConvertNodesToNode(nodesList);
+        parent.InsertBefore(node, viablePreviousSibling is not null ? viablePreviousSibling.NextSibling : parent.FirstChild);
     }
 
     /// <summary>
@@ -72,8 +71,7 @@ public abstract partial class DomNode
         while (viableNextSibling is not null && nodesList.Contains(viableNextSibling))
             viableNextSibling = viableNextSibling.NextSibling;
 
-        var fragment = parent.ConvertNodesToFragment(nodesList);
-        parent.InsertBefore(fragment, viableNextSibling);
+        parent.InsertBefore(parent.ConvertNodesToNode(nodesList), viableNextSibling);
     }
 
     /// <summary>
@@ -102,11 +100,11 @@ public abstract partial class DomNode
         while (viableNextSibling is not null && nodesList.Contains(viableNextSibling))
             viableNextSibling = viableNextSibling.NextSibling;
 
-        var fragment = parent.ConvertNodesToFragment(nodesList);
+        var node = parent.ConvertNodesToNode(nodesList);
         if (ReferenceEquals(ParentNode, parent))
-            parent.RemoveChild(this);
-
-        parent.InsertBefore(fragment, viableNextSibling);
+            parent.ReplaceChild(node, this);
+        else
+            parent.InsertBefore(node, viableNextSibling);
     }
 
     /// <summary>
@@ -130,8 +128,7 @@ public abstract partial class DomNode
         if (nodesList.Count == 0)
             return;
 
-        var fragment = ConvertNodesToFragment(nodesList);
-        InsertBefore(fragment, FirstChild);
+        InsertBefore(ConvertNodesToNode(nodesList), FirstChild);
     }
 
     /// <summary>
@@ -155,8 +152,7 @@ public abstract partial class DomNode
         if (nodesList.Count == 0)
             return;
 
-        var fragment = ConvertNodesToFragment(nodesList);
-        InsertBefore(fragment, null);
+        AppendChild(ConvertNodesToNode(nodesList));
     }
 
     /// <summary>
@@ -177,16 +173,26 @@ public abstract partial class DomNode
     {
         ArgumentNullException.ThrowIfNull(nodes);
         var nodesList = nodes.Where(static n => n is not null).ToList();
-        var fragment = ConvertNodesToFragment(nodesList);
-        ReplaceAllChildren(fragment);
+        if (nodesList.Count > 0)
+            EnsureCanHaveChildren();
+
+        ReplaceAllChildren(ConvertNodesToFragment(nodesList));
     }
+
+    // The DOM's "converting nodes into a node": one node stands for itself, any other number goes into
+    // a fragment.
+    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.6; IP=Low; Security=Medium; Resources=5; Fingerprint=TBF
+    // Broiler-Falsified-If: inserting one node publishes more records than its removal from the old parent and its insertion
+    // Broiler-Human:        PENDING
+    private DomNode ConvertNodesToNode(List<DomNode> nodes) =>
+        nodes.Count == 1 ? nodes[0] : ConvertNodesToFragment(nodes);
 
     // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.6; IP=Low; Security=Medium; Resources=5; Fingerprint=TBF
     // Broiler-Falsified-If: called on a DomDocument it reads OwnerDocument and throws instead of creating the fragment in that document
     // Broiler-Human:        PENDING
     private DomDocumentFragment ConvertNodesToFragment(IEnumerable<DomNode> nodes)
     {
-        var targetDocument = this is DomDocument doc ? doc : OwnerDocument;
+        var targetDocument = OwnerDocument;
         var fragment = targetDocument.CreateDocumentFragment();
         foreach (var node in nodes)
         {

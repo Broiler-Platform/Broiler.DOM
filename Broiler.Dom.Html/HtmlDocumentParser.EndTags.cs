@@ -1,0 +1,399 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Broiler.Dom.Html;
+
+// Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+// Broiler-Falsified-If: an end tag that closes no open element changes the tree other than by the empty paragraph of a </p> or the line break of a </br>
+// Broiler-Human:        PENDING
+public sealed partial class HtmlDocumentParser
+{
+    /// <summary>
+    /// Elements whose end tag may be left out: HTML §13.2.6.4.7 reports no parse error when end of
+    /// input, or the end tag of an element they are in, closes them — the list the "in body" mode
+    /// checks at end of input, and the table parts a <c>&lt;/table&gt;</c> closes.
+    /// </summary>
+    // Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=1; Fingerprint=TBF
+    // Broiler-Falsified-If: a <div> left open at end of input goes unreported as unclosed-element while parse errors are reported
+    // Broiler-Human:        PENDING
+    private static readonly HashSet<string> OptionalEndTagElements = new(StringComparer.Ordinal)
+    {
+        "dd", "dt", "li", "optgroup", "option", "p", "rb", "rp", "rt", "rtc",
+        "caption", "colgroup", "tbody", "td", "tfoot", "th", "thead", "tr", "body", "html",
+    };
+
+    /// <summary>
+    /// Elements whose content the tokenizer reads as text up to their end tag. One the input ends
+    /// inside is the tokenizer's <c>eof-in-text</c>, so tree construction does not report it again.
+    /// </summary>
+    // Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=1; Fingerprint=TBF
+    // Broiler-Falsified-If: an unterminated <textarea> is reported twice, as eof-in-text and again as unclosed-element
+    // Broiler-Human:        PENDING
+    private static readonly HashSet<string> TextElements = new(StringComparer.Ordinal)
+    {
+        "title", "textarea", "script", "style", "xmp", "iframe", "noembed", "noframes", "noscript", "plaintext",
+    };
+
+    /// <summary>
+    /// The HTML elements that bound "has an element in scope" (HTML §13.2.4.2), by name. The MathML
+    /// and SVG elements that bound it too are tested by namespace
+    /// (<see cref="HtmlForeignContent.IsForeignScopeBoundary"/>). The list item, button and table
+    /// scopes below extend or replace these, as the Standard's do.
+    /// </summary>
+    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=TBF
+    // Broiler-Falsified-If: a </div> closes a <div> that lies outside an open <table>, <td> or <template>
+    // Broiler-Human:        PENDING
+    private static readonly HashSet<string> ScopeBoundaries = new(StringComparer.Ordinal)
+    {
+        "applet", "caption", "html", "table", "td", "th", "marquee", "object", "template",
+    };
+
+    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=TBF
+    // Broiler-Falsified-If: a </li> inside a nested <ul> or <ol> closes an <li> of the outer list
+    // Broiler-Human:        PENDING
+    private static readonly HashSet<string> ListItemScopeBoundaries = new(ScopeBoundaries, StringComparer.Ordinal)
+    {
+        "ol", "ul",
+    };
+
+    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=TBF
+    // Broiler-Falsified-If: a </p> inside a <button> closes a <p> that encloses the button instead of inserting an empty paragraph
+    // Broiler-Human:        PENDING
+    private static readonly HashSet<string> ButtonScopeBoundaries = new(ScopeBoundaries, StringComparer.Ordinal)
+    {
+        "button",
+    };
+
+    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=TBF
+    // Broiler-Falsified-If: a </td> or </tr> inside a nested <table> or <template> closes a cell or row of the outer table
+    // Broiler-Human:        PENDING
+    private static readonly HashSet<string> TableScopeBoundaries = new(StringComparer.Ordinal)
+    {
+        "html", "table", "template",
+    };
+
+    /// <summary>
+    /// The end tags the "in body" insertion mode acts on only when an element of that name is in
+    /// scope (HTML §13.2.6.4.7); the headings are handled with them, each closing any heading.
+    /// </summary>
+    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
+    // Broiler-Falsified-If: a </div> whose div still holds an open <p> or <li> is ignored instead of closing them and the div
+    // Broiler-Human:        PENDING
+    private static readonly HashSet<string> ScopedEndTags = new(StringComparer.Ordinal)
+    {
+        "address", "article", "aside", "blockquote", "button", "center", "details", "dialog", "dir", "div",
+        "dl", "fieldset", "figcaption", "figure", "footer", "header", "hgroup", "listing", "main", "menu",
+        "nav", "ol", "pre", "search", "section", "summary", "ul", "dd", "dt", "form", "applet", "marquee",
+        "object",
+    };
+
+    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
+    // Broiler-Falsified-If: a </h2> leaves an open <h1> open instead of closing it
+    // Broiler-Human:        PENDING
+    private static readonly HashSet<string> Headings = new(StringComparer.Ordinal)
+    {
+        "h1", "h2", "h3", "h4", "h5", "h6",
+    };
+
+    /// <summary>The table parts, whose end tags look for their element in table scope.</summary>
+    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
+    // Broiler-Falsified-If: a </tr> whose row still holds an open <td> is ignored instead of closing the cell and the row
+    // Broiler-Human:        PENDING
+    private static readonly HashSet<string> TableEndTags = new(StringComparer.Ordinal)
+    {
+        "table", "tbody", "tfoot", "thead", "tr", "td", "th", "caption", "colgroup",
+    };
+
+    /// <summary>
+    /// The formatting elements, whose end tags run the adoption agency algorithm (HTML §13.2.6.4.7).
+    /// This builder does not model it, so theirs close the nearest element of the name wherever it is.
+    /// </summary>
+    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=TBF
+    // Broiler-Falsified-If: a </b> with an open <div> inside the b is ignored instead of closing the nearest <b>
+    // Broiler-Human:        PENDING
+    private static readonly HashSet<string> FormattingElements = new(StringComparer.Ordinal)
+    {
+        "a", "b", "big", "code", "em", "font", "i", "nobr", "s", "small", "strike", "strong", "tt", "u",
+    };
+
+    /// <summary>
+    /// The "special" category (HTML §13.2.4.2), by name: the HTML elements an end tag with no rule of
+    /// its own — "any other end tag" — does not reach past. Its MathML and SVG members are the
+    /// foreign scope boundaries (<see cref="HtmlForeignContent.IsForeignScopeBoundary"/>).
+    /// </summary>
+    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=TBF
+    // Broiler-Falsified-If: a stray </span> reaches past an open <div> or <td> and closes a <span> outside it
+    // Broiler-Human:        PENDING
+    private static readonly HashSet<string> SpecialElements = new(StringComparer.Ordinal)
+    {
+        "address", "applet", "area", "article", "aside", "base", "basefont", "bgsound", "blockquote", "body",
+        "br", "button", "caption", "center", "col", "colgroup", "dd", "details", "dir", "div", "dl", "dt",
+        "embed", "fieldset", "figcaption", "figure", "footer", "form", "frame", "frameset", "h1", "h2", "h3",
+        "h4", "h5", "h6", "head", "header", "hgroup", "hr", "html", "iframe", "img", "input", "keygen", "li",
+        "link", "listing", "main", "marquee", "menu", "meta", "nav", "noembed", "noframes", "noscript",
+        "object", "ol", "p", "param", "plaintext", "pre", "script", "search", "section", "select", "source",
+        "style", "summary", "table", "tbody", "td", "template", "textarea", "tfoot", "th", "thead", "title",
+        "tr", "track", "ul", "wbr", "xmp",
+    };
+
+    /// <summary>What an end tag does to the stack of open elements.</summary>
+    // Broiler-AI:           Origin=AI; IP=None; Security=None; Resources=0; Fingerprint=TBF
+    // Broiler-Human:        PENDING
+    private enum EndTagOutcome
+    {
+        /// <summary>Pops <see cref="EndTagPlan.PopCount"/> elements, the one it names last.</summary>
+        Close,
+
+        /// <summary>Nothing it may close has its name: it is ignored.</summary>
+        NoMatch,
+
+        /// <summary>An element of its name is open, beyond an element the end tag does not reach past: it is ignored.</summary>
+        OutOfScope,
+
+        /// <summary>A "&lt;/p&gt;" with no paragraph in button scope: an empty &lt;p&gt; is inserted.</summary>
+        InsertParagraph,
+    }
+
+    /// <param name="Outcome">What the end tag does.</param>
+    /// <param name="PopCount">How many elements a <see cref="EndTagOutcome.Close"/> pops.</param>
+    /// <param name="Target">The element it closes, or the one out of its reach.</param>
+    /// <param name="Blocker">The element it does not reach past, for <see cref="EndTagOutcome.OutOfScope"/>.</param>
+    /// <param name="StillOpen">The elements without an optional end tag a close pops on its way.</param>
+    // Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=TBF
+    // Broiler-Human:        PENDING
+    private readonly record struct EndTagPlan(
+        EndTagOutcome Outcome,
+        int PopCount = 0,
+        string? Target = null,
+        string? Blocker = null,
+        List<string>? StillOpen = null);
+
+    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+    // Broiler-Falsified-If: an end tag closes the body, or an element a fragment's wrapper opened
+    // Broiler-Human:        PENDING
+    private sealed partial class TreeBuilder
+    {
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: a </p> before the body starts inserts an empty paragraph
+        // Broiler-Human:        PENDING
+        private void ProcessEndTag(HtmlToken token)
+        {
+            var tag = token.Name ?? string.Empty;
+            if (tag is "title")
+            {
+                if (HtmlForeignContent.IsHtml(CurrentNode, "title"))
+                    _openElements.Pop();
+                return;
+            }
+
+            if (tag is "head")
+                _headClosed = true;
+
+            if (StructuralTags.Contains(tag) || VoidElements.Contains(tag))
+            {
+                // Only HTML content reaches here: in foreign content a void name is an
+                // ordinary end tag (§13.2.6.5), and a </br> breaks out of it first.
+                if (_errors is not null && VoidElements.Contains(tag))
+                    _errors.Report("unexpected-end-tag", VoidEndTagMessage(tag), token.SourceOffset);
+
+                // HTML §13.2.6.4.7: "</br>" is a <br>. Every other void end tag is dropped.
+                if (tag is "br")
+                    InsertClosedElement("br");
+                return;
+            }
+
+            var plan = PlanEndTag(tag);
+
+            // Before the body, "</p>" is "any other end tag" of the head and body-less modes:
+            // ignored, not an empty paragraph.
+            if (plan.Outcome == EndTagOutcome.InsertParagraph && !_bodyOpened)
+                plan = plan with { Outcome = EndTagOutcome.NoMatch };
+
+            if (_errors is not null)
+                ReportEndTag(_errors, plan, tag, token.SourceOffset);
+
+            if (plan.Outcome == EndTagOutcome.Close)
+                Pop(plan.PopCount);
+            else if (plan.Outcome == EndTagOutcome.InsertParagraph)
+                InsertClosedElement("p");
+        }
+
+        // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
+        // Broiler-Human:        PENDING
+        private void Pop(int count)
+        {
+            for (var i = 0; i < count; i++)
+                _openElements.Pop();
+        }
+
+        /// <summary>
+        /// Decides what an end tag does, by the rules of the "in body" insertion mode (HTML §13.2.6.4.7),
+        /// and says so once for both the tree and the parse error report.
+        /// </summary>
+        /// <remarks>
+        /// <para>
+        /// The stack is searched innermost first, and never at or below the floor. What
+        /// stops the search depends on the end tag: the block elements', <c>&lt;/dd&gt;</c>'s,
+        /// <c>&lt;/dt&gt;</c>'s and the headings' look for their element in scope, <c>&lt;/li&gt;</c>'s in
+        /// list item scope, <c>&lt;/p&gt;</c>'s in button scope and the table parts' in table scope; an end
+        /// tag with no rule of its own ("any other end tag") does not reach past a special element. A
+        /// heading's end tag closes any heading. <c>&lt;/template&gt;</c> and the formatting elements'
+        /// end tags close the nearest element of their name, wherever it is: the first because templates
+        /// are closed by name, the second because the adoption agency algorithm is not modelled.
+        /// </para>
+        /// <para>
+        /// This used to pop elements until one had the end tag's name, and an end tag that matched no
+        /// open element emptied the stack down to the body on the way. A single stray <c>&lt;/span&gt;</c>
+        /// or <c>&lt;/div&gt;</c> closed every container it was in, and the rest of the page rendered
+        /// outside them, where a browser ignores the tag.
+        /// </para>
+        /// </remarks>
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: an end tag closes an element at or below the floor, so a div whose innerHTML is set to 'a</div>b' loses its b to the wrapper
+        // Broiler-Human:        PENDING
+        private EndTagPlan PlanEndTag(string tag)
+        {
+            var heading = Headings.Contains(tag);
+            var boundaries =
+                tag is "p" ? ButtonScopeBoundaries
+                : tag is "li" ? ListItemScopeBoundaries
+                : heading || ScopedEndTags.Contains(tag) ? ScopeBoundaries
+                : TableEndTags.Contains(tag) ? TableScopeBoundaries
+                : tag is "template" || FormattingElements.Contains(tag) ? null
+                : SpecialElements;
+
+            var foreignBoundaries = !ReferenceEquals(boundaries, TableScopeBoundaries);
+            var reachable = _openElements.Count - _endTagFloor;
+            string? blocker = null;
+            List<string>? stillOpen = null;
+            var index = 0;
+            foreach (var open in _openElements)
+            {
+                if (index >= reachable)
+                    break;
+
+                // Only an HTML element answers an end tag here: the rules for HTML content look for "an
+                // HTML element with the same tag name", so </title> does not close an SVG title.
+                var name = open.LocalName;
+                var html = HtmlForeignContent.IsHtml(open);
+                if (html && (heading ? Headings.Contains(name) : name.Equals(tag, StringComparison.OrdinalIgnoreCase)))
+                {
+                    if (blocker is null)
+                        return new EndTagPlan(EndTagOutcome.Close, index + 1, name, StillOpen: stillOpen);
+
+                    return tag is "p"
+                        ? new EndTagPlan(EndTagOutcome.InsertParagraph, Target: name, Blocker: blocker)
+                        : new EndTagPlan(EndTagOutcome.OutOfScope, Target: name, Blocker: blocker);
+                }
+
+                if (blocker is null && boundaries is not null && IsBoundary(open, boundaries, foreignBoundaries))
+                    blocker = name;
+                if (blocker is null && !(html && OptionalEndTagElements.Contains(name)))
+                    (stillOpen ??= []).Add(name);
+                index++;
+            }
+
+            return tag is "p"
+                ? new EndTagPlan(EndTagOutcome.InsertParagraph)
+                : new EndTagPlan(EndTagOutcome.NoMatch);
+        }
+
+        /// <summary>
+        /// Whether <paramref name="element"/> bounds a search of the stack of open elements: an HTML element
+        /// named in <paramref name="htmlNames"/>, or, when <paramref name="foreignBoundaries"/> is set, one
+        /// of the MathML and SVG elements every scope but table scope stops at.
+        /// </summary>
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=TBF
+        // Broiler-Falsified-If: an SVG element named table bounds a </div>'s search, so a </div> written after it inside the svg's div is ignored
+        // Broiler-Human:        PENDING
+        private static bool IsBoundary(DomElement element, HashSet<string> htmlNames, bool foreignBoundaries) =>
+            HtmlForeignContent.IsHtml(element)
+                ? htmlNames.Contains(element.LocalName)
+                : foreignBoundaries && HtmlForeignContent.IsForeignScopeBoundary(element);
+
+        /// <summary>
+        /// Reports the parse errors of an end tag as <paramref name="plan"/> handles it: one that closes
+        /// elements still open inside the one it names, one that closes another heading, and one the
+        /// builder ignores or stands in for. Elements with an optional end tag are closed without a
+        /// report, as the Standard's implied end tags close them.
+        /// </summary>
+        // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: an end tag that closes exactly its own element with nothing else open inside it is reported as a parse error
+        // Broiler-Human:        PENDING
+        private static void ReportEndTag(HtmlParseErrorSink errors, EndTagPlan plan, string tag, int offset)
+        {
+            switch (plan.Outcome)
+            {
+                case EndTagOutcome.Close when plan.StillOpen is { } stillOpen:
+                    errors.Report("end-tag-closes-open-elements",
+                        $"</{tag}> also closes {ListElements(stillOpen)}, still open inside it.",
+                        offset);
+                    break;
+                case EndTagOutcome.Close when !string.Equals(plan.Target, tag, StringComparison.OrdinalIgnoreCase):
+                    errors.Report("unexpected-end-tag", $"</{tag}> closes the open <{plan.Target}>, as a browser does.", offset);
+                    break;
+                case EndTagOutcome.NoMatch:
+                    errors.Report("unexpected-end-tag", $"</{tag}> matches no open element and is ignored.", offset);
+                    break;
+                case EndTagOutcome.OutOfScope:
+                    errors.Report("unexpected-end-tag",
+                        $"</{tag}> is ignored: the open <{plan.Target}> is outside the <{plan.Blocker}> it would have to close first.",
+                        offset);
+                    break;
+                case EndTagOutcome.InsertParagraph:
+                    errors.Report("unexpected-end-tag", "</p> matches no open <p> and stands for an empty one, as in a browser.", offset);
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Reports each element still open at end of input whose end tag is not optional, at its start
+        /// tag — outermost first — or at the end of the input for one whose start tag was implied.
+        /// </summary>
+        // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=TBF
+        // Broiler-Human:        PENDING
+        private void ReportUnclosedElements(int endOfInput)
+        {
+            if (_errors is null)
+                return;
+
+            foreach (var open in _openElements.Reverse())
+            {
+                if (HtmlForeignContent.IsHtml(open) &&
+                    (OptionalEndTagElements.Contains(open.LocalName) || TextElements.Contains(open.LocalName)))
+                {
+                    continue;
+                }
+
+                _errors.Report("unclosed-element",
+                    $"<{open.LocalName}> is still open at the end of the input.",
+                    _startTags!.TryGetValue(open, out var start) ? start : endOfInput);
+            }
+        }
+    }
+
+    /// <summary>A few element names for a message: the first five, and how many more.</summary>
+    // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=TBF
+    // Broiler-Human:        PENDING
+    private static string ListElements(List<string> names)
+    {
+        var shown = string.Join(", ", names.Take(5).Select(name => $"<{name}>"));
+        return names.Count > 5 ? $"{shown} and {names.Count - 5} more" : shown;
+    }
+
+    // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=TBF
+    // Broiler-Human:        PENDING
+    private static string TrailingSolidusMessage(string tag) =>
+        tag is "title"
+            ? "<title/> is not a void element: the '/' is ignored and the title stays open."
+            : $"<{tag}/> is not a void element: a browser ignores the '/' and leaves the element open, where this " +
+              "parser closes it at once, so the content after it can end up in a different parent.";
+
+    // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=TBF
+    // Broiler-Human:        PENDING
+    private static string VoidEndTagMessage(string tag) =>
+        tag is "br"
+            ? "</br> is read as <br>, a line break, as a browser reads it."
+            : $"</{tag}> ends a void element, which has no end tag; it is ignored.";
+}

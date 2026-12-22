@@ -176,4 +176,51 @@ public sealed class DomCharacterDataTests
         var ex2 = Assert.Throws<DomException>(() => text.SplitText(7));
         Assert.Equal("IndexSizeError", ex2.Name);
     }
+
+    [Theory(Timeout = 600000)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Appending_To_A_Long_Text_Changes_It_Like_Appending_To_A_String(bool subscribed)
+    {
+        // A long text collects its appends and joins them when read; nothing may show that, whichever
+        // way it is read next, and whether or not a subscriber needs the text before and after.
+        var document = new DomDocument();
+        var records = new List<DomMutationRecord>();
+        if (subscribed)
+            document.Mutated += records.Add;
+        var text = document.CreateTextNode("start");
+        var expected = "start";
+        var version = document.Version;
+
+        for (var i = 0; i < 400; i++)
+        {
+            var piece = i % 7 == 0 ? string.Empty : "piece " + i;
+            var before = expected;
+            text.AppendData(piece);
+            expected += piece;
+            if (piece.Length > 0)
+                version++;
+
+            Assert.Equal(expected.Length, text.Length);
+            Assert.Equal(version, document.Version);
+            Assert.Equal(version, text.TreeVersion);
+            switch (i % 50)
+            {
+                case 10:
+                case 11: Assert.Equal(expected, text.Data); break;
+                case 20: Assert.Equal(expected[^3..], text.SubstringData(expected.Length - 3, 10)); break;
+                case 30: Assert.Equal(expected, text.CloneNode().TextContent); break;
+                case 40:
+                    text.ReplaceData(2, 3, "-");
+                    expected = expected[..2] + "-" + expected[5..];
+                    version++;
+                    break;
+            }
+            if (subscribed && piece.Length > 0 && i % 50 != 40)
+                Assert.Equal((before, expected), (records[^1].OldValue, records[^1].NewValue));
+        }
+
+        Assert.Equal(expected, text.NodeValue);
+        Assert.Throws<DomException>(() => text.SubstringData(expected.Length + 1, 0));
+    }
 }

@@ -16,7 +16,7 @@ namespace Broiler.Dom.Html;
 /// <c>CollectFormControls</c> helpers), which now call these canonical queries.
 /// </remarks>
 // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-// Broiler-Falsified-If: a form holding about 10,000 nested elements overflows the stack in the control walk and ends the process
+// Broiler-Falsified-If: a form control nested in other elements of the form is missing from its controls
 // Broiler-Human:        PENDING
 public static class HtmlElementQueries
 {
@@ -36,34 +36,24 @@ public static class HtmlElementQueries
     public static List<DomElement> CollectTableRows(DomElement table)
     {
         var rows = new List<DomElement>();
-        // 1. All tr children of thead elements (in tree order)
-        foreach (var child in ChildElements(table))
-        {
-            if (string.Equals(child.TagName, "thead", StringComparison.OrdinalIgnoreCase))
-                foreach (var c in ChildElements(child))
-                    if (string.Equals(c.TagName, "tr", StringComparison.OrdinalIgnoreCase))
-                        rows.Add(c);
-        }
-        // 2. Direct tr children of the table, or tr children of tbody elements (in tree order)
-        foreach (var child in ChildElements(table))
-        {
-            var ctag = child.TagName.ToLowerInvariant();
-            if (ctag == "tr")
-                rows.Add(child);
-            else if (ctag == "tbody")
-                foreach (var c in ChildElements(child))
-                    if (string.Equals(c.TagName, "tr", StringComparison.OrdinalIgnoreCase))
-                        rows.Add(c);
-        }
-        // 3. All tr children of tfoot elements (in tree order)
-        foreach (var child in ChildElements(table))
-        {
-            if (string.Equals(child.TagName, "tfoot", StringComparison.OrdinalIgnoreCase))
-                foreach (var c in ChildElements(child))
-                    if (string.Equals(c.TagName, "tr", StringComparison.OrdinalIgnoreCase))
-                        rows.Add(c);
-        }
+        AddRowsOf("thead");
+        AddRowsOf("tbody", withDirectRows: true);
+        AddRowsOf("tfoot");
         return rows;
+
+        void AddRowsOf(string section, bool withDirectRows = false)
+        {
+            foreach (var child in ChildElements(table))
+            {
+                if (HasTag(child, section))
+                    rows.AddRange(ChildElements(child).Where(static row => HasTag(row, "tr")));
+                else if (withDirectRows && HasTag(child, "tr"))
+                    rows.Add(child);
+            }
+        }
+
+        static bool HasTag(DomElement element, string tag) =>
+            string.Equals(element.TagName, tag, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -73,26 +63,10 @@ public static class HtmlElementQueries
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
     // Broiler-Falsified-If: an input inside a nested div is listed after a select that follows that div in document order
     // Broiler-Human:        PENDING
-    public static List<DomElement> CollectFormControls(DomElement form)
-    {
-        var controls = new List<DomElement>();
-        CollectFormControlsRecursive(form, controls);
-        return controls;
-    }
-
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: a form holding about 10,000 nested elements overflows the stack and ends the process
-    // Broiler-Human:        PENDING
-    private static void CollectFormControlsRecursive(DomElement parent, List<DomElement> controls)
-    {
-        foreach (var child in ChildElements(parent))
-        {
-            var ctag = child.TagName.ToLowerInvariant();
-            if (ctag == "input" || ctag == "select" || ctag == "textarea" || ctag == "button")
-                controls.Add(child);
-            CollectFormControlsRecursive(child, controls);
-        }
-    }
+    public static List<DomElement> CollectFormControls(DomElement form) =>
+        form.Descendants().OfType<DomElement>()
+            .Where(static element => element.TagName.ToLowerInvariant() is "input" or "select" or "textarea" or "button")
+            .ToList();
 
     /// <summary>
     /// The filled fraction (0..1) of a <c>&lt;progress&gt;</c> or <c>&lt;meter&gt;</c> element,

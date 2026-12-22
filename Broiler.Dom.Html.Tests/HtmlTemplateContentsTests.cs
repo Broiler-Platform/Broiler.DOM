@@ -142,6 +142,19 @@ public sealed class HtmlTemplateContentsTests
         Assert.Equal("inert", template.TemplateContents!.TextContent);
     }
 
+    [Theory(Timeout = 600000)]
+    [InlineData("<template><body onload=x class=y><html lang=z><head id=w></template>")]
+    [InlineData("<div><template shadowrootmode=open><p><body onload=x class=y><html lang=z></template></div>")]
+    public void Html_Head_And_Body_Tags_Inside_A_Template_Do_Not_Reach_The_Document(string markup)
+    {
+        var document = HtmlDocumentParser.ParseDocument(
+            "<!DOCTYPE html><html id=h><head></head><body id=b>" + markup, null, new HtmlParseOptions(AllowDeclarativeShadowRoots: true)).Document;
+
+        Assert.Equal(["id"], document.DocumentElement!.AttributeQualifiedNames);
+        Assert.Empty(document.Head!.AttributeQualifiedNames);
+        Assert.Equal(["id"], document.Body!.AttributeQualifiedNames);
+    }
+
     [Fact(Timeout = 600000)]
     public void Serializing_A_Template_Emits_Its_Contents()
     {

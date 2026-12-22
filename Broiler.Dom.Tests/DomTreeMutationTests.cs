@@ -203,6 +203,65 @@ public sealed class DomTreeMutationTests
         Assert.Null(c.ParentNode);
     }
 
+    // "Converting nodes into a node" makes a fragment for several nodes, not for one: one node is
+    // removed where it was and inserted where it goes, and a refused call leaves it where it was.
+    [Theory(Timeout = 600000)]
+    [InlineData("append")]
+    [InlineData("prepend")]
+    [InlineData("before")]
+    [InlineData("after")]
+    [InlineData("replaceWith")]
+    public void One_Node_Moves_Without_A_Detour(string method)
+    {
+        void Move(DomNode at, DomNode node)
+        {
+            switch (method)
+            {
+                case "append": at.Append(node); break;
+                case "prepend": at.Prepend(node); break;
+                case "before": at.Before(node); break;
+                case "after": at.After(node); break;
+                case "replaceWith": at.ReplaceWith(node); break;
+            }
+        }
+
+        var document = new DomDocument();
+        var root = document.CreateElement("root");
+        var target = document.CreateElement("target");
+        var child = document.CreateElement("child");
+        var moved = document.CreateElement("moved");
+        document.AppendChild(root);
+        root.Append(target, moved);
+        target.AppendChild(child);
+
+        Assert.Equal("HierarchyRequestError", Assert.Throws<DomException>(() => Move(child, root)).Name);
+        Assert.Same(root, document.DocumentElement);
+        Assert.Equal([target, moved], root.ChildNodes);
+        Assert.Same(child, Assert.Single(target.ChildNodes));
+
+        var records = new List<DomMutationRecord>();
+        document.Mutated += records.Add;
+        Move(child, moved);
+
+        Assert.Equal([root, moved.ParentNode], [records.Single(r => r.RemovedNodes?.Contains(moved) == true).Target, records[^1].Target]);
+        Assert.Same(moved, Assert.Single(records[^1].AddedNodes!));
+        Assert.Equal(method == "replaceWith" ? 3 : 2, records.Count);
+    }
+
+    [Fact(Timeout = 600000)]
+    public void ReplaceChildren_Refuses_A_Node_That_Cannot_Have_Children()
+    {
+        var document = new DomDocument();
+        var text = document.CreateTextNode("text");
+        var parent = document.CreateElement("parent");
+        var child = document.CreateElement("child");
+        parent.AppendChild(child);
+
+        Assert.Equal("HierarchyRequestError", Assert.Throws<DomException>(() => text.ReplaceChildren(child)).Name);
+        Assert.Same(parent, child.ParentNode);
+        Assert.Empty(text.ChildNodes);
+    }
+
     [Fact(Timeout = 600000)]
     public void DocumentFragment_Unrolls_In_Mutations()
     {

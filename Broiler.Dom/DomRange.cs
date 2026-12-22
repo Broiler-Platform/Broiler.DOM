@@ -16,7 +16,9 @@ public class DomRange : IDisposable
     private DomNode _endContainer;
     private int _endOffset;
 
-    private readonly bool _tracksMutations;
+    // The document whose mutations adjust the range, or null when the host does that. Kept, because the
+    // root can be adopted by another document before the range is disposed of.
+    private readonly DomDocument? _trackedDocument;
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=4; Fingerprint=TBF
     // Broiler-Falsified-If: a range built with this constructor does not adjust its start offset when a child before that offset is removed from the start container
@@ -42,9 +44,11 @@ public class DomRange : IDisposable
         Root = root ?? throw new ArgumentNullException(nameof(root));
         _startContainer = root;
         _endContainer = root;
-        _tracksMutations = trackMutations;
         if (trackMutations)
-            root.OwnerDocument.Mutated += OnMutation;
+        {
+            _trackedDocument = root.OwnerDocument;
+            _trackedDocument.Mutated += OnMutation;
+        }
     }
 
     public DomNode Root { get; }
@@ -165,15 +169,15 @@ public class DomRange : IDisposable
     }
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=TBF
-    // Broiler-Falsified-If: after Root is adopted into another document, Dispose leaves the range subscribed to the original document's Mutated event, so its boundaries still move on removals there
+    // Broiler-Falsified-If: a disposed range is still reachable from a document's Mutated event, as when Root was adopted into another document in the meantime
     // Broiler-Human:        PENDING
     public void Dispose()
     {
         if (_disposed)
             return;
         _disposed = true;
-        if (_tracksMutations)
-            Root.OwnerDocument.Mutated -= OnMutation;
+        if (_trackedDocument is not null)
+            _trackedDocument.Mutated -= OnMutation;
     }
 
     /// <summary>
@@ -342,79 +346,7 @@ public class DomRange : IDisposable
     // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s5.5; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
     // Broiler-Falsified-If: when the end Text node's data has been shortened below the end offset, the contained children are moved into a fragment that is never returned before string.Substring throws, so they leave the document
     // Broiler-Human:        PENDING
-    public DomNode ExtractContents()
-    {
-        var fragment = CreateResultFragment();
-        if (Collapsed)
-            return fragment;
-
-        var originalStartNode = _startContainer;
-        var originalStartOffset = _startOffset;
-        var originalEndNode = _endContainer;
-        var originalEndOffset = _endOffset;
-
-        // Same character-data container: split out the selected substring.
-        if (ReferenceEquals(originalStartNode, originalEndNode) && originalStartNode is DomCharacterData sameData)
-        {
-            var clone = (DomCharacterData)CloneForRange(sameData, false);
-            clone.Data = Substring(sameData, originalStartOffset, originalEndOffset - originalStartOffset);
-            fragment.AppendChild(clone);
-            sameData.Data = sameData.Data.Remove(originalStartOffset, originalEndOffset - originalStartOffset);
-            // "replace data" collapses the range onto the start offset; OnMutation only
-            // adjusts for ChildList removals, so do it explicitly here.
-            _endContainer = sameData;
-            _endOffset = originalStartOffset;
-            return fragment;
-        }
-
-        var (firstPartial, lastPartial, containedChildren) = ClassifyContents(originalStartNode, originalEndNode);
-
-        var (newNode, newOffset) = CollapsePointAfterRemoval(originalStartNode, originalStartOffset, originalEndNode);
-
-        if (firstPartial is DomCharacterData startData)
-        {
-            // First partially contained child is character data — necessarily the start node.
-            var clone = (DomCharacterData)CloneForRange(startData, false);
-            clone.Data = Substring(startData, originalStartOffset, NodeLength(startData) - originalStartOffset);
-            fragment.AppendChild(clone);
-            startData.Data = startData.Data.Remove(originalStartOffset);
-        }
-        else if (firstPartial is not null)
-        {
-            var clone = CloneForRange(firstPartial, false);
-            fragment.AppendChild(clone);
-            using var subrange = CreateSubRange(Root);
-            subrange.SetStart(originalStartNode, originalStartOffset);
-            subrange.SetEnd(firstPartial, NodeLength(firstPartial));
-            MoveChildrenInto(clone, subrange.ExtractContents());
-        }
-
-        foreach (var child in containedChildren)
-            fragment.AppendChild(child);
-
-        if (lastPartial is DomCharacterData endData)
-        {
-            var clone = (DomCharacterData)CloneForRange(endData, false);
-            clone.Data = Substring(endData, 0, originalEndOffset);
-            fragment.AppendChild(clone);
-            endData.Data = endData.Data.Remove(0, originalEndOffset);
-        }
-        else if (lastPartial is not null)
-        {
-            var clone = CloneForRange(lastPartial, false);
-            fragment.AppendChild(clone);
-            using var subrange = CreateSubRange(Root);
-            subrange.SetStart(lastPartial, 0);
-            subrange.SetEnd(originalEndNode, originalEndOffset);
-            MoveChildrenInto(clone, subrange.ExtractContents());
-        }
-
-        _startContainer = newNode;
-        _startOffset = newOffset;
-        _endContainer = newNode;
-        _endOffset = newOffset;
-        return fragment;
-    }
+    public DomNode ExtractContents() => TakeContents(extract: true);
 
     /// <summary>
     /// Returns a fragment holding a copy of the range's contents, leaving the tree
@@ -425,63 +357,84 @@ public class DomRange : IDisposable
     // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s5.5; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
     // Broiler-Falsified-If: cloning a range changes the source tree, such as moving a contained child out of it or shortening a boundary Text node
     // Broiler-Human:        PENDING
-    public DomNode CloneContents()
+    public DomNode CloneContents() => TakeContents(extract: false);
+
+    /// <summary>
+    /// The two operations above in one: they build the same fragment, and differ in whether what goes
+    /// into it is taken out of the tree or copied.
+    /// </summary>
+    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s5.5; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
+    // Broiler-Falsified-If: for the same boundaries, extracting and cloning return fragments that are not equal nodes
+    // Broiler-Human:        PENDING
+    private DomNode TakeContents(bool extract)
     {
         var fragment = CreateResultFragment();
         if (Collapsed)
             return fragment;
 
-        var originalStartNode = _startContainer;
-        var originalStartOffset = _startOffset;
-        var originalEndNode = _endContainer;
-        var originalEndOffset = _endOffset;
+        var (startNode, startOffset, endNode, endOffset) = (_startContainer, _startOffset, _endContainer, _endOffset);
 
-        if (ReferenceEquals(originalStartNode, originalEndNode) && originalStartNode is DomCharacterData sameData)
+        // Same character-data container: split out the selected substring.
+        if (ReferenceEquals(startNode, endNode) && startNode is DomCharacterData sameData)
         {
-            var clone = (DomCharacterData)CloneForRange(sameData, false);
-            clone.Data = Substring(sameData, originalStartOffset, originalEndOffset - originalStartOffset);
-            fragment.AppendChild(clone);
+            TakeText(sameData, startOffset, endOffset - startOffset);
+            if (extract)
+            {
+                // "replace data" collapses the range onto the start offset; OnMutation only
+                // adjusts for ChildList removals, so do it explicitly here.
+                _endContainer = sameData;
+                _endOffset = startOffset;
+            }
+
             return fragment;
         }
 
-        var (firstPartial, lastPartial, containedChildren) = ClassifyContents(originalStartNode, originalEndNode);
+        var (firstPartial, lastPartial, containedChildren) = ClassifyContents(startNode, endNode);
+        var (newNode, newOffset) = CollapsePointAfterRemoval(startNode, startOffset, endNode);
 
-        if (firstPartial is DomCharacterData startData)
-        {
-            var clone = (DomCharacterData)CloneForRange(startData, false);
-            clone.Data = Substring(startData, originalStartOffset, NodeLength(startData) - originalStartOffset);
-            fragment.AppendChild(clone);
-        }
-        else if (firstPartial is not null)
-        {
-            var clone = CloneForRange(firstPartial, false);
-            fragment.AppendChild(clone);
-            using var subrange = CreateSubRange(Root);
-            subrange.SetStart(originalStartNode, originalStartOffset);
-            subrange.SetEnd(firstPartial, NodeLength(firstPartial));
-            MoveChildrenInto(clone, subrange.CloneContents());
-        }
+        if (firstPartial is not null)
+            TakePart(firstPartial, startNode, startOffset, firstPartial, NodeLength(firstPartial));
 
         foreach (var child in containedChildren)
-            fragment.AppendChild(CloneForRange(child, true));
+            fragment.AppendChild(extract ? child : CloneForRange(child, true));
 
-        if (lastPartial is DomCharacterData endData)
+        if (lastPartial is not null)
+            TakePart(lastPartial, lastPartial, 0, endNode, endOffset);
+
+        if (extract)
         {
-            var clone = (DomCharacterData)CloneForRange(endData, false);
-            clone.Data = Substring(endData, 0, originalEndOffset);
-            fragment.AppendChild(clone);
-        }
-        else if (lastPartial is not null)
-        {
-            var clone = CloneForRange(lastPartial, false);
-            fragment.AppendChild(clone);
-            using var subrange = CreateSubRange(Root);
-            subrange.SetStart(lastPartial, 0);
-            subrange.SetEnd(originalEndNode, originalEndOffset);
-            MoveChildrenInto(clone, subrange.CloneContents());
+            (_startContainer, _startOffset) = (newNode, newOffset);
+            (_endContainer, _endOffset) = (newNode, newOffset);
         }
 
         return fragment;
+
+        void TakeText(DomCharacterData data, int offset, int count)
+        {
+            var clone = (DomCharacterData)CloneForRange(data, false);
+            clone.Data = Substring(data, offset, count);
+            fragment.AppendChild(clone);
+            if (extract)
+                data.Data = data.Data.Remove(offset, count);
+        }
+
+        // The part between the two points of a child they do not contain whole. Character data can only
+        // be the container of a boundary itself; of an element the part is what a range of its own takes.
+        void TakePart(DomNode child, DomNode fromNode, int fromOffset, DomNode toNode, int toOffset)
+        {
+            if (child is DomCharacterData data)
+            {
+                TakeText(data, fromOffset, toOffset - fromOffset);
+                return;
+            }
+
+            var clone = CloneForRange(child, false);
+            fragment.AppendChild(clone);
+            using var subrange = CreateSubRange(Root);
+            subrange.SetStart(fromNode, fromOffset);
+            subrange.SetEnd(toNode, toOffset);
+            MoveChildrenInto(clone, subrange.TakeContents(extract));
+        }
     }
 
     /// <summary>Removes the range's contents from the tree (DOM Standard §4.5 "delete the contents").</summary>
@@ -644,9 +597,9 @@ public class DomRange : IDisposable
 
     /// <summary>Creates a sub-range used to recurse into a partially contained boundary child.</summary>
     // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=4; Fingerprint=TBF
-    // Broiler-Falsified-If: the default sub-range is rooted somewhere other than the given root or does not track removals while the outer operation mutates the tree
+    // Broiler-Falsified-If: the default sub-range is rooted somewhere other than the given root, or listens to the document's mutations, which it has no use for: each level of a deep selection would add one more listener to every change
     // Broiler-Human:        PENDING
-    protected virtual DomRange CreateSubRange(DomNode root) => new(root);
+    protected virtual DomRange CreateSubRange(DomNode root) => new(root, trackMutations: false);
 
     // ---- §4.5 primitives -------------------------------------------------------
 
@@ -758,10 +711,11 @@ public class DomRange : IDisposable
         if (IsInclusiveAncestor(startNode, endNode))
             return (startNode, startOffset);
 
+        var commonAncestor = ResolveCommonAncestor(startNode, endNode);
         var reference = startNode;
-        while (reference.ParentNode is { } parent && !IsInclusiveAncestor(parent, endNode))
-            reference = parent;
-        return (reference.ParentNode!, IndexOf(reference) + 1);
+        while (!ReferenceEquals(reference.ParentNode, commonAncestor))
+            reference = reference.ParentNode!;
+        return (commonAncestor, IndexOf(reference) + 1);
     }
 
     // Moves the children of a content-operation result fragment into <paramref name="target"/>.

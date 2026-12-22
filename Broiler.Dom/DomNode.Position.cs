@@ -61,8 +61,7 @@ public abstract partial class DomNode
         var depth = 1;
         while (ReferenceEquals(ancestors[^(depth + 1)], otherAncestors[^(depth + 1)]))
             depth++;
-        var siblings = ancestors[^depth]._children;
-        return siblings.IndexOf(otherAncestors[^(depth + 1)]) < siblings.IndexOf(ancestors[^(depth + 1)])
+        return otherAncestors[^(depth + 1)].IndexInParent < ancestors[^(depth + 1)].IndexInParent
             ? DomDocumentPosition.Preceding
             : DomDocumentPosition.Following;
     }
