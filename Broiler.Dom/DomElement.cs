@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Threading;
 
 namespace Broiler.Dom;
@@ -11,8 +12,7 @@ namespace Broiler.Dom;
 public class DomElement : DomNode
 {
     // Created on demand, as DomNode's child list is: most elements have no attributes.
-    // Ordered: attributes are listed and serialized in the order they were added, also after a removal.
-    private OrderedDictionary<(string? NamespaceUri, string LocalName), DomAttribute>? _attributes;
+    private AttributeMap? _attributes;
     private ReadOnlyDictionary<(string? NamespaceUri, string LocalName), DomAttribute>? _readOnlyAttributes;
 
     // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=TBF
@@ -109,8 +109,78 @@ public class DomElement : DomNode
     // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: two threads reading Attributes of a new element at once leave one of them with a view that misses attributes set later
     // Broiler-Human:        PENDING
-    private OrderedDictionary<(string? NamespaceUri, string LocalName), DomAttribute> OwnAttributes() =>
-        _attributes ?? Interlocked.CompareExchange(ref _attributes, [], null) ?? _attributes;
+    private AttributeMap OwnAttributes() =>
+        _attributes ?? Interlocked.CompareExchange(ref _attributes, new AttributeMap(), null) ?? _attributes;
+
+    /// <summary>
+    /// The attributes in the order they were added in, which is the order they are listed and serialized
+    /// in. A Dictionary keeps it, except that the first entry added after a removal takes the place of the
+    /// one removed. This one closes such a gap before it adds.
+    /// </summary>
+    /// <remarks>
+    /// An OrderedDictionary has no gaps to close, but it lacks two things that consumers count on: a
+    /// lookup in one allocates until the JIT has optimized it, where selector matching asks for attributes
+    /// all the time, and one cannot be removed from while it is listed.
+    /// </remarks>
+    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s4.9; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
+    // Broiler-Falsified-If: an attribute added after another one was removed is listed ahead of one that was there before it
+    // Broiler-Human:        PENDING
+    private sealed class AttributeMap : Dictionary<(string? NamespaceUri, string LocalName), DomAttribute>
+    {
+        private bool _hasGap;
+
+        // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=TBF
+        // Broiler-Human:        PENDING
+        public AttributeMap()
+        {
+        }
+
+        // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: a copy lists the attributes in another order than the original
+        // Broiler-Human:        PENDING
+        public AttributeMap(AttributeMap other) : base(other.Count)
+        {
+            foreach (var (key, attribute) in other)
+                Add(key, attribute);
+        }
+
+        // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: an attribute that gets a new value is listed in another place than before
+        // Broiler-Human:        PENDING
+        public void Set((string? NamespaceUri, string LocalName) key, DomAttribute attribute)
+        {
+            if (_hasGap && !ContainsKey(key))
+            {
+                var others = this.ToArray();
+                Clear();
+                foreach (var (otherKey, other) in others)
+                    Add(otherKey, other);
+                _hasGap = false;
+            }
+
+            this[key] = attribute;
+        }
+
+        // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: removing and setting the last attribute again and again writes the others anew each time
+        // Broiler-Human:        PENDING
+        public new bool Remove((string? NamespaceUri, string LocalName) key, out DomAttribute attribute)
+        {
+            if (!TryGetValue(key, out attribute))
+                return false;
+
+            // Behind the last attribute there is no gap: its place is where the next one belongs.
+            if (!_hasGap)
+            {
+                (string? NamespaceUri, string LocalName) last = default;
+                foreach (var entry in this)
+                    last = entry.Key;
+                _hasGap = last != key;
+            }
+
+            return Remove(key);
+        }
+    }
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=4; Fingerprint=TBF
     // Broiler-Falsified-If: setting Id to null leaves an id attribute in place or the element still findable by GetElementById
@@ -423,7 +493,7 @@ public class DomElement : DomNode
             return;
         }
 
-        attributes[key] = new DomAttribute(name, value);
+        attributes.Set(key, new DomAttribute(name, value));
         if (name.NamespaceUri is null && string.Equals(name.LocalName, "id", StringComparison.OrdinalIgnoreCase))
             OwnerDocument.UpdateElementId(this, oldValue, value);
 
