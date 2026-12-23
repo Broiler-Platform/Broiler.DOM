@@ -342,8 +342,8 @@ fix once the package is bumped.
   `<title>` in a document's body moved into its head. A `<title/>` is opened like any other,
   since the flag is not acknowledged on a non-void HTML element. The result's `Title` is
   still the text of the first HTML title element in tree order, which is now settled after
-  the parse: a title fostered out of a table is placed after it (before it, in the
-  Standard), so a title in one of its cells can come first.
+  the parse: a title fostered out of a table is placed in front of it, and so comes before one
+  in an earlier cell.
 - `ParseFragment` no longer appends closing tags after the input. Unterminated input used
   to absorb them: an unclosed `script`, `style`, `noscript`, or comment read them as its
   text. With the new text states an unclosed `textarea`, `title`, `xmp`, `iframe`,
@@ -381,6 +381,8 @@ fix once the package is bumped.
   Outside a template, a second `<html>` or `<body>` start tag now only adds the attributes its
   element does not have; it used to overwrite the ones it has. A second `<head>` start tag, which
   the Standard ignores, still adds its attributes.
+- What a table does not take goes in front of it (HTML §13.2.6.1), where it used to go behind it.
+  A no-break space between two rows is such content: only ASCII white space stays in the table.
 
 **API:**
 

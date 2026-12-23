@@ -76,7 +76,7 @@ public sealed partial class HtmlDocumentParser
             {
                 case TokenType.Character:
                     if (!string.IsNullOrEmpty(token.Data))
-                        InsertText(CurrentNode, token.Data.Replace('\0', '\uFFFD'));
+                        InsertText(CurrentNode, null, token.Data.Replace('\0', '\uFFFD'));
                     return true;
                 case TokenType.Comment:
                     CurrentNode.AppendChild(_document.CreateComment(token.Data ?? string.Empty));
@@ -133,14 +133,13 @@ public sealed partial class HtmlDocumentParser
             // "Any other end tag": the nearest open element whose tag name, lowercased, is the
             // end tag's — unless an HTML element comes first, which hands the end tag to the
             // rules for HTML content. An SVG </script> is this case too: it pops the script.
-            var reachable = _openElements.Count - _endTagFloor;
-            var index = 0;
             List<string>? stillOpen = null;
-            foreach (var open in _openElements)
+            for (var index = _openElements.Count - 1; index >= 0; index--)
             {
-                if (index > 0 && HtmlForeignContent.IsHtml(open))
+                var open = _openElements[index];
+                if (index < _openElements.Count - 1 && HtmlForeignContent.IsHtml(open))
                     return false;
-                if (index >= reachable)
+                if (index < _endTagFloor)
                     return true;
 
                 if (string.Equals(open.TagName, tag, StringComparison.OrdinalIgnoreCase))
@@ -152,12 +151,11 @@ public sealed partial class HtmlDocumentParser
                             token.SourceOffset);
                     }
 
-                    Pop(index + 1);
+                    CloseFrom(index);
                     return true;
                 }
 
                 (stillOpen ??= []).Add(open.LocalName);
-                index++;
             }
 
             return true;
@@ -176,7 +174,7 @@ public sealed partial class HtmlDocumentParser
                 !HtmlForeignContent.IsHtmlIntegrationPoint(CurrentNode) &&
                 !HtmlForeignContent.IsMathMlTextIntegrationPoint(CurrentNode))
             {
-                _openElements.Pop();
+                CloseFrom(_openElements.Count - 1);
             }
         }
 
@@ -186,12 +184,10 @@ public sealed partial class HtmlDocumentParser
         private string ForeignRootName()
         {
             var root = "svg";
-            foreach (var open in _openElements)
+            for (var i = _openElements.Count - 1; !HtmlForeignContent.IsHtml(_openElements[i]); i--)
             {
-                if (HtmlForeignContent.IsHtml(open))
-                    break;
-                if (open.LocalName is "svg" or "math")
-                    root = open.LocalName;
+                if (_openElements[i].LocalName is "svg" or "math")
+                    root = _openElements[i].LocalName;
             }
 
             return root;

@@ -142,7 +142,7 @@ public sealed partial class HtmlDocumentParser
     // Broiler-Human:        PENDING
     private enum EndTagOutcome
     {
-        /// <summary>Pops <see cref="EndTagPlan.PopCount"/> elements, the one it names last.</summary>
+        /// <summary>Closes the element at <see cref="EndTagPlan.Index"/>, and what is still open in it.</summary>
         Close,
 
         /// <summary>Nothing it may close has its name: it is ignored.</summary>
@@ -156,15 +156,15 @@ public sealed partial class HtmlDocumentParser
     }
 
     /// <param name="Outcome">What the end tag does.</param>
-    /// <param name="PopCount">How many elements a <see cref="EndTagOutcome.Close"/> pops.</param>
+    /// <param name="Index">Where the element a <see cref="EndTagOutcome.Close"/> closes is among the open ones.</param>
     /// <param name="Target">The element it closes, or the one out of its reach.</param>
     /// <param name="Blocker">The element it does not reach past, for <see cref="EndTagOutcome.OutOfScope"/>.</param>
-    /// <param name="StillOpen">The elements without an optional end tag a close pops on its way.</param>
+    /// <param name="StillOpen">The elements without an optional end tag that a close also closes.</param>
     // Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=TBF
     // Broiler-Human:        PENDING
     private readonly record struct EndTagPlan(
         EndTagOutcome Outcome,
-        int PopCount = 0,
+        int Index = 0,
         string? Target = null,
         string? Blocker = null,
         List<string>? StillOpen = null);
@@ -183,7 +183,7 @@ public sealed partial class HtmlDocumentParser
             if (tag is "title")
             {
                 if (HtmlForeignContent.IsHtml(CurrentNode, "title"))
-                    _openElements.Pop();
+                    CloseFrom(_openElements.Count - 1);
                 return;
             }
 
@@ -214,18 +214,16 @@ public sealed partial class HtmlDocumentParser
                 ReportEndTag(_errors, plan, tag, token.SourceOffset);
 
             if (plan.Outcome == EndTagOutcome.Close)
-                Pop(plan.PopCount);
+                CloseFrom(plan.Index);
             else if (plan.Outcome == EndTagOutcome.InsertParagraph)
                 InsertClosedElement("p");
         }
 
+        // Closes the element at the index of the open ones, and what is still open in it.
         // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
         // Broiler-Human:        PENDING
-        private void Pop(int count)
-        {
-            for (var i = 0; i < count; i++)
-                _openElements.Pop();
-        }
+        private void CloseFrom(int index) =>
+            _openElements.RemoveRange(index, _openElements.Count - index);
 
         /// <summary>
         /// Decides what an end tag does, by the rules of the "in body" insertion mode (HTML §13.2.6.4.7),
@@ -264,23 +262,19 @@ public sealed partial class HtmlDocumentParser
                 : SpecialElements;
 
             var foreignBoundaries = !ReferenceEquals(boundaries, TableScopeBoundaries);
-            var reachable = _openElements.Count - _endTagFloor;
             string? blocker = null;
             List<string>? stillOpen = null;
-            var index = 0;
-            foreach (var open in _openElements)
+            for (var index = _openElements.Count - 1; index >= _endTagFloor; index--)
             {
-                if (index >= reachable)
-                    break;
-
                 // Only an HTML element answers an end tag here: the rules for HTML content look for "an
                 // HTML element with the same tag name", so </title> does not close an SVG title.
+                var open = _openElements[index];
                 var name = open.LocalName;
                 var html = HtmlForeignContent.IsHtml(open);
                 if (html && (heading ? Headings.Contains(name) : name.Equals(tag, StringComparison.OrdinalIgnoreCase)))
                 {
                     if (blocker is null)
-                        return new EndTagPlan(EndTagOutcome.Close, index + 1, name, StillOpen: stillOpen);
+                        return new EndTagPlan(EndTagOutcome.Close, index, name, StillOpen: stillOpen);
 
                     return tag is "p"
                         ? new EndTagPlan(EndTagOutcome.InsertParagraph, Target: name, Blocker: blocker)
@@ -291,7 +285,6 @@ public sealed partial class HtmlDocumentParser
                     blocker = name;
                 if (blocker is null && !(html && OptionalEndTagElements.Contains(name)))
                     (stillOpen ??= []).Add(name);
-                index++;
             }
 
             return tag is "p"
@@ -358,7 +351,7 @@ public sealed partial class HtmlDocumentParser
             if (_errors is null)
                 return;
 
-            foreach (var open in _openElements.Reverse())
+            foreach (var open in _openElements)
             {
                 if (HtmlForeignContent.IsHtml(open) &&
                     (OptionalEndTagElements.Contains(open.LocalName) || TextElements.Contains(open.LocalName)))

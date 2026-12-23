@@ -265,8 +265,8 @@ public sealed class HtmlTemplateContentsTests
         Assert.Null(result.Document.GetElementById("fostered"));
         Assert.Empty(result.Document.GetElementsByTagName("div"));
 
-        var fostered = template.TemplateContents!.ChildNodes.OfType<DomElement>()
-            .Single(element => element.LocalName == "div");
+        var fostered = Assert.IsType<DomElement>(template.TemplateContents!.FirstChild);
+        Assert.Equal("div", fostered.LocalName);
         Assert.Equal("x", fostered.TextContent);
     }
 
