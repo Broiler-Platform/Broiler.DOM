@@ -387,6 +387,18 @@ fix once the package is bumped.
   outside of it (HTML §13.2.6.1), as in `<div><form></div><input></form>`. A consumer that looks for
   the ancestor or the descendants itself misses these. A `</form>` leaves open what is still open in
   the form, and a form in a form is ignored.
+- A start tag closes every element that it ends, and opens the row, the row group or the column group
+  that a page leaves out, by the rules of the "in body" mode and of the modes for tables (HTML
+  §13.2.6.4.7 to §13.2.6.4.15). It used to close the current node only, so in
+  `<table><tr><td>a<tr><td>b</table>` the second row went into the first cell. A form between a table
+  and its rows is empty, a table part outside of a table is ignored, and in quirks mode a table stays
+  in an open paragraph.
+- The parser keeps the list of active formatting elements (HTML §13.2.4.3) and runs the adoption
+  agency algorithm for their end tags, so in `<p><b>a<p>b</b>c</p>` the bold text ends where it does in
+  a browser. At most a hundred of them go on into the next block, which is no rule of the Standard's:
+  a small page with thousands of different `<font>` tags that are never closed would take all the
+  memory there is.
+- Not modelled yet: the "in template" and "in frameset" modes, and a `<template>` in the head.
 
 **API:**
 

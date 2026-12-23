@@ -71,6 +71,11 @@ public sealed class HtmlParseErrorTests
     [InlineData("</br>", "unexpected-end-tag")]
     [InlineData("<img src=\"x\"></img>", "unexpected-end-tag")]
     [InlineData("<div><span>x</div>", "end-tag-closes-open-elements")]
+    [InlineData("<b>x<p>y</b>z</p>", "unexpected-end-tag")]
+    [InlineData("<ul><li><div>x<li>y</ul>", "start-tag-closes-open-elements")]
+    [InlineData("<p><b>x<p>y</b>", "start-tag-closes-open-elements")]
+    [InlineData("<h1>x<h2>y</h2>", "unexpected-start-tag")]
+    [InlineData("<div><tr></div>", "unexpected-start-tag")]
     [InlineData("<main>", "unclosed-element")]
     public void ATreeConstructionErrorIsReported(string markup, string code) =>
         Assert.Equal([code], Codes("<!DOCTYPE html>" + markup));
@@ -81,6 +86,9 @@ public sealed class HtmlParseErrorTests
     [InlineData("<!DOCTYPE html><html><head><title>t</title></head><body><p>x</p></body></html>")]
     [InlineData("<!DOCTYPE html><ul><li>a<li>b</ul><p>c<dl><dt>d<dd>e</dl>")]
     [InlineData("<!DOCTYPE html><table><tr><td>x<td>y<tr><td>z</table>")]
+    [InlineData("<!DOCTYPE html><table><caption>x<colgroup><col><thead><tr><th>y<tbody><tr><td><p>z<tfoot><tr><td>1</table>")]
+    [InlineData("<!DOCTYPE html><select><optgroup label=x><option>a<option>b<optgroup label=y><option>c</select><ruby>a<rt>b<rp>c</ruby>")]
+    [InlineData("<!DOCTYPE html><ul><li><p>a<li>b<ul><li>c</ul></ul><dl><dt>d<dd><p>e<dt>f</dl>")]
     [InlineData("<!DOCTYPE html><br/><img src=\"x\"/><input type=checkbox checked>")]
     [InlineData("<!DOCTYPE html><svg><path d=\"M0 0\"/><circle r=\"1\"/></svg><math><mi/></math>")]
     [InlineData("<!DOCTYPE html><p>An icon <svg/> and a formula <math/></p>")]
@@ -146,6 +154,9 @@ public sealed class HtmlParseErrorTests
     }
 
     [Theory(Timeout = 600000)]
+    [InlineData("<b><i>x</b>", "end-tag-closes-open-elements", "</b> also closes <i>, still open inside it.")]
+    [InlineData("<b><p>x</b>", "unexpected-end-tag", "</b> closes the <b> around the open <p>, which goes on without it, as in a browser.")]
+    [InlineData("<b><table><tr><td>x</b>", "unexpected-end-tag", "</b> is ignored: the open <b> is outside the <td> it would have to close first.")]
     [InlineData("<form><div>x</form>", "unexpected-end-tag", "</form> ends the form, but not <div>, still open inside it, as in a browser.")]
     [InlineData("<div>x</form>", "unexpected-end-tag", "</form> matches no open element and is ignored.")]
     public void AMisnestedEndTagSaysWhatItDid(string markup, string code, string message)
@@ -154,6 +165,31 @@ public sealed class HtmlParseErrorTests
 
         Assert.Equal(code, error.Code);
         Assert.Equal(message, error.Message);
+    }
+
+    [Theory(Timeout = 600000)]
+    [InlineData("<h1>x<h2>", "unexpected-start-tag", "<h2> closes the open <h1>, as a browser does.")]
+    [InlineData("<a href=x>x<a href=y>", "unexpected-start-tag", "<a> closes the open <a>, as a browser does.")]
+    [InlineData("<select><option>x<input>", "unexpected-start-tag", "<input> closes the open <select>, as a browser does.")]
+    [InlineData("<form>x<form>", "unexpected-start-tag", "<form> is ignored: another form is still open.")]
+    [InlineData("<div><td>x", "unexpected-start-tag", "<td> is ignored outside of a table.")]
+    [InlineData("<table><td>x", "unexpected-start-tag", "<td> is not in a row, and opens one.")]
+    [InlineData("<table><tr><td><div><b>x<tr>", "start-tag-closes-open-elements", "<tr> also closes <b>, <div>, still open inside what it ends.")]
+    public void AStartTagTheBuilderRepairsSaysWhatItDid(string markup, string code, string message)
+    {
+        var error = Errors("<!DOCTYPE html>" + markup).First();
+
+        Assert.Equal(code, error.Code);
+        Assert.Equal(message, error.Message);
+    }
+
+    /// <summary>A formatting element that goes on in the next block is still the one of its start tag.</summary>
+    [Fact(Timeout = 600000)]
+    public void AFormattingElementThatGoesOnIsLocatedAtItsStartTag()
+    {
+        var error = Errors("<!DOCTYPE html>\n<p>\n<b>x\n<p>y").Single(error => error.Code == "unclosed-element");
+
+        Assert.Equal((3, 1), (error.Line, error.Column));
     }
 
     [Fact(Timeout = 600000)]

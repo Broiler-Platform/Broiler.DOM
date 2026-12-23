@@ -95,7 +95,9 @@ public sealed record HtmlParseOptions(bool AllowDeclarativeShadowRoots = false)
     /// page shows are reported, under names given here: a missing, late or legacy DOCTYPE
     /// (<c>missing-doctype</c>, <c>unexpected-doctype</c>, <c>legacy-doctype</c>); an end tag that
     /// matches no open element it may close, or stands for another (<c>unexpected-end-tag</c>), or closes others still open
-    /// (<c>end-tag-closes-open-elements</c>); a <c>/</c> on a start tag that is not void
+    /// (<c>end-tag-closes-open-elements</c>); a start tag that has no place where it is, or ends an element
+    /// that must not be around its own (<c>unexpected-start-tag</c>), or closes others still open
+    /// (<c>start-tag-closes-open-elements</c>); a <c>/</c> on a start tag that is not void
     /// (<c>non-void-html-element-start-tag-with-trailing-solidus</c>); and an element still open at end
     /// of input (<c>unclosed-element</c>). Where this parser departs from the Standard on one of these,
     /// the message says what each does.

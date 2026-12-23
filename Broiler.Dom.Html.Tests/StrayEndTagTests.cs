@@ -55,9 +55,6 @@ public sealed class StrayEndTagTests
     [InlineData("<div><span>a</div>b", "<body><div><span>a</span></div>b</body>")]
     [InlineData("<table><tr><td>a</table>b", "<body><table><tbody><tr><td>a</td></tr></tbody></table>b</body>")]
     [InlineData("<svg><g><path></path></g></svg>x", "<body><svg><g><path></path></g></svg>x</body>")]
-    // The adoption agency algorithm is not modelled: a formatting element's end tag still closes the
-    // nearest element of its name and everything open inside it, as it did.
-    [InlineData("<b><div>x</b>y</div>", "<body><b><div>x</div></b>y</body>")]
     public void An_End_Tag_In_Reach_Closes_Its_Element(string html, string body) =>
         Assert.Equal(body, Body(html));
 

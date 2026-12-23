@@ -27,18 +27,6 @@ public sealed partial class HtmlDocumentParser
     };
 
     // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a <div> or <table> start tag while a <p> is the current node nests inside the paragraph instead of closing it
-    // Broiler-Human:        PENDING
-    private static readonly HashSet<string> PClosers = new(StringComparer.Ordinal)
-    {
-        "address", "article", "aside", "blockquote", "details", "dialog",
-        "dd", "div", "dl", "dt", "fieldset", "figcaption", "figure",
-        "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header",
-        "hgroup", "hr", "li", "main", "nav", "ol", "p", "pre", "section",
-        "table", "ul"
-    };
-
-    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: non-whitespace text whose current node is a table, tbody or tr becomes a child of that element instead of being fostered out
     // Broiler-Human:        PENDING
     private static readonly HashSet<string> TableElements = new(StringComparer.Ordinal)
@@ -83,6 +71,9 @@ public sealed partial class HtmlDocumentParser
         // so there is always a current node.
         private readonly List<DomElement> _openElements = [];
 
+        // How many of them are paragraphs. Most blocks begin with none open, and need not look for one.
+        private int _openParagraphs;
+
         // Parse errors, when they are asked for, and where each element opened by a start tag began,
         // so that one still open at end of input is reported at its start tag rather than at the end.
         private readonly HtmlParseErrorSink? _errors;
@@ -105,6 +96,9 @@ public sealed partial class HtmlDocumentParser
         // opened ahead of the markup — the context element included, which the fragment parsing
         // algorithm (§13.4) never puts on the stack at all.
         private readonly int _endTagFloor;
+
+        // Whether the markup is a fragment's, which goes into a document of a mode that is not known here.
+        private readonly bool _isFragment;
 
         // The form that the controls in the markup belong to, wherever they go (HTML §13.2.4.4, "the form
         // element pointer"): from its start tag to the next </form>.
@@ -148,6 +142,7 @@ public sealed partial class HtmlDocumentParser
             _options = options;
             _declarativeShadowRootFloor = declarativeShadowRootFloor;
             _endTagFloor = Math.Max(1, declarativeShadowRootFloor);
+            _isFragment = declarativeShadowRootFloor > 0;
             if (reportParseErrors)
             {
                 _errors = new HtmlParseErrorSink(_diagnostics);
@@ -222,6 +217,15 @@ public sealed partial class HtmlDocumentParser
             if (UsesForeignContentRules(token) && ProcessForeignContent(token))
                 return;
 
+            // Anything but a <col> ends a column group (HTML §13.2.6.4.12). In a fragment for one, nothing
+            // else has a place.
+            if (HtmlForeignContent.IsHtml(CurrentNode, "colgroup") && !IsForColumnGroup(token))
+            {
+                if (_openElements.Count == _endTagFloor)
+                    return;
+                CloseFrom(_openElements.Count - 1);
+            }
+
             switch (token.Type)
             {
                 case TokenType.Doctype:
@@ -244,6 +248,17 @@ public sealed partial class HtmlDocumentParser
                     break;
             }
         }
+
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.12; IP=Low; Security=High; Resources=1; Fingerprint=TBF
+        // Broiler-Falsified-If: text after "<colgroup>" goes into the column group
+        // Broiler-Human:        PENDING
+        private static bool IsForColumnGroup(HtmlToken token) => token.Type switch
+        {
+            TokenType.Character => IsWhitespace(token.Data),
+            TokenType.StartTag => token.Name is "col" or "html" or "template",
+            TokenType.EndTag => token.Name is "col" or "colgroup" or "template",
+            _ => true,
+        };
 
         // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=High; Resources=1; Fingerprint=TBF
         // Broiler-Falsified-If: a source without a DOCTYPE is put in standards mode
@@ -414,10 +429,8 @@ public sealed partial class HtmlDocumentParser
         private void InsertElement(string tag, HtmlToken token, bool foreignRoot)
         {
             _bodyOpened = true;
-            if (tag is "form" && _form is not null && !IsInTemplate())
+            if (!MakeWayFor(tag, token))
                 return;
-
-            AutoCloseCurrent(tag);
 
             // HTML §13.2.6.4.7: an <svg> or <math> start tag in HTML content inserts a foreign
             // element, with the SVG or MathML attribute adjustments, and everything after it is
@@ -427,14 +440,6 @@ public sealed partial class HtmlDocumentParser
                 ? HtmlForeignContent.CreateElement(_document, token, tag == "svg" ? DomNamespaces.Svg : DomNamespaces.MathMl)
                 : CreateElement(_document, token);
             var parent = CurrentNode;
-
-            if (tag is "tr" && HtmlForeignContent.IsHtml(parent, "table"))
-            {
-                var tbody = _document.CreateElement("tbody");
-                parent.AppendChild(tbody);
-                _openElements.Add(tbody);
-                parent = tbody;
-            }
 
             if (_options.AllowDeclarativeShadowRoots && !token.SelfClosing &&
                 _openElements.Count > _declarativeShadowRootFloor &&
@@ -449,13 +454,14 @@ public sealed partial class HtmlDocumentParser
                 return;
             }
 
-            Insert(element, parent, fosters: !TableChildElements.Contains(tag));
+            var emptyInTable = IsEmptyInTable(tag, token);
+            Insert(element, parent, fosters: !emptyInTable && !TableChildElements.Contains(tag));
             if (tag is "form" && !IsInTemplate())
                 _form = element;
             else if (_form is not null && HtmlFormQueries.IsListedFormControl(element) && !IsInTemplate())
                 HtmlFormQueries.SetParserFormOwner(element, _form);
 
-            if (!VoidElements.Contains(tag) && !token.SelfClosing)
+            if (!emptyInTable && !VoidElements.Contains(tag) && !token.SelfClosing)
                 Open(element, token);
         }
 
@@ -467,6 +473,15 @@ public sealed partial class HtmlDocumentParser
         {
             _openElements.Add(element);
             _startTags?.TryAdd(element, token.SourceOffset);
+            if (!HtmlForeignContent.IsHtml(element))
+                return;
+
+            if (element.LocalName is "p")
+                _openParagraphs++;
+            else if (IsMarked(element))
+                _formattingElements.Add(null);
+            else if (FormattingElements.Contains(element.LocalName) && _openElements.Count > _endTagFloor)
+                RememberFormattingElement(element);
         }
 
         // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=TBF
@@ -512,6 +527,15 @@ public sealed partial class HtmlDocumentParser
                         InsertText(_head, null, token.Data);
                     return;
                 }
+            }
+
+            // The white space between the parts of a table opens no formatting element again, nor does the
+            // text of an element that holds nothing else, such as a <textarea>.
+            var betweenParts = isWhitespace && (IsHtmlTablePart(parent) || HtmlForeignContent.IsHtml(parent, "colgroup"));
+            if (!betweenParts && (parent.LocalName is "plaintext" || !TextElements.Contains(parent.LocalName)))
+            {
+                ReopenFormattingElements();
+                parent = CurrentNode;
             }
 
             var (place, before) = PlaceFor(parent, fosters: !isWhitespace);
@@ -648,28 +672,6 @@ public sealed partial class HtmlDocumentParser
             }
 
             return false;
-        }
-
-        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=TBF
-        // Broiler-Falsified-If: a <tr> start tag while a cell of the previous row is open nests the new row inside that row instead of closing both
-        // Broiler-Human:        PENDING
-        private void AutoCloseCurrent(string incomingTag)
-        {
-            if (!HtmlForeignContent.IsHtml(CurrentNode))
-                return;
-
-            var current = CurrentNode.LocalName;
-            var close =
-                current is "p" && PClosers.Contains(incomingTag) ||
-                current is "li" && incomingTag is "li" ||
-                current is "dd" or "dt" && incomingTag is "dd" or "dt" ||
-                current is "td" or "th" && incomingTag is "td" or "th" or "tr" ||
-                current is "tr" && incomingTag is "tr" ||
-                current is "thead" or "tbody" or "tfoot" && incomingTag is "thead" or "tbody" or "tfoot" ||
-                current is "option" && incomingTag is "option" or "optgroup" ||
-                current is "optgroup" && incomingTag is "optgroup";
-            if (close)
-                CloseFrom(_openElements.Count - 1);
         }
 
         // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF
