@@ -145,6 +145,17 @@ public sealed class HtmlParseErrorTests
         Assert.Equal(message, error.Message);
     }
 
+    [Theory(Timeout = 600000)]
+    [InlineData("<form><div>x</form>", "unexpected-end-tag", "</form> ends the form, but not <div>, still open inside it, as in a browser.")]
+    [InlineData("<div>x</form>", "unexpected-end-tag", "</form> matches no open element and is ignored.")]
+    public void AMisnestedEndTagSaysWhatItDid(string markup, string code, string message)
+    {
+        var error = Errors("<!DOCTYPE html>" + markup).First();
+
+        Assert.Equal(code, error.Code);
+        Assert.Equal(message, error.Message);
+    }
+
     [Fact(Timeout = 600000)]
     public void AnEndTagThatClosesOthersNamesThem()
     {

@@ -203,6 +203,12 @@ public sealed partial class HtmlDocumentParser
                 return;
             }
 
+            if (tag is "form" && !IsInTemplate())
+            {
+                CloseForm(token);
+                return;
+            }
+
             var plan = PlanEndTag(tag);
 
             // Before the body, "</p>" is "any other end tag" of the head and body-less modes:
@@ -224,6 +230,75 @@ public sealed partial class HtmlDocumentParser
         // Broiler-Human:        PENDING
         private void CloseFrom(int index) =>
             _openElements.RemoveRange(index, _openElements.Count - index);
+
+        /// <summary>
+        /// Handles a <c>&lt;/form&gt;</c> outside of a template (HTML §13.2.6.4.7). It ends the form, but not
+        /// a block that is still open in it, which goes on inside.
+        /// </summary>
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: the b of "<form><div>a</form>b</div>c" is outside of the div, or the c is in the form
+        // Broiler-Human:        PENDING
+        private void CloseForm(HtmlToken token)
+        {
+            var form = _form;
+            _form = null;
+            var index = form is null ? -1 : _openElements.LastIndexOf(form);
+            if (index < _endTagFloor || FindScopeBoundaryIn(index) >= 0)
+            {
+                _errors?.Report("unexpected-end-tag", "</form> matches no open element and is ignored.", token.SourceOffset);
+                return;
+            }
+
+            CloseImplied();
+            if (_errors is not null && StillOpenIn(index) is { } stillOpen)
+            {
+                _errors.Report("unexpected-end-tag",
+                    $"</form> ends the form, but not {ListElements(stillOpen)}, still open inside it, as in a browser.",
+                    token.SourceOffset);
+            }
+
+            _openElements.RemoveAt(index);
+        }
+
+        /// <summary>
+        /// Closes the current node while it is one whose end tag may be left out (HTML §13.2.6.3, "generate
+        /// implied end tags"), but no element of the name <paramref name="except"/>. Called with a form, a
+        /// select or a ruby open that is none of them, so it never gets to the context of a fragment.
+        /// </summary>
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.3; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: an <rt> after an open <rb> goes into that rb
+        // Broiler-Human:        PENDING
+        private void CloseImplied(string? except = null)
+        {
+            while (HtmlForeignContent.IsHtml(CurrentNode) && CurrentNode.LocalName != except &&
+                CurrentNode.LocalName is "dd" or "dt" or "li" or "optgroup" or "option" or "p" or "rb" or "rp" or "rt" or "rtc")
+            {
+                CloseFrom(_openElements.Count - 1);
+            }
+        }
+
+        // Where the nearest open element is that bounds the scope, inside the one at the index, or -1.
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: a </form> or a </b> in a table cell reaches past the cell
+        // Broiler-Human:        PENDING
+        private int FindScopeBoundaryIn(int index) =>
+            _openElements.FindLastIndex(_openElements.Count - 1, _openElements.Count - 1 - index, static open => IsBoundary(open, ScopeBoundaries, foreignBoundaries: true));
+
+        /// <summary>The names of what is open in the element at <paramref name="index"/> and needs an end tag, innermost first.</summary>
+        // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: an open <li> or <td>, whose end tag is optional, is among them
+        // Broiler-Human:        PENDING
+        private List<string>? StillOpenIn(int index)
+        {
+            List<string>? stillOpen = null;
+            for (var i = _openElements.Count - 1; i > index; i--)
+            {
+                if (!(HtmlForeignContent.IsHtml(_openElements[i]) && OptionalEndTagElements.Contains(_openElements[i].LocalName)))
+                    (stillOpen ??= []).Add(_openElements[i].LocalName);
+            }
+
+            return stillOpen;
+        }
 
         /// <summary>
         /// Decides what an end tag does, by the rules of the "in body" insertion mode (HTML §13.2.6.4.7),

@@ -383,6 +383,10 @@ fix once the package is bumped.
   the Standard ignores, still adds its attributes.
 - What a table does not take goes in front of it (HTML §13.2.6.1), where it used to go behind it.
   A no-break space between two rows is such content: only ASCII white space stays in the table.
+- `HtmlFormQueries.GetFormOwner` and `GetFormElements` know the form that the parser gives a control
+  outside of it (HTML §13.2.6.1), as in `<div><form></div><input></form>`. A consumer that looks for
+  the ancestor or the descendants itself misses these. A `</form>` leaves open what is still open in
+  the form, and a form in a form is ignored.
 
 **API:**
 

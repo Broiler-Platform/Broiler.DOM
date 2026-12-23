@@ -2,6 +2,7 @@ using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 
 namespace Broiler.Dom.Html;
 
@@ -98,11 +99,63 @@ public static class HtmlFormQueries
                string.Equals(element.GetAttributeByQualifiedName("type"), "checkbox", StringComparison.OrdinalIgnoreCase);
     }
 
+    // The form that the parser gave a control outside of it: in "<table><form><tr><td><input>" the form is
+    // empty, and the input still belongs to it. The second table has those forms, for a quick answer.
+    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=None; Security=Medium; Resources=2; Fingerprint=TBF
+    // Broiler-Falsified-If: a control keeps its document alive, or an owner shows for a control of another parse
+    // Broiler-Human:        PENDING
+    private static readonly ConditionalWeakTable<DomElement, ParserFormOwner> ParserFormOwners = new();
+    private static readonly ConditionalWeakTable<DomElement, object> FormsWithOutsideControls = new();
+
+    /// <param name="Form">The form that was open in the markup.</param>
+    /// <param name="Around">The nearest form that the control was in, if there was one.</param>
+    // Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=TBF
+    // Broiler-Human:        PENDING
+    private sealed record ParserFormOwner(DomElement Form, DomElement? Around);
+
+    /// <summary>
+    /// Associates a control with the form that is open in the markup, as the parser does for each control
+    /// it creates (HTML §13.2.6.1, "create an element for the token"). Only a control outside of the form
+    /// needs to be remembered. Its <c>form</c> attribute, if it has one, counts first all the same.
+    /// </summary>
+    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
+    // Broiler-Falsified-If: a control whose form attribute names another form is given the one that is open in the markup
+    // Broiler-Human:        PENDING
+    internal static void SetParserFormOwner(DomElement control, DomElement form)
+    {
+        var around = GetFormAround(control);
+        if (ReferenceEquals(around, form))
+            return;
+
+        ParserFormOwners.AddOrUpdate(control, new ParserFormOwner(form, around));
+        FormsWithOutsideControls.AddOrUpdate(form, form);
+    }
+
+    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
+    // Broiler-Falsified-If: a form that the control is in, but not as a child, is not found
+    // Broiler-Human:        PENDING
+    private static DomElement? GetFormAround(DomElement control)
+    {
+        for (var ancestor = control.ParentElement; ancestor != null; ancestor = ancestor.ParentElement)
+        {
+            if (string.Equals(ancestor.TagName, "form", StringComparison.OrdinalIgnoreCase))
+                return ancestor;
+        }
+
+        return null;
+    }
+
     /// <summary>
     /// Finds the form owner of <paramref name="control"/> per HTML §4.10.18.3.
-    /// Checks the <c>form</c> content attribute first (resolving against document/tree ID),
-    /// falling back to the nearest ancestor <c>&lt;form&gt;</c> element.
+    /// Checks the <c>form</c> content attribute first (resolving against document/tree ID), then the form
+    /// that the parser associated the control with, falling back to the nearest ancestor
+    /// <c>&lt;form&gt;</c> element.
     /// </summary>
+    /// <remarks>
+    /// The parser's form counts while both are in one tree, and no other form is around the control than
+    /// the one that was there then: one that a script moves into another form belongs to that. The
+    /// Standard gives up the parser's form as soon as a control is moved at all, which is not seen here.
+    /// </remarks>
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=TBF
     // Broiler-Falsified-If: a disconnected control that carries a form attribute and sits inside a form gets no owner instead of that ancestor form
     // Broiler-Human:        PENDING
@@ -134,18 +187,17 @@ public static class HtmlFormQueries
             return null;
         }
 
-        for (var ancestor = control.ParentElement; ancestor != null; ancestor = ancestor.ParentElement)
-        {
-            if (string.Equals(ancestor.TagName, "form", StringComparison.OrdinalIgnoreCase))
-                return ancestor;
-        }
-
-        return null;
+        var around = GetFormAround(control);
+        return ParserFormOwners.TryGetValue(control, out var owner) && ReferenceEquals(owner.Around, around) &&
+            ReferenceEquals(owner.Form.GetRootNode(), control.GetRootNode())
+            ? owner.Form
+            : around;
     }
 
     /// <summary>
     /// Collects all listed elements associated with <paramref name="form"/> in tree order (HTML §4.10.3).
-    /// Includes both descendants belonging to the form and external elements referencing this form by id.
+    /// Includes descendants belonging to the form, external elements referencing this form by id, and those
+    /// the parser associated with it from outside.
     /// </summary>
     // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
     // Broiler-Falsified-If: a listed control outside the form that names it through its form attribute is left out of the returned list
@@ -154,8 +206,9 @@ public static class HtmlFormQueries
     {
         ArgumentNullException.ThrowIfNull(form);
 
-        // Only a form with an id can own a control outside of it, through the control's form attribute.
-        var scope = string.IsNullOrEmpty(form.Id) ? form : form.GetRootNode();
+        // Only a form with an id can own a control outside of it, through the control's form attribute, or
+        // one that the parser gave such a control.
+        var scope = string.IsNullOrEmpty(form.Id) && !FormsWithOutsideControls.TryGetValue(form, out _) ? form : form.GetRootNode();
         var controls = new List<DomElement>();
 
         foreach (var element in scope.InclusiveDescendants().OfType<DomElement>())

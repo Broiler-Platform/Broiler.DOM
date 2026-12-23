@@ -106,6 +106,10 @@ public sealed partial class HtmlDocumentParser
         // algorithm (§13.4) never puts on the stack at all.
         private readonly int _endTagFloor;
 
+        // The form that the controls in the markup belong to, wherever they go (HTML §13.2.4.4, "the form
+        // element pointer"): from its start tag to the next </form>.
+        private DomElement? _form;
+
         // The document's head and body exist from the start here, so these two flags stand in for
         // the insertion modes that decide where inter-element whitespace belongs (HTML §13.2.6.4):
         // "before html"/"before head" ignore it, "in head" keeps it in the head, and "after head"
@@ -410,6 +414,9 @@ public sealed partial class HtmlDocumentParser
         private void InsertElement(string tag, HtmlToken token, bool foreignRoot)
         {
             _bodyOpened = true;
+            if (tag is "form" && _form is not null && !IsInTemplate())
+                return;
+
             AutoCloseCurrent(tag);
 
             // HTML §13.2.6.4.7: an <svg> or <math> start tag in HTML content inserts a foreign
@@ -443,6 +450,11 @@ public sealed partial class HtmlDocumentParser
             }
 
             Insert(element, parent, fosters: !TableChildElements.Contains(tag));
+            if (tag is "form" && !IsInTemplate())
+                _form = element;
+            else if (_form is not null && HtmlFormQueries.IsListedFormControl(element) && !IsInTemplate())
+                HtmlFormQueries.SetParserFormOwner(element, _form);
+
             if (!VoidElements.Contains(tag) && !token.SelfClosing)
                 Open(element, token);
         }

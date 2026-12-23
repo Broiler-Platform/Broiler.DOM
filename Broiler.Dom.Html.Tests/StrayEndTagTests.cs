@@ -61,6 +61,18 @@ public sealed class StrayEndTagTests
     public void An_End_Tag_In_Reach_Closes_Its_Element(string html, string body) =>
         Assert.Equal(body, Body(html));
 
+    /// <summary>The end tag of a form leaves open what is still open in it. A form in a form is ignored.</summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("<form>a<form>b</form>c", "<body><form>ab</form>c</body>")]
+    [InlineData("<form>a</form><form>b</form>", "<body><form>a</form><form>b</form></body>")]
+    [InlineData("<form><div>a</form>b</div>c", "<body><form><div>ab</div></form>c</body>")]
+    [InlineData("<div><form>a</div>b</form>c", "<body><div><form>a</form></div>bc</body>")]
+    [InlineData("<form><table><tr><td>a</form></table>b", "<body><form><table><tbody><tr><td>a</td></tr></tbody></table>b</form></body>")]
+    [InlineData("<div><template><form>a</template><form>b</form></div>", "<body><div><template><form>a</form></template><form>b</form></div></body>")]
+    [InlineData("<form><template><form>a</form></template></form>", "<body><form><template><form>a</form></template></form></body>")]
+    public void A_Form_Ends_With_Its_End_Tag_Only(string html, string body) =>
+        Assert.Equal(body, Body(html));
+
     [Fact(Timeout = 600000)]
     public void A_Stray_Paragraph_End_Tag_Before_The_Body_Is_Ignored() =>
         Assert.Equal("<body><p>x</p></body>", Body("</p><p>x</p>"));
