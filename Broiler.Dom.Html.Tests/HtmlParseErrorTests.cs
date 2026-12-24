@@ -49,6 +49,23 @@ public sealed class HtmlParseErrorTests
     [InlineData("<a =x></a>", "unexpected-equals-sign-before-attribute-name")]
     [InlineData("<p></p x=1>", "end-tag-with-attributes")]
     [InlineData("<p></p/>", "end-tag-with-trailing-solidus")]
+    [InlineData("<p>&copy 2026", "missing-semicolon-after-character-reference")]
+    [InlineData("<p title=\"&copy\">", "missing-semicolon-after-character-reference")]
+    [InlineData("<p>&#169 2026", "missing-semicolon-after-character-reference")]
+    [InlineData("<p>&copyrite;", "missing-semicolon-after-character-reference")]
+    [InlineData("<p>&foo;", "unknown-named-character-reference")]
+    [InlineData("<p>&#;", "absence-of-digits-in-numeric-character-reference")]
+    [InlineData("<p>&#xg;", "absence-of-digits-in-numeric-character-reference")]
+    [InlineData("<p>&#0;", "null-character-reference")]
+    [InlineData("<p>&#x110000;", "character-reference-outside-unicode-range")]
+    [InlineData("<p>&#xDFFF;", "surrogate-character-reference")]
+    [InlineData("<p>&#xFDD0;", "noncharacter-character-reference")]
+    [InlineData("<p>&#xFDEF;", "noncharacter-character-reference")]
+    [InlineData("<p>&#x1FFFE;", "noncharacter-character-reference")]
+    [InlineData("<p>&#146;", "control-character-reference")]
+    [InlineData("<p>&#13;", "control-character-reference")]
+    [InlineData("<p>&#127;", "control-character-reference")]
+    [InlineData("<p>&#129;", "control-character-reference")]
     public void ATokenizerErrorIsReportedByTheCodeTheStandardGivesIt(string markup, string code) =>
         Assert.Equal([code], Codes("<!DOCTYPE html>" + markup));
 
@@ -90,6 +107,7 @@ public sealed class HtmlParseErrorTests
     [InlineData("<!DOCTYPE html><select><optgroup label=x><option>a<option>b<optgroup label=y><option>c</select><ruby>a<rt>b<rp>c</ruby>")]
     [InlineData("<!DOCTYPE html><ul><li><p>a<li>b<ul><li>c</ul></ul><dl><dt>d<dd><p>e<dt>f</dl>")]
     [InlineData("<!DOCTYPE html><br/><img src=\"x\"/><input type=checkbox checked>")]
+    [InlineData("<!DOCTYPE html><p>&lt;b&gt; &#169;&#xA9; &#10;&#x9;&#12; fish & chips, R&D, &x <a href=\"?a&copy=1&notit;&amp;b\">y</a>")]
     [InlineData("<!DOCTYPE html><svg><path d=\"M0 0\"/><circle r=\"1\"/></svg><math><mi/></math>")]
     [InlineData("<!DOCTYPE html><p>An icon <svg/> and a formula <math/></p>")]
     [InlineData("<!DOCTYPE html><title>Page</title><svg><title>Icon</title><title/></svg><math><title/></math>")]
@@ -126,6 +144,21 @@ public sealed class HtmlParseErrorTests
         Assert.Equal(3, error.Line);
         Assert.Equal(3, error.Column);
         Assert.Equal("<!DOCTYPE html>\n<p>x</p>\n  ".Length, error.SourceOffset);
+    }
+
+    [Theory(Timeout = 600000)]
+    [InlineData("<!DOCTYPE html>\n<p>a\n b &copy c", 3, 4, "\"&copy\" has no semicolon and stands for '©' all the same, as in a browser.")]
+    [InlineData("<!DOCTYPE html>\n<p title='a &#146;'>", 2, 13, "\"&#146;\" is a control character, and is read as the '’' of Windows-1252, as in a browser.")]
+    [InlineData("<!DOCTYPE html>\n<p id='a' title=\"b &#1;\">", 2, 20, "\"&#1;\" is a control character.")]
+    [InlineData("<!DOCTYPE html>\n<p title= x&foo;>", 2, 12, "\"&foo;\" is no name that this parser knows and stays text; a browser knows more of them.")]
+    [InlineData("<!DOCTYPE html>\n<textarea>a<b> &#0;</textarea>", 2, 16, "\"&#0;\" is no character and becomes U+FFFD.")]
+    [InlineData("<!DOCTYPE html>\n<p>a < b &#65 c", 2, 10, "\"&#65\" has no semicolon and is decoded all the same, as in a browser.")]
+    public void ACharacterReferenceIsLocatedAtItsAmpersand(string markup, int line, int column, string message)
+    {
+        var error = Assert.Single(Errors(markup), error => error.Code!.Contains("character-reference", StringComparison.Ordinal));
+
+        Assert.Equal((line, column), (error.Line, error.Column));
+        Assert.Equal(message, error.Message);
     }
 
     [Fact(Timeout = 600000)]

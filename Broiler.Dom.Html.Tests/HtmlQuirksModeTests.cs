@@ -124,6 +124,7 @@ public sealed class HtmlQuirksModeTests
     [InlineData("<!x><!DOCTYPE html>")]
     [InlineData("</><!DOCTYPE html>")]
     [InlineData("&#32;&#x9;&#10;&#X0C;&#13;<!DOCTYPE html>")]
+    [InlineData("&#32<!DOCTYPE html>")]
     [InlineData("<!-- <p>not a tag</p> --><!DOCTYPE html>")]
     public void A_Doctype_After_Comments_And_Ascii_Whitespace_Selects_Standards_Mode(string html) =>
         AssertQuirks(false, html);
@@ -192,29 +193,25 @@ public sealed class HtmlQuirksModeTests
     public void A_Non_Ascii_Letter_Starts_An_End_Tag_As_The_Tokenizer_Reads_It() =>
         AssertQuirks(true, "</é><!DOCTYPE html>");
 
-    // The Standard decodes each of these to whitespace, so the DOCTYPE after it would count: a numeric
-    // reference with no semicolon (missing-semicolon-after-character-reference), &Tab; and &NewLine;.
-    // This tokenizer decodes only references WebUtility.HtmlDecode knows, terminated by ';', and leaves
-    // these as text.
+    // The Standard decodes &Tab; and &NewLine; to whitespace, so the DOCTYPE after it would count. This
+    // tokenizer decodes only the names that WebUtility.HtmlDecode knows, and leaves these as text.
     [Theory(Timeout = 600000)]
-    [InlineData("&#32<!DOCTYPE html>")]
     [InlineData("&Tab;<!DOCTYPE html>")]
     [InlineData("&NewLine;<!DOCTYPE html>")]
     public void A_Whitespace_Reference_Left_Undecoded_Is_Text_As_The_Tokenizer_Reads_It(string html) =>
         AssertQuirks(true, html);
 
-    // Here the Standard is stricter: its numeric reference is the digits right after "&#" or "&#x", so
-    // each of these leaves text and the DOCTYPE after it is ignored. WebUtility.HtmlDecode, which this
-    // tokenizer decodes with, parses a decimal reference as a number, accepting a sign, whitespace
-    // around the digits and NULs after them (NULs after hex digits too), so each is a space.
+    // A numeric reference is the digits right after "&#" or "&#x", so each of these leaves text, and the
+    // DOCTYPE after it is ignored. WebUtility.HtmlDecode would accept a sign, whitespace around the digits
+    // and NULs after them, and take each for a space.
     [Theory(Timeout = 600000)]
     [InlineData("&#+32;<!DOCTYPE html>")]
     [InlineData("&# 32;<!DOCTYPE html>")]
     [InlineData("&#\t32\n;<!DOCTYPE html>")]
     [InlineData("&#32\0;<!DOCTYPE html>")]
     [InlineData("&#x20\0;<!DOCTYPE html>")]
-    public void A_Numeric_Reference_Decodes_As_Leniently_As_The_Tokenizer_Reads_It(string html) =>
-        AssertQuirks(false, html);
+    public void A_Number_With_Anything_Else_In_It_Leaves_Text(string html) =>
+        AssertQuirks(true, html);
 
     // U+00A0 is not whitespace to the Standard's DOCTYPE states, so the name there is U+00A0 followed by
     // html, which is quirks mode. This tokenizer skips char.IsWhiteSpace in its DOCTYPE states and reads

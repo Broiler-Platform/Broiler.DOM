@@ -111,8 +111,8 @@ public sealed class HtmlTokenizer
     /// element — <c>script</c>, <c>style</c>, <c>textarea</c>, <c>title</c> — whose end tag never comes
     /// (<c>eof-in-text</c>), which in tree construction is the parse error of the "text" insertion mode
     /// and in a page is the reason everything after an unterminated <c>&lt;script&gt;</c> is gone.
-    /// Character reference errors are not reported: references are decoded by the platform's decoder,
-    /// which does not say what it could not decode.
+    /// A name that a browser knows and the platform does not is reported as an unknown one, since it
+    /// stays text here.
     /// </remarks>
     // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=6; Fingerprint=TBF
     // Broiler-Falsified-If: the same input yields a different token sequence when an errors collection is passed than when it is null
@@ -264,6 +264,7 @@ public sealed class HtmlTokenizer
         private readonly StringBuilder _tag = new();
         private readonly StringBuilder _buf = new();
         private readonly StringBuilder _av = new();
+        private int _attributeValueStart;          // where the value in _av begins
         private Dictionary<string, string>? _attrs; // null until the tag's first attribute
         private readonly StringBuilder _attributeName = new();
         private bool _selfClose, _isEnd;
@@ -310,9 +311,9 @@ public sealed class HtmlTokenizer
                             var end = next < 0 ? _input.Length : next;
                             if (_buf.Length == 0)
                             {
-                                var raw = _input[_pos..end];
+                                var start = _pos;
                                 _pos = end;
-                                yield return new HtmlToken(TokenType.Character, data: DecodeReferences(raw));
+                                yield return new HtmlToken(TokenType.Character, data: DecodeReferences(_input[start..end], start));
                             }
                             else
                             {
@@ -549,11 +550,13 @@ public sealed class HtmlTokenizer
                         else if (c == '"')
                         {
                             _pos++;
+                            _attributeValueStart = _pos;
                             _state = State.AttributeValueDoubleQuoted;
                         }
                         else if (c == '\'')
                         {
                             _pos++;
+                            _attributeValueStart = _pos;
                             _state = State.AttributeValueSingleQuoted;
                         }
                         else
@@ -561,6 +564,7 @@ public sealed class HtmlTokenizer
                             if (c == '>')
                                 _errors?.Report("missing-attribute-value",
                                     $"The attribute '{_attributeName}' of <{_tag}> has an '=' and no value; it is empty.", _pos);
+                            _attributeValueStart = _pos;
                             _state = State.AttributeValueUnquoted;
                         }
 
@@ -1007,7 +1011,7 @@ public sealed class HtmlTokenizer
             {
                 var attributeName = _attributeName.ToString();
                 _attrs ??= NewAttrs();
-                if (!_attrs.TryAdd(attributeName, DecodeReferences(_av.ToString())))
+                if (!_attrs.TryAdd(attributeName, HtmlCharacterReferences.Decode(_av.ToString(), inAttribute: true, _errors, _attributeValueStart)))
                     _errors?.Report("duplicate-attribute", $"<{_tag}> repeats the attribute '{attributeName}'; the first value is kept.", _pos);
             }
 
@@ -1109,32 +1113,25 @@ public sealed class HtmlTokenizer
         // Broiler-Human:        PENDING
         private HtmlToken CharTok(bool decode = true)
         {
+            // The buffer holds the input up to here, without a gap.
             var raw = _buf.ToString();
             _buf.Clear();
-            return new HtmlToken(TokenType.Character, data: decode ? DecodeReferences(raw) : raw);
+            return new HtmlToken(TokenType.Character, data: decode ? DecodeReferences(raw, _pos - raw.Length) : raw);
         }
 
         /// <summary>
-        /// Decodes HTML character references (named like <c>&amp;nbsp;</c>, decimal
-        /// <c>&amp;#160;</c>, and hex <c>&amp;#xA0;</c>) in ordinary character data, in RCDATA
-        /// (<c>&lt;title&gt;</c>/<c>&lt;textarea&gt;</c> text) and in attribute values (WHATWG §13.2.5
-        /// character-reference state). RAWTEXT (style, xmp, iframe, noembed, noframes, noscript),
-        /// script and PLAINTEXT text has no character reference state and is emitted undecoded — its
-        /// call sites pass <c>decode: false</c> or skip this. A fast path skips strings with no
-        /// ampersand.
+        /// Decodes the character references in ordinary character data and in RCDATA
+        /// (<c>&lt;title&gt;</c>/<c>&lt;textarea&gt;</c> text), which begins at <paramref name="start"/> of the
+        /// input (<see cref="HtmlCharacterReferences"/>). RAWTEXT (style, xmp, iframe, noembed, noframes,
+        /// noscript), script and PLAINTEXT text has no character reference state and is emitted undecoded
+        /// — its call sites pass <c>decode: false</c> or skip this.
         /// </summary>
-        /// <remarks>
-        /// Only a reference terminated by <c>;</c> is decoded, which is what makes this safe to share
-        /// with attribute values: the spec's ambiguous-ampersand rule exists to keep
-        /// <c>href="?a=1&amp;copy=2"</c> from turning into a <c>©</c>, and a semicolon-only decoder
-        /// never had to be told. The cost is the other half of that rule — a terminator-less
-        /// <c>title="&amp;copy"</c> stays literal where a browser would resolve it — which is the
-        /// same conservative gap this helper already had in character data.
-        /// </remarks>
         // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: javascript&colon;alert(1) in an attribute value stays undecoded, where a spec tokenizer resolves the named reference to a colon
+        // Broiler-Falsified-If: <title>&copy</title> keeps its reference, or a parse error in it is not placed at the ampersand
         // Broiler-Human:        PENDING
-        private static string DecodeReferences(string value) => value.IndexOf('&') < 0 ? value : System.Net.WebUtility.HtmlDecode(value);
+        private string DecodeReferences(string value, int start) =>
+            HtmlCharacterReferences.Decode(value, errors: _errors, offset: start);
+
         // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF
         // Broiler-Falsified-If: the comment buffer is not cleared, so a later comment's data begins with an earlier comment's text
         // Broiler-Human:        PENDING

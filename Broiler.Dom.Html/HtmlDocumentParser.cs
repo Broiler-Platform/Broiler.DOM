@@ -330,12 +330,11 @@ public sealed partial class HtmlDocumentParser
     /// comment would be a comment token), so it keeps the mode either way.
     /// <para>
     /// The answer is only as good as the token stream, and two tokenizer departures reach it. Whitespace
-    /// spelled as a character reference the tokenizer's decoder leaves literal is text here, so it ends
-    /// the mode where the Standard's ignored whitespace would not: <c>&amp;Tab;</c> and
-    /// <c>&amp;NewLine;</c> (named references outside the platform's table, which stays the platform's)
-    /// and a numeric reference with no semicolon (<c>&amp;#32</c>). And the end tag open state accepts
-    /// any letter where the Standard wants an ASCII alpha, so <c>&lt;/é&gt;</c> is an end tag, which ends
-    /// the mode, rather than the bogus comment that would keep it. A DOCTYPE after either is ignored.
+    /// spelled as <c>&amp;Tab;</c> or <c>&amp;NewLine;</c> is text here, so it ends the mode where the
+    /// Standard's ignored whitespace would not: the names are outside the platform's table, which stays
+    /// the platform's. And the end tag open state accepts any letter where the Standard wants an ASCII
+    /// alpha, so <c>&lt;/é&gt;</c> is an end tag, which ends the mode, rather than the bogus comment that
+    /// would keep it. A DOCTYPE after either is ignored.
     /// </para>
     /// </remarks>
     // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=High; Resources=3; Fingerprint=TBF
