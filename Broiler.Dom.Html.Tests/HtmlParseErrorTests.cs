@@ -37,6 +37,8 @@ public sealed class HtmlParseErrorTests
     [InlineData("<!-- x", "eof-in-comment")]
     [InlineData("<!-->", "abrupt-closing-of-empty-comment")]
     [InlineData("<!--->", "abrupt-closing-of-empty-comment")]
+    [InlineData("<!-- x --!>", "incorrectly-closed-comment")]
+    [InlineData("<!-- x --!", "eof-in-comment")]
     [InlineData("<![CDATA[x]]>", "cdata-in-html-content")]
     [InlineData("<!x>", "incorrectly-opened-comment")]
     [InlineData("<script>alert(1)", "eof-in-text")]
@@ -93,6 +95,7 @@ public sealed class HtmlParseErrorTests
     [InlineData("<p><b>x<p>y</b>", "start-tag-closes-open-elements")]
     [InlineData("<h1>x<h2>y</h2>", "unexpected-start-tag")]
     [InlineData("<div><tr></div>", "unexpected-start-tag")]
+    [InlineData("<p><image src=x /></p>", "unexpected-start-tag")]
     [InlineData("<main>", "unclosed-element")]
     public void ATreeConstructionErrorIsReported(string markup, string code) =>
         Assert.Equal([code], Codes("<!DOCTYPE html>" + markup));
@@ -206,6 +209,7 @@ public sealed class HtmlParseErrorTests
     [InlineData("<select><option>x<input>", "unexpected-start-tag", "<input> closes the open <select>, as a browser does.")]
     [InlineData("<form>x<form>", "unexpected-start-tag", "<form> is ignored: another form is still open.")]
     [InlineData("<div><td>x", "unexpected-start-tag", "<td> is ignored outside of a table.")]
+    [InlineData("<image>", "unexpected-start-tag", "<image> is not an element of HTML and stands for <img>, as in a browser.")]
     [InlineData("<table><td>x", "unexpected-start-tag", "<td> is not in a row, and opens one.")]
     [InlineData("<table><tr><td><div><b>x<tr>", "start-tag-closes-open-elements", "<tr> also closes <b>, <div>, still open inside what it ends.")]
     public void AStartTagTheBuilderRepairsSaysWhatItDid(string markup, string code, string message)

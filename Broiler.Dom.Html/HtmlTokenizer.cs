@@ -59,6 +59,13 @@ public sealed class HtmlToken(TokenType type, string? name = null, string? data 
     /// data). Read by the tree builder to locate the parse errors it reports.
     /// </summary>
     internal int SourceOffset { get; init; } = -1;
+
+    /// <summary>The same token with another name, for a start tag that stands for another one.</summary>
+    // Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=TBF
+    // Broiler-Falsified-If: an attribute or the place of the token is missing in the new one
+    // Broiler-Human:        PENDING
+    internal HtmlToken WithName(string name) =>
+        new(Type, name, Data, SelfClosing, _attributes, PublicId, SystemId) { SourceOffset = SourceOffset };
 }
 
 /// <summary>
@@ -189,6 +196,7 @@ public sealed class HtmlTokenizer
             Comment,
             CommentEndDash,
             CommentEnd,
+            CommentEndBang,
             Doctype,
             // RCDATA state (HTML §13.2.5.2): text up to the appropriate end tag, character
             // references decoded.
@@ -915,6 +923,11 @@ public sealed class HtmlTokenizer
                             yield return ComTok();
                             _state = State.Data;
                         }
+                        else if (c == '!')
+                        {
+                            _pos++;
+                            _state = State.CommentEndBang;
+                        }
                         else if (c == '-')
                         {
                             _buf.Append('-');
@@ -925,6 +938,34 @@ public sealed class HtmlTokenizer
                             _buf.Append("--");
                             _buf.Append(c);
                             _pos++;
+                            _state = State.Comment;
+                        }
+
+                        break;
+                    case State.CommentEndBang:
+                        // Comment end bang state (HTML §13.2.5.52): `--!>` ends a comment too. This state
+                        // was missing, and the comment went on to the next `-->`. The markup between them
+                        // was gone, and so was the rest of the page if there was none.
+                        if (eof || c == '>')
+                        {
+                            if (eof)
+                            {
+                                EofInComment();
+                            }
+                            else
+                            {
+                                _errors?.Report("incorrectly-closed-comment", "'--!>' closes the comment, as '-->' does.", _pos);
+                                _pos++;
+                            }
+
+                            yield return ComTok();
+                            _state = State.Data;
+                        }
+                        else
+                        {
+                            // The comment state goes on with `c`. A '-' gets from there to the comment end
+                            // dash state, to which the Standard sends it at once.
+                            _buf.Append("--!");
                             _state = State.Comment;
                         }
 

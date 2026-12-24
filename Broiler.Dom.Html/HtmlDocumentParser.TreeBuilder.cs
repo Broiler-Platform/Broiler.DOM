@@ -345,6 +345,14 @@ public sealed partial class HtmlDocumentParser
                 return;
             }
 
+            // An <image> stands for an <img> (HTML §13.2.6.4.7). One in an SVG does not get here.
+            if (tag is "image")
+            {
+                _errors?.Report("unexpected-start-tag", "<image> is not an element of HTML and stands for <img>, as in a browser.", token.SourceOffset);
+                tag = "img";
+                token = token.WithName(tag);
+            }
+
             // An <svg/> or <math/> in HTML content acknowledges its flag: it is the start of
             // foreign content, inserted and popped at once.
             var foreignRoot = tag is "svg" or "math";
