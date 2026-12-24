@@ -58,14 +58,24 @@ public sealed class HtmlTokenizerAttributeReferenceTests
     }
 
     /// <summary>
-    /// A reference with no terminating <c>;</c> is left alone. That is what keeps a query string's
-    /// <c>&amp;copy=2</c> from becoming a <c>©</c> — the spec's ambiguous-ampersand rule — at the
-    /// cost of its other half, a terminator-less <c>&amp;copy</c> that a browser would resolve.
+    /// A name with no terminating <c>;</c> is left alone when an <c>=</c>, a letter or a digit follows it.
+    /// That is what keeps a query string's <c>&amp;copy=2</c> from becoming a <c>©</c>. Otherwise it is a
+    /// reference, as in text.
     /// </summary>
-    [Fact(Timeout = 600000)]
-    public void An_Unterminated_Reference_Is_Left_Literal()
+    [Theory(Timeout = 600000)]
+    [InlineData("?a=1&copy=2", "?a=1&copy=2")]
+    [InlineData("?a=1&copyright=2&reg1", "?a=1&copyright=2&reg1")]
+    [InlineData("&notit;", "&notit;")]
+    [InlineData("&copy 2026", "© 2026")]
+    [InlineData("?a=1&copy", "?a=1©")]
+    [InlineData("&copy;=2", "©=2")]
+    [InlineData("a&#61b&#146s", "a=b’s")]
+    public void An_Unterminated_Name_Is_Left_Literal_In_A_Word(string value, string decoded)
     {
-        Assert.Equal("?a=1&copy=2", Attribute("""<a x="?a=1&copy=2">"""));
+        Assert.Equal(decoded, Attribute($"""<a x="{value}">"""));
+        Assert.Equal(decoded, Attribute($"""<a x='{value}'>"""));
+        if (!value.Contains(' '))
+            Assert.Equal(decoded, Attribute($"<a x={value}>"));
     }
 
     /// <summary>Quoting does not change what a value means: an unquoted attribute decodes too.

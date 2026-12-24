@@ -44,15 +44,15 @@ public sealed class DomClaimGuardTests
     public void The_Named_Character_Reference_Table_Is_Still_The_Platforms()
     {
         // DOM-IP-003. The HTML Standard defines roughly 2,231 named references and
-        // this component implements none of them: two call sites hand the work to
+        // this component has no table of them: two call sites hand the work to
         // the runtime. That is what keeps the largest transcribable artifact in
         // HTML out of this repository, and it is one edit away from not being true.
         string root = ComponentRoot();
 
-        string tokenizer = File.ReadAllText(Path.Combine(root, "Broiler.Dom.Html", "HtmlTokenizer.cs"));
+        string references = File.ReadAllText(Path.Combine(root, "Broiler.Dom.Html", "HtmlCharacterReferences.cs"));
         string serializer = File.ReadAllText(Path.Combine(root, "Broiler.Dom.Html", "HtmlSerializer.cs"));
 
-        Assert.Contains("WebUtility.HtmlDecode", tokenizer, StringComparison.Ordinal);
+        Assert.Contains("WebUtility.HtmlDecode", references, StringComparison.Ordinal);
         Assert.Contains("WebUtility.HtmlEncode", serializer, StringComparison.Ordinal);
 
         string[] transcribed = SourceFiles(root)

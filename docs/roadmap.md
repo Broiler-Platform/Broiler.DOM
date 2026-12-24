@@ -399,6 +399,14 @@ fix once the package is bumped.
   a small page with thousands of different `<font>` tags that are never closed would take all the
   memory there is.
 - Not modelled yet: the "in template" and "in frameset" modes, and a `<template>` in the head.
+- Character references are read by the rules of the Standard (HTML §13.2.5.77 to §13.2.5.84), in text and
+  in attribute values. Only those with a semicolon were. `&copy 2026` and `&#169` need none, but
+  `?a=1&copy=2` in an attribute stays an address. The numbers from 128 to 159 are the characters of
+  Windows-1252: `It&#146;s` had lost its apostrophe. The names are still the platform's, the 252 of
+  HTML 4 and `&apos;`. The others stay text, such as `&check;` or `&Tab;`, and need a table that is not
+  in this repository (DOM-IP-003). 39 of them begin with a name that needs no semicolon, so `&parallel;`
+  becomes a paragraph sign and `llel;`. A consumer that reads values out of the markup itself, as
+  `Broiler.Cli` does for the addresses of scripts, still decodes them by the platform's rules.
 
 **API:**
 
