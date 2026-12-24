@@ -418,6 +418,10 @@ fix once the package is bumped.
   - `Broiler.Layout` puts the text of a plain text frame into a `<pre>`, and has to write a line feed in
     front of it, as the Standard does (HTML §7.5.4).
   - `Broiler.HTML` need not take a text area with nothing but a line feed for empty (`FieldPlaceholder`).
+- `--!>` ends a comment, as `-->` does (HTML §13.2.5.52). The comment used to go on to the next `-->`, so
+  the markup between them was missing, and all the rest of the page if there was no other one.
+- An `<image>` start tag stands for an `<img>`, except in SVG and MathML (HTML §13.2.6.4.7). It used to be
+  an unknown element that took what follows it as its content, so there was no picture.
 
 **API:**
 

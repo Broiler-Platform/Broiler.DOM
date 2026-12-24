@@ -118,6 +118,7 @@ public sealed class HtmlQuirksModeTests
     [InlineData("<!--><!DOCTYPE html>")]
     [InlineData("<!---><!DOCTYPE html>")]
     [InlineData("<!----><!DOCTYPE html>")]
+    [InlineData("<!-- a comment --!><!DOCTYPE html>")]
     [InlineData(" \t\n\f\r<!DOCTYPE html>")]
     [InlineData("\r\n<!-- one -->\n<!-- two -->\n<!DOCTYPE html>")]
     [InlineData("""<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html>""")]
@@ -178,13 +179,6 @@ public sealed class HtmlQuirksModeTests
         AssertQuirks(quirks, html);
 
     // ───────────────────── where this tokenizer departs from the Standard ─────────────────────
-
-    // The Standard closes a comment at "--!>" (comment end bang state, incorrectly-closed-comment), so
-    // the DOCTYPE after it would count. This tokenizer has no comment end bang state and reads the
-    // rest of this input as comment text.
-    [Fact(Timeout = 600000)]
-    public void A_Comment_Closed_With_Dash_Dash_Bang_Is_Still_Open_As_The_Tokenizer_Reads_It() =>
-        AssertQuirks(true, "<!-- x --!><!DOCTYPE html>");
 
     // The Standard's end tag open state wants an ASCII alpha, so "</é>" is a bogus comment and the DOCTYPE
     // after it would count. This tokenizer takes any letter (char.IsLetter) and reads an end tag, which
