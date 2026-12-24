@@ -109,6 +109,33 @@ public sealed class HtmlDocumentParserTests
         Assert.DoesNotContain("Test passes", headText);
     }
 
+    /// <summary>White space in front of the body is dropped, or stays around the head. A no-break space is text.</summary>
+    [Theory(Timeout = 600000)]
+    [InlineData(" \n\t<p>x</p>", "<html><head></head><body><p>x</p></body></html>")]
+    [InlineData("&nbsp;<p>x</p>", "<html><head></head><body>&#160;<p>x</p></body></html>")]
+    [InlineData("<head></head>\n<body>x", "<html><head></head>\n<body>x</body></html>")]
+    public void Only_Ascii_White_Space_Does_Not_Begin_The_Body(string html, string expected) =>
+        Assert.Equal(expected, HtmlSerializer.Serialize(HtmlDocumentParser.ParseDocument(html).Document.DocumentElement!));
+
+    [Fact(Timeout = 600000)]
+    public void Text_That_A_Table_Does_Not_Take_Joins_The_Text_In_Front_Of_It()
+    {
+        var body = HtmlDocumentParser.ParseDocument("<!DOCTYPE html>a<table>b<tr>c<td>d</table>").Document.Body!;
+
+        Assert.Equal("abc", Assert.IsType<DomText>(body.FirstChild).Data);
+        Assert.Equal(2, body.ChildNodes.Count);
+    }
+
+    /// <summary>A row in a fragment or in a template has no table around it, but may stand in the page of one.</summary>
+    [Fact(Timeout = 600000)]
+    public void What_A_Row_Without_A_Table_Does_Not_Take_Stays_In_Its_Fragment_Or_Template()
+    {
+        Assert.Equal("a<td>b</td>c", HtmlSerializer.Serialize(HtmlDocumentParser.ParseFragment("a<td>b</td>c", "tr").Fragment));
+        Assert.Equal(
+            "<body><table><tbody><tr><td><template><tr></tr>a</template></td></tr></tbody></table></body>",
+            HtmlSerializer.Serialize(HtmlDocumentParser.ParseDocument("<!DOCTYPE html><table><tr><td><template><tr>a</template></table>").Document.Body!));
+    }
+
     [Fact(Timeout = 600000)]
     public void Fragment_Parser_Uses_Context_Sensitive_Table_Rules()
     {

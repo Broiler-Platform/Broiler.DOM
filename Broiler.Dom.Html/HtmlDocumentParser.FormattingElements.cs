@@ -1,0 +1,317 @@
+using System;
+using System.Collections.Generic;
+
+namespace Broiler.Dom.Html;
+
+// Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+// Broiler-Falsified-If: the second paragraph of "<p><b>a<p>b" is not bold
+// Broiler-Human:        PENDING
+public sealed partial class HtmlDocumentParser
+{
+    /// <summary>
+    /// The formatting elements (HTML §13.2.4.3): one that ends with the block around it, and not by an end
+    /// tag of its own, is opened again where the next content goes.
+    /// </summary>
+    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=TBF
+    // Broiler-Falsified-If: a </b> with an open <div> inside the b is ignored, or closes the div with it
+    // Broiler-Human:        PENDING
+    private static readonly HashSet<string> FormattingElements = new(StringComparer.Ordinal)
+    {
+        "a", "b", "big", "code", "em", "font", "i", "nobr", "s", "small", "strike", "strong", "tt", "u",
+    };
+
+    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+    // Broiler-Falsified-If: a formatting element that is open around a table is opened again in each of its cells
+    // Broiler-Human:        PENDING
+    private sealed partial class TreeBuilder
+    {
+        private const int MaxFormattingElements = 100;
+
+        // The list of active formatting elements (HTML §13.2.4.3): those that no end tag has closed yet, in
+        // the order of their start tags, whether they are still open or ended with the block around them.
+        // A null is a marker: what is in front of it is not opened again inside the cell, caption, object
+        // or template that begins there.
+        private readonly List<DomElement?> _formattingElements = [];
+
+        // Whether the element is one of those that begin with a marker.
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=1; Fingerprint=TBF
+        // Broiler-Falsified-If: a <b> that is not closed in one cell makes the text of the next cell bold
+        // Broiler-Human:        PENDING
+        private static bool IsMarked(DomElement element) =>
+            element.LocalName is "td" or "th" or "caption" or "template" or "object" or "applet" or "marquee" &&
+            HtmlForeignContent.IsHtml(element);
+
+        /// <summary>
+        /// Adds an element to the list, of which at most three have the same tag since the last marker: the
+        /// first of them goes for a fourth (HTML §13.2.4.3, "push onto the list of active formatting elements").
+        /// </summary>
+        /// <remarks>
+        /// So does the first of a hundred, whatever their tags. The Standard has no such limit, but lets a
+        /// parser set one: with a thousand different fonts that are never closed, every paragraph after
+        /// them would get a thousand elements, and a page of a few kilobytes takes all the memory there is.
+        /// </remarks>
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: a paragraph after four unclosed <b> tags gets more than three <b> elements, or one after a thousand different <font> tags more than a hundred
+        // Broiler-Human:        PENDING
+        private void RememberFormattingElement(DomElement element)
+        {
+            var same = 0;
+            var firstSame = 0;
+            var i = _formattingElements.Count - 1;
+            for (; i >= 0 && _formattingElements[i] is { } earlier; i--)
+            {
+                if (HasSameTag(earlier, element))
+                {
+                    same++;
+                    firstSame = i;
+                }
+            }
+
+            if (same >= 3)
+                _formattingElements.RemoveAt(firstSame);
+            else if (_formattingElements.Count - 1 - i >= MaxFormattingElements)
+                _formattingElements.RemoveAt(i + 1);
+            _formattingElements.Add(element);
+        }
+
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=Low; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: <font color=red size=2> and <font size=2 color=red> count as different tags, or <font size=2> and <font size=3> as the same
+        // Broiler-Human:        PENDING
+        private static bool HasSameTag(DomElement one, DomElement other)
+        {
+            if (one.LocalName != other.LocalName || one.HasAttributes != other.HasAttributes)
+                return false;
+            if (!one.HasAttributes)
+                return true;
+
+            var attributes = other.Attributes;
+            if (one.Attributes.Count != attributes.Count)
+                return false;
+
+            foreach (var (name, attribute) in one.Attributes)
+            {
+                if (!attributes.TryGetValue(name, out var same) || same.Value != attribute.Value)
+                    return false;
+            }
+
+            return true;
+        }
+
+        // HTML §13.2.4.3, "clear the list of active formatting elements up to the last marker".
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: a <b> that is not closed in the last cell makes the text after the table bold
+        // Broiler-Human:        PENDING
+        private void ForgetFormattingElementsOfScope()
+        {
+            var from = Math.Max(_formattingElements.LastIndexOf(null), 0);
+            _formattingElements.RemoveRange(from, _formattingElements.Count - from);
+        }
+
+        /// <summary>Where the last element of the name is in the list, or -1 when there is none after the last marker.</summary>
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: a </b> in a cell closes the <b> that is open around the table
+        // Broiler-Human:        PENDING
+        private int FindFormattingElement(string tag)
+        {
+            for (var i = _formattingElements.Count - 1; i >= 0 && _formattingElements[i] is { } element; i--)
+            {
+                if (element.LocalName == tag)
+                    return i;
+            }
+
+            return -1;
+        }
+
+        /// <summary>
+        /// Opens again the formatting elements that ended with the block around them, at the current node
+        /// (HTML §13.2.4.3, "reconstruct the active formatting elements"): copies of them, with the same
+        /// attributes.
+        /// </summary>
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=4; Fingerprint=TBF
+        // Broiler-Falsified-If: in "<p><i><b>a<p>b" the second paragraph is only bold, or its <i> is in the <b>
+        // Broiler-Human:        PENDING
+        private void ReopenFormattingElements()
+        {
+            var entry = _formattingElements.Count;
+            while (entry > 0 && _formattingElements[entry - 1] is { } element && _openElements.LastIndexOf(element) < 0)
+                entry--;
+
+            for (; entry < _formattingElements.Count; entry++)
+            {
+                var copy = CopyOf(_formattingElements[entry]!);
+                Insert(copy, CurrentNode);
+                _openElements.Add(copy);
+                _formattingElements[entry] = copy;
+            }
+        }
+
+        // A formatting element as its start tag made it, reported at that start tag if it stays open.
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: the second <font> of "<p><font color=red>a<p>b" has no color
+        // Broiler-Human:        PENDING
+        private DomElement CopyOf(DomElement element)
+        {
+            var copy = (DomElement)element.CloneNode();
+            if (_startTags is not null && _startTags.TryGetValue(element, out var start))
+                _startTags.Add(copy, start);
+            return copy;
+        }
+
+        /// <summary>
+        /// What the end tag of a formatting element does, wherever it is written (HTML §13.2.6.4.7, "the
+        /// adoption agency algorithm"): it closes the last element of its name. A block that is open in that
+        /// element stays open, and goes on without it.
+        /// </summary>
+        /// <remarks>
+        /// <c>&lt;b&gt;a&lt;p&gt;b&lt;/b&gt;c&lt;/p&gt;</c> has a bold "a", and a paragraph with a bold "b" and a
+        /// plain "c". An end tag used to close the nearest element of its name, wherever it was, and
+        /// everything open inside it: the "c" was outside of the paragraph, and a stray
+        /// <c>&lt;/font&gt;</c> in a cell closed the whole table that the font was around.
+        /// </remarks>
+        /// <param name="tag">The name of the end tag, or of the start tag that stands for one.</param>
+        /// <param name="token">The token, for the place of an error.</param>
+        /// <param name="errors">Where to report the errors of an end tag; <see langword="null"/> for a start tag.</param>
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=5; Fingerprint=TBF
+        // Broiler-Falsified-If: "<b>a<p>b</b>c</p>" puts the c outside of the paragraph, or makes it bold
+        // Broiler-Human:        PENDING
+        private void CloseFormattingElement(string tag, HtmlToken token, HtmlParseErrorSink? errors)
+        {
+            if (_openElements.Count > _endTagFloor && HtmlForeignContent.IsHtml(CurrentNode, tag) && _formattingElements.LastIndexOf(CurrentNode) < 0)
+            {
+                CloseFrom(_openElements.Count - 1);
+                return;
+            }
+
+            // Eight rounds at most, as in the Standard: each moves the rest of one block out of the element.
+            for (var round = 0; round < 8; round++)
+            {
+                var entry = FindFormattingElement(tag);
+                if (entry < 0)
+                {
+                    CloseByEndTag(tag, token, errors);
+                    return;
+                }
+
+                var element = _formattingElements[entry]!;
+                var open = _openElements.LastIndexOf(element);
+                if (open < 0)
+                {
+                    errors?.Report("unexpected-end-tag", $"</{tag}> matches no open element and is ignored.", token.SourceOffset);
+                    _formattingElements.RemoveAt(entry);
+                    return;
+                }
+
+                var blocker = FindScopeBoundaryIn(open);
+                if (blocker >= 0)
+                {
+                    if (errors is not null)
+                        ReportEndTag(errors, new EndTagPlan(EndTagOutcome.OutOfScope, Target: tag, Blocker: _openElements[blocker].LocalName), tag, token.SourceOffset);
+                    return;
+                }
+
+                var block = _openElements.FindIndex(open + 1, static inside => IsBoundary(inside, SpecialElements, foreignBoundaries: true));
+                if (round == 0 && errors is not null)
+                    ReportFormattingEndTag(errors, tag, open, block, token.SourceOffset);
+
+                if (block < 0)
+                {
+                    CloseFrom(open);
+                    _formattingElements.RemoveAt(entry);
+                    return;
+                }
+
+                TakeBlockOutOf(entry, open, block);
+            }
+        }
+
+        // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=TBF
+        // Broiler-Human:        PENDING
+        private void ReportFormattingEndTag(HtmlParseErrorSink errors, string tag, int open, int block, int offset)
+        {
+            if (block >= 0)
+            {
+                errors.Report("unexpected-end-tag",
+                    $"</{tag}> closes the <{tag}> around the open <{_openElements[block].LocalName}>, which goes on without it, as in a browser.",
+                    offset);
+            }
+            else if (StillOpenIn(open) is { } stillOpen)
+            {
+                ReportEndTag(errors, new EndTagPlan(EndTagOutcome.Close, Target: tag, StillOpen: stillOpen), tag, offset);
+            }
+        }
+
+        /// <summary>
+        /// One round of the adoption agency algorithm: moves the outermost block that is open in a formatting
+        /// element out of it, and gives what is in the block already a copy of the element.
+        /// </summary>
+        /// <param name="entry">Where the element is in the list of formatting elements.</param>
+        /// <param name="open">Where it is among the open elements.</param>
+        /// <param name="block">Where the block is among them.</param>
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=5; Fingerprint=TBF
+        // Broiler-Falsified-If: in "<b><i><p>a</b>c" the paragraph stays in the <b>, or its text is not in an <i> any more
+        // Broiler-Human:        PENDING
+        private void TakeBlockOutOf(int entry, int open, int block)
+        {
+            var element = _formattingElements[entry]!;
+            var blockElement = _openElements[block];
+            var parent = _openElements[open - 1];
+            var place = entry;
+            DomNode last = blockElement;
+
+            // The formatting elements between the two go around the block again, as copies. Of a deep nest
+            // of them only the innermost three do.
+            for (int i = block - 1, count = 1; i > open; i--, count++)
+            {
+                var listed = _formattingElements.IndexOf(_openElements[i]);
+                if (listed >= 0 && count > 3)
+                {
+                    _formattingElements.RemoveAt(listed);
+                    if (listed < place)
+                        place--;
+                    listed = -1;
+                }
+
+                if (listed < 0)
+                {
+                    _openElements.RemoveAt(i);
+                    continue;
+                }
+
+                var copy = CopyOf(_openElements[i]);
+                _formattingElements[listed] = copy;
+                _openElements[i] = copy;
+                if (ReferenceEquals(last, blockElement))
+                    place = listed + 1;
+                copy.AppendChild(last);
+                last = copy;
+            }
+
+            Insert(last, parent);
+
+            var inside = CopyOf(element);
+            MoveChildren(blockElement, inside);
+            blockElement.AppendChild(inside);
+
+            // The copy in the block comes after the formatting elements around the block, in both lists. The
+            // next round closes it, but in a block that is nested deeper than there are rounds it goes on.
+            var old = _formattingElements.IndexOf(element);
+            _formattingElements.RemoveAt(old);
+            _formattingElements.Insert(old < place ? place - 1 : place, inside);
+            _openElements.RemoveAt(open);
+            _openElements.Insert(_openElements.LastIndexOf(blockElement) + 1, inside);
+        }
+
+        // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=4; Fingerprint=TBF
+        // Broiler-Falsified-If: the children come out in another order
+        // Broiler-Human:        PENDING
+        private static void MoveChildren(DomElement from, DomElement to)
+        {
+            // From the end, where a removal moves no sibling up.
+            DomNode[] children = [.. from.ChildNodes];
+            for (var i = children.Length - 1; i >= 0; i--)
+                from.RemoveChild(children[i]);
+            foreach (var child in children)
+                to.AppendChild(child);
+        }
+    }
+}

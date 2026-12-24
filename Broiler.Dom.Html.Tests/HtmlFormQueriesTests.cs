@@ -74,6 +74,59 @@ public sealed class HtmlFormQueriesTests
         Assert.Same(form, HtmlFormQueries.GetFormOwner(input));
     }
 
+    /// <summary>
+    /// The parser gives a control the form that is open in the markup, also if the control does not get into
+    /// that form (HTML §13.2.6.1): in old pages one stands between a table and its rows, and is empty.
+    /// </summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("<table><form><tr><td><input><td><select></select></form></table><input>", "0,0,-", "0,1")]
+    [InlineData("<div><form></div><input><button></button></form><input>", "0,0,-", "0,1")]
+    [InlineData("<table><form></form><tr><td><input></table>", "-", "")]
+    [InlineData("<table><form><tr><td><input form=x><input></form></table><form id=x></form>", "1,0", "1; 0")]
+    // The table is in the first form, and the second is open.
+    [InlineData("<form><div></form><table><form><tr><td><input></table>", "1", "; 0")]
+    // The third form of this page is ignored, being in one.
+    [InlineData("<form><input></form><table><form><tr><td><form><input></table>", "0,1", "0; 1")]
+    public void The_Parser_Gives_A_Control_The_Form_That_Is_Open(string html, string owners, string elements)
+    {
+        var all = HtmlDocumentParser.ParseDocument("<!DOCTYPE html>" + html).Document.Descendants().OfType<DomElement>().ToList();
+        var forms = all.Where(element => element.LocalName == "form").ToList();
+        var controls = all.Where(HtmlFormQueries.IsListedFormControl).ToList();
+
+        Assert.Equal(owners, string.Join(",", controls.Select(control =>
+            HtmlFormQueries.GetFormOwner(control) is { } form ? forms.IndexOf(form).ToString() : "-")));
+        Assert.Equal(elements, string.Join("; ", forms.Select(form =>
+            string.Join(",", HtmlFormQueries.GetFormElements(form).Select(control => controls.IndexOf(control))))));
+    }
+
+    [Fact(Timeout = 600000)]
+    public void A_Control_That_Leaves_The_Tree_Or_Goes_Into_Another_Form_Leaves_The_One_Of_The_Parser()
+    {
+        var document = HtmlDocumentParser.ParseDocument("<!DOCTYPE html><table><form><tr><td><input></form></table><form></form>").Document;
+        var forms = document.GetElementsByTagName("form").ToList();
+        var input = document.GetElementsByTagName("input").Single();
+        Assert.Same(forms[0], HtmlFormQueries.GetFormOwner(input));
+
+        forms[1].AppendChild(input);
+        Assert.Same(forms[1], HtmlFormQueries.GetFormOwner(input));
+        Assert.Empty(HtmlFormQueries.GetFormElements(forms[0]));
+
+        input.Remove();
+        Assert.Null(HtmlFormQueries.GetFormOwner(input));
+    }
+
+    /// <summary>What is in a template has nothing to do with the forms of the page, also when a script takes it out.</summary>
+    [Fact(Timeout = 600000)]
+    public void A_Control_In_A_Template_Has_No_Form_Of_The_Page()
+    {
+        var document = HtmlDocumentParser.ParseDocument("<!DOCTYPE html><form><template><input></template></form>").Document;
+        var input = document.GetElementsByTagName("template").Single().TemplateContents!.FirstChild!;
+
+        document.Body!.AppendChild(input);
+
+        Assert.Null(HtmlFormQueries.GetFormOwner((DomElement)input));
+    }
+
     [Fact(Timeout = 600000)]
     public void GetFormOwner_Resolves_Form_Attribute_In_Document_And_Fragment()
     {

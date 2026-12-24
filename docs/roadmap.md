@@ -342,8 +342,8 @@ fix once the package is bumped.
   `<title>` in a document's body moved into its head. A `<title/>` is opened like any other,
   since the flag is not acknowledged on a non-void HTML element. The result's `Title` is
   still the text of the first HTML title element in tree order, which is now settled after
-  the parse: a title fostered out of a table is placed after it (before it, in the
-  Standard), so a title in one of its cells can come first.
+  the parse: a title fostered out of a table is placed in front of it, and so comes before one
+  in an earlier cell.
 - `ParseFragment` no longer appends closing tags after the input. Unterminated input used
   to absorb them: an unclosed `script`, `style`, `noscript`, or comment read them as its
   text. With the new text states an unclosed `textarea`, `title`, `xmp`, `iframe`,
@@ -381,6 +381,24 @@ fix once the package is bumped.
   Outside a template, a second `<html>` or `<body>` start tag now only adds the attributes its
   element does not have; it used to overwrite the ones it has. A second `<head>` start tag, which
   the Standard ignores, still adds its attributes.
+- What a table does not take goes in front of it (HTML §13.2.6.1), where it used to go behind it.
+  A no-break space between two rows is such content: only ASCII white space stays in the table.
+- `HtmlFormQueries.GetFormOwner` and `GetFormElements` know the form that the parser gives a control
+  outside of it (HTML §13.2.6.1), as in `<div><form></div><input></form>`. A consumer that looks for
+  the ancestor or the descendants itself misses these. A `</form>` leaves open what is still open in
+  the form, and a form in a form is ignored.
+- A start tag closes every element that it ends, and opens the row, the row group or the column group
+  that a page leaves out, by the rules of the "in body" mode and of the modes for tables (HTML
+  §13.2.6.4.7 to §13.2.6.4.15). It used to close the current node only, so in
+  `<table><tr><td>a<tr><td>b</table>` the second row went into the first one. A form between a table
+  and its rows is empty, a table part outside of a table is ignored, and in quirks mode a table stays
+  in an open paragraph.
+- The parser keeps the list of active formatting elements (HTML §13.2.4.3) and runs the adoption
+  agency algorithm for their end tags, so in `<p><b>a<p>b</b>c</p>` the bold text ends where it does in
+  a browser. At most a hundred of them go on into the next block, which is no rule of the Standard's:
+  a small page with thousands of different `<font>` tags that are never closed would take all the
+  memory there is.
+- Not modelled yet: the "in template" and "in frameset" modes, and a `<template>` in the head.
 
 **API:**
 

@@ -323,12 +323,10 @@ public sealed class ForeignContentParsingTests
     [Fact(Timeout = 600000)]
     public void A_Table_Fosters_An_Svg_Out_Like_Other_Content_It_Does_Not_Take()
     {
-        // Where in the body it lands is this builder's foster parenting, which appends to the table's
-        // parent rather than inserting before the table; that is not what this asserts.
         var document = Parse("<table><svg><rect/></svg><tr><td>x</td></tr></table>");
         var svg = Element(document, "svg");
 
-        Assert.Same(document.Body, svg.ParentNode);
+        Assert.Same(document.Body!.FirstChild, svg);
         Assert.Equal(DomNamespaces.Svg, Element(document, "rect").NamespaceUri);
         Assert.Equal("<table><tbody><tr><td>x</td></tr></tbody></table>", HtmlSerializer.Serialize(Element(document, "table")));
     }

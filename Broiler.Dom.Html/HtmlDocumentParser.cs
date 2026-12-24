@@ -95,7 +95,9 @@ public sealed record HtmlParseOptions(bool AllowDeclarativeShadowRoots = false)
     /// page shows are reported, under names given here: a missing, late or legacy DOCTYPE
     /// (<c>missing-doctype</c>, <c>unexpected-doctype</c>, <c>legacy-doctype</c>); an end tag that
     /// matches no open element it may close, or stands for another (<c>unexpected-end-tag</c>), or closes others still open
-    /// (<c>end-tag-closes-open-elements</c>); a <c>/</c> on a start tag that is not void
+    /// (<c>end-tag-closes-open-elements</c>); a start tag that has no place where it is, or ends an element
+    /// that must not be around its own (<c>unexpected-start-tag</c>), or closes others still open
+    /// (<c>start-tag-closes-open-elements</c>); a <c>/</c> on a start tag that is not void
     /// (<c>non-void-html-element-start-tag-with-trailing-solidus</c>); and an element still open at end
     /// of input (<c>unclosed-element</c>). Where this parser departs from the Standard on one of these,
     /// the message says what each does.
@@ -131,9 +133,9 @@ public sealed partial class HtmlDocumentParser
     private static readonly FrozenSet<string> VoidElements = HtmlElementNames.VoidElements;
 
     /// <summary>
-    /// ASCII whitespace (Infra: tab, LF, FF, CR, space) — the only characters the "initial" insertion
-    /// mode ignores. Not <c>char.IsWhiteSpace</c>: U+00A0, U+000B and U+FEFF are ordinary characters
-    /// there, and end the mode.
+    /// ASCII whitespace (Infra: tab, LF, FF, CR, space) — the only characters that are white space to
+    /// tree construction, such as the ones the "initial" insertion mode ignores. Not
+    /// <c>char.IsWhiteSpace</c>: U+00A0, U+000B and U+FEFF are ordinary characters.
     /// </summary>
     // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
     // Broiler-Falsified-If: the set holds a character beyond tab, LF, FF, CR and space, so a leading U+00A0 or U+000B keeps the initial insertion mode and a later DOCTYPE still counts
@@ -342,9 +344,14 @@ public sealed partial class HtmlDocumentParser
     internal static bool StaysInInitialInsertionMode(HtmlToken token) => token.Type switch
     {
         TokenType.Comment => true,
-        TokenType.Character => !token.Data.AsSpan().ContainsAnyExcept(AsciiWhitespace),
+        TokenType.Character => IsWhitespace(token.Data),
         _ => false,
     };
+
+    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=3; Fingerprint=TBF
+    // Broiler-Falsified-If: a U+00A0 counts as white space, so "<table><tr>&nbsp;<td>" gets a text node in its row
+    // Broiler-Human:        PENDING
+    private static bool IsWhitespace(string? text) => !text.AsSpan().ContainsAnyExcept(AsciiWhitespace);
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=TBF
     // Broiler-Falsified-If: an element the markup created is returned ahead of the wrapper's context element of the same name

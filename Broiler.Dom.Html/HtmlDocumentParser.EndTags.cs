@@ -46,7 +46,7 @@ public sealed partial class HtmlDocumentParser
     // Broiler-Human:        PENDING
     private static readonly HashSet<string> ScopeBoundaries = new(StringComparer.Ordinal)
     {
-        "applet", "caption", "html", "table", "td", "th", "marquee", "object", "template",
+        "applet", "caption", "html", "table", "td", "th", "marquee", "object", "select", "template",
     };
 
     // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=TBF
@@ -84,8 +84,8 @@ public sealed partial class HtmlDocumentParser
     {
         "address", "article", "aside", "blockquote", "button", "center", "details", "dialog", "dir", "div",
         "dl", "fieldset", "figcaption", "figure", "footer", "header", "hgroup", "listing", "main", "menu",
-        "nav", "ol", "pre", "search", "section", "summary", "ul", "dd", "dt", "form", "applet", "marquee",
-        "object",
+        "nav", "ol", "pre", "search", "section", "select", "summary", "ul", "dd", "dt", "form", "applet",
+        "marquee", "object",
     };
 
     // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
@@ -103,18 +103,6 @@ public sealed partial class HtmlDocumentParser
     private static readonly HashSet<string> TableEndTags = new(StringComparer.Ordinal)
     {
         "table", "tbody", "tfoot", "thead", "tr", "td", "th", "caption", "colgroup",
-    };
-
-    /// <summary>
-    /// The formatting elements, whose end tags run the adoption agency algorithm (HTML §13.2.6.4.7).
-    /// This builder does not model it, so theirs close the nearest element of the name wherever it is.
-    /// </summary>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a </b> with an open <div> inside the b is ignored instead of closing the nearest <b>
-    // Broiler-Human:        PENDING
-    private static readonly HashSet<string> FormattingElements = new(StringComparer.Ordinal)
-    {
-        "a", "b", "big", "code", "em", "font", "i", "nobr", "s", "small", "strike", "strong", "tt", "u",
     };
 
     /// <summary>
@@ -142,7 +130,7 @@ public sealed partial class HtmlDocumentParser
     // Broiler-Human:        PENDING
     private enum EndTagOutcome
     {
-        /// <summary>Pops <see cref="EndTagPlan.PopCount"/> elements, the one it names last.</summary>
+        /// <summary>Closes the element at <see cref="EndTagPlan.Index"/>, and what is still open in it.</summary>
         Close,
 
         /// <summary>Nothing it may close has its name: it is ignored.</summary>
@@ -156,15 +144,15 @@ public sealed partial class HtmlDocumentParser
     }
 
     /// <param name="Outcome">What the end tag does.</param>
-    /// <param name="PopCount">How many elements a <see cref="EndTagOutcome.Close"/> pops.</param>
+    /// <param name="Index">Where the element a <see cref="EndTagOutcome.Close"/> closes is among the open ones.</param>
     /// <param name="Target">The element it closes, or the one out of its reach.</param>
     /// <param name="Blocker">The element it does not reach past, for <see cref="EndTagOutcome.OutOfScope"/>.</param>
-    /// <param name="StillOpen">The elements without an optional end tag a close pops on its way.</param>
+    /// <param name="StillOpen">The elements without an optional end tag that a close also closes.</param>
     // Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=TBF
     // Broiler-Human:        PENDING
     private readonly record struct EndTagPlan(
         EndTagOutcome Outcome,
-        int PopCount = 0,
+        int Index = 0,
         string? Target = null,
         string? Blocker = null,
         List<string>? StillOpen = null);
@@ -183,7 +171,7 @@ public sealed partial class HtmlDocumentParser
             if (tag is "title")
             {
                 if (HtmlForeignContent.IsHtml(CurrentNode, "title"))
-                    _openElements.Pop();
+                    CloseFrom(_openElements.Count - 1);
                 return;
             }
 
@@ -199,10 +187,27 @@ public sealed partial class HtmlDocumentParser
 
                 // HTML §13.2.6.4.7: "</br>" is a <br>. Every other void end tag is dropped.
                 if (tag is "br")
+                {
+                    ReopenFormattingElements();
                     InsertClosedElement("br");
+                }
+
                 return;
             }
 
+            if (FormattingElements.Contains(tag))
+                CloseFormattingElement(tag, token, _errors);
+            else if (tag is "form" && !IsInTemplate())
+                CloseForm(token);
+            else
+                CloseByEndTag(tag, token, _errors);
+        }
+
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: a </p> before the body starts inserts an empty paragraph
+        // Broiler-Human:        PENDING
+        private void CloseByEndTag(string tag, HtmlToken token, HtmlParseErrorSink? errors)
+        {
             var plan = PlanEndTag(tag);
 
             // Before the body, "</p>" is "any other end tag" of the head and body-less modes:
@@ -210,21 +215,104 @@ public sealed partial class HtmlDocumentParser
             if (plan.Outcome == EndTagOutcome.InsertParagraph && !_bodyOpened)
                 plan = plan with { Outcome = EndTagOutcome.NoMatch };
 
-            if (_errors is not null)
-                ReportEndTag(_errors, plan, tag, token.SourceOffset);
+            if (errors is not null)
+                ReportEndTag(errors, plan, tag, token.SourceOffset);
 
             if (plan.Outcome == EndTagOutcome.Close)
-                Pop(plan.PopCount);
+                CloseFrom(plan.Index);
             else if (plan.Outcome == EndTagOutcome.InsertParagraph)
                 InsertClosedElement("p");
         }
 
-        // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
+        /// <summary>
+        /// Closes the element at <paramref name="index"/> of the open ones, and what is still open in it. The
+        /// formatting elements that began in a cell, caption, object or template end with it.
+        /// </summary>
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: a <b> that is not closed in one cell makes the text of the next cell bold
         // Broiler-Human:        PENDING
-        private void Pop(int count)
+        private void CloseFrom(int index)
         {
-            for (var i = 0; i < count; i++)
-                _openElements.Pop();
+            var marked = false;
+            for (var i = index; i < _openElements.Count; i++)
+            {
+                marked |= IsMarked(_openElements[i]);
+                if (HtmlForeignContent.IsHtml(_openElements[i], "p"))
+                    _openParagraphs--;
+            }
+
+            _openElements.RemoveRange(index, _openElements.Count - index);
+            if (marked)
+                ForgetFormattingElementsOfScope();
+        }
+
+        /// <summary>
+        /// Handles a <c>&lt;/form&gt;</c> outside of a template (HTML §13.2.6.4.7). It ends the form, but not
+        /// a block that is still open in it, which goes on inside.
+        /// </summary>
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: the b of "<form><div>a</form>b</div>c" is outside of the div, or the c is in the form
+        // Broiler-Human:        PENDING
+        private void CloseForm(HtmlToken token)
+        {
+            var form = _form;
+            _form = null;
+            var index = form is null ? -1 : _openElements.LastIndexOf(form);
+            if (index < _endTagFloor || FindScopeBoundaryIn(index) >= 0)
+            {
+                _errors?.Report("unexpected-end-tag", "</form> matches no open element and is ignored.", token.SourceOffset);
+                return;
+            }
+
+            CloseImplied();
+            if (_errors is not null && StillOpenIn(index) is { } stillOpen)
+            {
+                _errors.Report("unexpected-end-tag",
+                    $"</form> ends the form, but not {ListElements(stillOpen)}, still open inside it, as in a browser.",
+                    token.SourceOffset);
+            }
+
+            _openElements.RemoveAt(index);
+        }
+
+        /// <summary>
+        /// Closes the current node while it is one whose end tag may be left out (HTML §13.2.6.3, "generate
+        /// implied end tags"), but no element of the name <paramref name="except"/>. Called with a form, a
+        /// select or a ruby open that is none of them, so it never gets to the context of a fragment.
+        /// </summary>
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.3; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: an <rt> after an open <rb> goes into that rb
+        // Broiler-Human:        PENDING
+        private void CloseImplied(string? except = null)
+        {
+            while (HtmlForeignContent.IsHtml(CurrentNode) && CurrentNode.LocalName != except &&
+                CurrentNode.LocalName is "dd" or "dt" or "li" or "optgroup" or "option" or "p" or "rb" or "rp" or "rt" or "rtc")
+            {
+                CloseFrom(_openElements.Count - 1);
+            }
+        }
+
+        // Where the nearest open element is that bounds the scope, inside the one at the index, or -1.
+        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: a </form> or a </b> in a table cell reaches past the cell
+        // Broiler-Human:        PENDING
+        private int FindScopeBoundaryIn(int index) =>
+            _openElements.FindLastIndex(_openElements.Count - 1, _openElements.Count - 1 - index, static open => IsBoundary(open, ScopeBoundaries, foreignBoundaries: true));
+
+        /// <summary>The names of what is open in the element at <paramref name="index"/> and needs an end tag, innermost first.</summary>
+        // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=TBF
+        // Broiler-Falsified-If: an open <li> or <td>, whose end tag is optional, is among them
+        // Broiler-Human:        PENDING
+        private List<string>? StillOpenIn(int index)
+        {
+            List<string>? stillOpen = null;
+            for (var i = _openElements.Count - 1; i > index; i--)
+            {
+                if (!(HtmlForeignContent.IsHtml(_openElements[i]) && OptionalEndTagElements.Contains(_openElements[i].LocalName)))
+                    (stillOpen ??= []).Add(_openElements[i].LocalName);
+            }
+
+            return stillOpen;
         }
 
         /// <summary>
@@ -238,9 +326,9 @@ public sealed partial class HtmlDocumentParser
         /// <c>&lt;/dt&gt;</c>'s and the headings' look for their element in scope, <c>&lt;/li&gt;</c>'s in
         /// list item scope, <c>&lt;/p&gt;</c>'s in button scope and the table parts' in table scope; an end
         /// tag with no rule of its own ("any other end tag") does not reach past a special element. A
-        /// heading's end tag closes any heading. <c>&lt;/template&gt;</c> and the formatting elements'
-        /// end tags close the nearest element of their name, wherever it is: the first because templates
-        /// are closed by name, the second because the adoption agency algorithm is not modelled.
+        /// heading's end tag closes any heading. <c>&lt;/template&gt;</c> closes the nearest template,
+        /// wherever it is. The end tags of the formatting elements have an algorithm of their own
+        /// (<see cref="CloseFormattingElement"/>), and come here only when none of theirs is left.
         /// </para>
         /// <para>
         /// This used to pop elements until one had the end tag's name, and an end tag that matched no
@@ -260,27 +348,23 @@ public sealed partial class HtmlDocumentParser
                 : tag is "li" ? ListItemScopeBoundaries
                 : heading || ScopedEndTags.Contains(tag) ? ScopeBoundaries
                 : TableEndTags.Contains(tag) ? TableScopeBoundaries
-                : tag is "template" || FormattingElements.Contains(tag) ? null
+                : tag is "template" ? null
                 : SpecialElements;
 
             var foreignBoundaries = !ReferenceEquals(boundaries, TableScopeBoundaries);
-            var reachable = _openElements.Count - _endTagFloor;
             string? blocker = null;
             List<string>? stillOpen = null;
-            var index = 0;
-            foreach (var open in _openElements)
+            for (var index = _openElements.Count - 1; index >= _endTagFloor; index--)
             {
-                if (index >= reachable)
-                    break;
-
                 // Only an HTML element answers an end tag here: the rules for HTML content look for "an
                 // HTML element with the same tag name", so </title> does not close an SVG title.
+                var open = _openElements[index];
                 var name = open.LocalName;
                 var html = HtmlForeignContent.IsHtml(open);
                 if (html && (heading ? Headings.Contains(name) : name.Equals(tag, StringComparison.OrdinalIgnoreCase)))
                 {
                     if (blocker is null)
-                        return new EndTagPlan(EndTagOutcome.Close, index + 1, name, StillOpen: stillOpen);
+                        return new EndTagPlan(EndTagOutcome.Close, index, name, StillOpen: stillOpen);
 
                     return tag is "p"
                         ? new EndTagPlan(EndTagOutcome.InsertParagraph, Target: name, Blocker: blocker)
@@ -291,7 +375,6 @@ public sealed partial class HtmlDocumentParser
                     blocker = name;
                 if (blocker is null && !(html && OptionalEndTagElements.Contains(name)))
                     (stillOpen ??= []).Add(name);
-                index++;
             }
 
             return tag is "p"
@@ -358,7 +441,7 @@ public sealed partial class HtmlDocumentParser
             if (_errors is null)
                 return;
 
-            foreach (var open in _openElements.Reverse())
+            foreach (var open in _openElements)
             {
                 if (HtmlForeignContent.IsHtml(open) &&
                     (OptionalEndTagElements.Contains(open.LocalName) || TextElements.Contains(open.LocalName)))

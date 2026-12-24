@@ -55,10 +55,19 @@ public sealed class StrayEndTagTests
     [InlineData("<div><span>a</div>b", "<body><div><span>a</span></div>b</body>")]
     [InlineData("<table><tr><td>a</table>b", "<body><table><tbody><tr><td>a</td></tr></tbody></table>b</body>")]
     [InlineData("<svg><g><path></path></g></svg>x", "<body><svg><g><path></path></g></svg>x</body>")]
-    // The adoption agency algorithm is not modelled: a formatting element's end tag still closes the
-    // nearest element of its name and everything open inside it, as it did.
-    [InlineData("<b><div>x</b>y</div>", "<body><b><div>x</div></b>y</body>")]
     public void An_End_Tag_In_Reach_Closes_Its_Element(string html, string body) =>
+        Assert.Equal(body, Body(html));
+
+    /// <summary>The end tag of a form leaves open what is still open in it. A form in a form is ignored.</summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("<form>a<form>b</form>c", "<body><form>ab</form>c</body>")]
+    [InlineData("<form>a</form><form>b</form>", "<body><form>a</form><form>b</form></body>")]
+    [InlineData("<form><div>a</form>b</div>c", "<body><form><div>ab</div></form>c</body>")]
+    [InlineData("<div><form>a</div>b</form>c", "<body><div><form>a</form></div>bc</body>")]
+    [InlineData("<form><table><tr><td>a</form></table>b", "<body><form><table><tbody><tr><td>a</td></tr></tbody></table>b</form></body>")]
+    [InlineData("<div><template><form>a</template><form>b</form></div>", "<body><div><template><form>a</form></template><form>b</form></div></body>")]
+    [InlineData("<form><template><form>a</form></template></form>", "<body><form><template><form>a</form></template></form></body>")]
+    public void A_Form_Ends_With_Its_End_Tag_Only(string html, string body) =>
         Assert.Equal(body, Body(html));
 
     [Fact(Timeout = 600000)]
