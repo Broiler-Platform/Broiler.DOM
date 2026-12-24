@@ -60,7 +60,7 @@ public sealed partial class HtmlDocumentParser
         /// start tag has to end more than one element as a rule: a <c>&lt;tr&gt;</c> the open cell and the
         /// open row, a <c>&lt;li&gt;</c> or a <c>&lt;p&gt;</c> also what is still open inside the last one.
         /// Every row of <c>&lt;table&gt;&lt;tr&gt;&lt;td&gt;a&lt;tr&gt;&lt;td&gt;b&lt;/table&gt;</c> went into
-        /// the last cell of the row before it.
+        /// the one before it, because only the cell was closed.
         /// </remarks>
         /// <returns>
         /// Whether the element is to be inserted. A start tag that has no place where it is written — a row

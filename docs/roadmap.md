@@ -390,7 +390,7 @@ fix once the package is bumped.
 - A start tag closes every element that it ends, and opens the row, the row group or the column group
   that a page leaves out, by the rules of the "in body" mode and of the modes for tables (HTML
   §13.2.6.4.7 to §13.2.6.4.15). It used to close the current node only, so in
-  `<table><tr><td>a<tr><td>b</table>` the second row went into the first cell. A form between a table
+  `<table><tr><td>a<tr><td>b</table>` the second row went into the first one. A form between a table
   and its rows is empty, a table part outside of a table is ignored, and in quirks mode a table stays
   in an open paragraph.
 - The parser keeps the list of active formatting elements (HTML §13.2.4.3) and runs the adoption

@@ -11,7 +11,7 @@ namespace Broiler.Dom.Html.Tests;
 /// </summary>
 /// <remarks>
 /// A start tag used to close the current node only. A row has to end a cell and a row, so each one went
-/// into the last cell of the row before it, and a list item with a paragraph in it kept the next one.
+/// into the row before it, and a list item with a paragraph in it kept the next one.
 /// Each expected tree here is the one that browsers build.
 /// </remarks>
 public sealed class UnclosedElementTests
