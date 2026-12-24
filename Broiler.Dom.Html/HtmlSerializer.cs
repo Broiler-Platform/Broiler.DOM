@@ -62,7 +62,18 @@ public sealed record HtmlSerializationOptions(
     bool IncludeHtmlDoctype = false,
     int MaximumDepth = 100_000,
     bool EncodeTextNodes = true,
-    bool NewLineAfterDoctype = false);
+    bool NewLineAfterDoctype = false)
+{
+    /// <summary>
+    /// Whether a line feed at the start of a <c>pre</c>, a <c>listing</c> or a <c>textarea</c> is written
+    /// twice. The parser drops one of them (HTML §13.2.6.4.7), so output that is to be read again needs this
+    /// to keep its text. HTML §13.3 writes it once, and so does <c>innerHTML</c>, so this is off by default.
+    /// </summary>
+    // Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=TBF
+    // Broiler-Falsified-If: a default-constructed options value has it set, so that innerHTML returns a line feed that is not in the tree
+    // Broiler-Human:        PENDING
+    public bool RepeatLeadingNewLine { get; init; }
+}
 
 /// <summary>Deterministic HTML serialization shared by canonical and compatibility DOM surfaces.</summary>
 // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.3; IP=Low; Security=High; Resources=4; Fingerprint=TBF
@@ -281,6 +292,12 @@ public static class HtmlSerializer
                 continue;
 
             var children = adapter.GetChildren(node).ToArray();
+            if (options.RepeatLeadingNewLine && isHtml && HtmlElementNames.DropsLeadingNewLine(tagName) &&
+                BeginsWithNewLine(node, children, adapter))
+            {
+                builder.Append('\n');
+            }
+
             if (children.Length > 0)
             {
                 // Defer the close tag until after every child is written, then
@@ -301,6 +318,27 @@ public static class HtmlSerializer
 
             builder.Append("</").Append(tagName).Append('>');
         }
+    }
+
+    // Whether what is written between the tags of an element begins with a line feed. An empty text node
+    // writes nothing, so the one after it counts.
+    // Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=1; Fingerprint=TBF
+    // Broiler-Falsified-If: it is true for a <pre> that begins with a <b>, whose text begins with a line feed
+    // Broiler-Human:        PENDING
+    private static bool BeginsWithNewLine<TNode>(TNode node, TNode[] children, HtmlSerializationAdapter<TNode> adapter)
+    {
+        if (children.Length == 0)
+            return (adapter.GetText(node) is { Length: > 0 } own ? own : adapter.GetRawInnerHtml(node)) is ['\n', ..];
+
+        foreach (var child in children)
+        {
+            if (adapter.GetKind(child) != HtmlSerializationNodeKind.Text)
+                return false;
+            if (adapter.GetText(child) is { Length: > 0 } text)
+                return text[0] == '\n';
+        }
+
+        return false;
     }
 
     // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF

@@ -114,6 +114,10 @@ public sealed partial class HtmlDocumentParser
         // Whether anything has gone into the body, or its start tag has been met.
         private bool _bodyOpened;
 
+        // Whether the last token was a <pre>, a <listing> or a <textarea>, so that a line feed right after
+        // it is dropped.
+        private bool _dropsNewLine;
+
         // HTML §13.2.6.4.1: the parser starts in the "initial" insertion mode, and only a DOCTYPE
         // token seen there becomes the document's DocumentType. Comments and ASCII whitespace keep it
         // there; anything else ends it, and every later mode ("before html" onward, and the fragment
@@ -205,6 +209,10 @@ public sealed partial class HtmlDocumentParser
         // Broiler-Human:        PENDING
         private void Process(HtmlToken token)
         {
+            if (_dropsNewLine && token.Type == TokenType.Character && token.Data is ['\n', .. var rest])
+                token = new HtmlToken(TokenType.Character, data: rest);
+            _dropsNewLine = false;
+
             // Decided here, ahead of the switch, because foreign content and the methods below it return
             // early for some tokens, and each of them must still end the initial mode.
             var inInitialInsertionMode = _initialInsertionMode;
@@ -462,7 +470,11 @@ public sealed partial class HtmlDocumentParser
                 HtmlFormQueries.SetParserFormOwner(element, _form);
 
             if (!emptyInTable && !VoidElements.Contains(tag) && !token.SelfClosing)
+            {
                 Open(element, token);
+                // The context of a fragment has no start tag: pre.innerHTML = "\nx" keeps the line feed.
+                _dropsNewLine = HtmlElementNames.DropsLeadingNewLine(tag) && _openElements.Count > _endTagFloor;
+            }
         }
 
         // Makes an element the current node, and remembers where its start tag was for the error report.

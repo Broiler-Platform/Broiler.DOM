@@ -407,6 +407,17 @@ fix once the package is bumped.
   in this repository (DOM-IP-003). 39 of them begin with a name that needs no semicolon, so `&parallel;`
   becomes a paragraph sign and `llel;`. A consumer that reads values out of the markup itself, as
   `Broiler.Cli` does for the addresses of scripts, still decodes them by the platform's rules.
+- A line feed right after the start tag of a `<pre>`, a `<listing>` or a `<textarea>` is dropped (HTML
+  §13.2.6.4.7). It used to stay, so a code block whose text begins on the line after the tag began with an
+  empty line. The context of a fragment has no start tag, so `pre.innerHTML = "\na"` keeps its line feed.
+  Three consumers have to follow:
+  - The bridge's `SerializeToHtml`, whose output is parsed again, has to set
+    `HtmlSerializationOptions.RepeatLeadingNewLine`. Otherwise a code block that begins with an empty line
+    on purpose loses it there, also if a script has set the text. `innerHTML` returns what the serializer
+    writes without that option.
+  - `Broiler.Layout` puts the text of a plain text frame into a `<pre>`, and has to write a line feed in
+    front of it, as the Standard does (HTML §7.5.4).
+  - `Broiler.HTML` need not take a text area with nothing but a line feed for empty (`FieldPlaceholder`).
 
 **API:**
 
