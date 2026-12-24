@@ -20,4 +20,13 @@ internal static class HtmlElementNames
         "area", "base", "basefont", "bgsound", "br", "col", "embed", "frame", "hr", "img", "input",
         "keygen", "link", "meta", "param", "source", "track", "wbr"
     }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Whether the parser drops a line feed right after the start tag of the HTML element <paramref name="tag"/>
+    /// (HTML §13.2.6.4.7). It is there so that the text can begin on a line of its own in the source.
+    /// </summary>
+    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=Low; Resources=0; Fingerprint=TBF
+    // Broiler-Falsified-If: it is true for a <div> or an <xmp>, whose text keeps the line feed
+    // Broiler-Human:        PENDING
+    internal static bool DropsLeadingNewLine(string tag) => tag is "pre" or "listing" or "textarea";
 }
