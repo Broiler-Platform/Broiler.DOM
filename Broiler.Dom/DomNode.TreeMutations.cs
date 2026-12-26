@@ -1,28 +1,45 @@
+// SPDX-FileCopyrightText: 2026 Broiler Platform contributors
+// SPDX-License-Identifier: Apache-2.0
+//
+// HAIRS Code Assurance
+// --------------------
+// Relevant units:   15
+// Annotated:        15/15
+// Exempt:           0
+// Human-reviewed:   0/15
+// IP risk:          Low
+// Security risk:    Medium
+// Criteria:         15/0
+// Resource impact:  5/10 max
+// Unverified:       15
+//
+// GENERATED - DO NOT EDIT MANUALLY
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
 
 namespace Broiler.Dom;
 
-// Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=TBF
-// Broiler-Falsified-If: a node is moved in without the pre-insert checks and ends up as its own ancestor
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=8F27BD
+// Hairs-Falsified-If: a node is moved in without the pre-insert checks and ends up as its own ancestor
+// Hairs-Human:        PENDING
 public abstract partial class DomNode
 {
     /// <summary>
     /// Inserts the specified nodes just before this node in its parent's children.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=5; Fingerprint=TBF
-    // Broiler-Falsified-If: the params overload leaves the tree different from what the sequence overload leaves given the same nodes
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=5; Fingerprint=AF202C
+    // Hairs-Falsified-If: the params overload leaves the tree different from what the sequence overload leaves given the same nodes
+    // Hairs-Human:        PENDING
     public void Before(params DomNode[] nodes) => Before((IEnumerable<DomNode>)nodes);
 
     /// <summary>
     /// Inserts the specified nodes just before this node in its parent's children.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=TBF
-    // Broiler-Falsified-If: x.Before(b, p), where p is x's previous sibling, leaves b and p anywhere other than directly before x in that order
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=FFCFFB
+    // Hairs-Falsified-If: x.Before(b, p), where p is x's previous sibling, leaves b and p anywhere other than directly before x in that order
+    // Hairs-Human:        PENDING
     public void Before(IEnumerable<DomNode> nodes)
     {
         ArgumentNullException.ThrowIfNull(nodes);
@@ -45,17 +62,17 @@ public abstract partial class DomNode
     /// <summary>
     /// Inserts the specified nodes just after this node in its parent's children.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=5; Fingerprint=TBF
-    // Broiler-Falsified-If: the params overload leaves the tree different from what the sequence overload leaves given the same nodes
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=5; Fingerprint=7FC985
+    // Hairs-Falsified-If: the params overload leaves the tree different from what the sequence overload leaves given the same nodes
+    // Hairs-Human:        PENDING
     public void After(params DomNode[] nodes) => After((IEnumerable<DomNode>)nodes);
 
     /// <summary>
     /// Inserts the specified nodes just after this node in its parent's children.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=TBF
-    // Broiler-Falsified-If: x.After(n, b), where n is x's next sibling, leaves n and b anywhere other than directly after x in that order
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=8301CA
+    // Hairs-Falsified-If: x.After(n, b), where n is x's next sibling, leaves n and b anywhere other than directly after x in that order
+    // Hairs-Human:        PENDING
     public void After(IEnumerable<DomNode> nodes)
     {
         ArgumentNullException.ThrowIfNull(nodes);
@@ -77,17 +94,17 @@ public abstract partial class DomNode
     /// <summary>
     /// Replaces this node with the specified nodes in its parent's children.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=5; Fingerprint=TBF
-    // Broiler-Falsified-If: the params overload leaves the tree different from what the sequence overload leaves given the same nodes
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=5; Fingerprint=D8175A
+    // Hairs-Falsified-If: the params overload leaves the tree different from what the sequence overload leaves given the same nodes
+    // Hairs-Human:        PENDING
     public void ReplaceWith(params DomNode[] nodes) => ReplaceWith((IEnumerable<DomNode>)nodes);
 
     /// <summary>
     /// Replaces this node with the specified nodes in its parent's children.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=TBF
-    // Broiler-Falsified-If: a ReplaceWith call that throws HierarchyRequestError, such as a doctype replaced by an element in a document that already has one, has already removed this node from its parent
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=3F5E97
+    // Hairs-Falsified-If: a ReplaceWith call that throws HierarchyRequestError, such as a doctype replaced by an element in a document that already has one, has already removed this node from its parent
+    // Hairs-Human:        PENDING
     public void ReplaceWith(IEnumerable<DomNode> nodes)
     {
         ArgumentNullException.ThrowIfNull(nodes);
@@ -110,17 +127,17 @@ public abstract partial class DomNode
     /// <summary>
     /// Inserts the specified nodes before the first child of this node.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=5; Fingerprint=TBF
-    // Broiler-Falsified-If: the params overload leaves the tree different from what the sequence overload leaves given the same nodes
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=5; Fingerprint=C0407B
+    // Hairs-Falsified-If: the params overload leaves the tree different from what the sequence overload leaves given the same nodes
+    // Hairs-Human:        PENDING
     public void Prepend(params DomNode[] nodes) => Prepend((IEnumerable<DomNode>)nodes);
 
     /// <summary>
     /// Inserts the specified nodes before the first child of this node.
     /// </summary>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.6; IP=Low; Security=Medium; Resources=5; Fingerprint=TBF
-    // Broiler-Falsified-If: p.Prepend(a, b) leaves a and b anywhere other than ahead of p's former first child, in argument order
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.6; IP=Low; Security=Medium; Resources=5; Fingerprint=A04815
+    // Hairs-Falsified-If: p.Prepend(a, b) leaves a and b anywhere other than ahead of p's former first child, in argument order
+    // Hairs-Human:        PENDING
     public void Prepend(IEnumerable<DomNode> nodes)
     {
         ArgumentNullException.ThrowIfNull(nodes);
@@ -134,17 +151,17 @@ public abstract partial class DomNode
     /// <summary>
     /// Inserts the specified nodes after the last child of this node.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=5; Fingerprint=TBF
-    // Broiler-Falsified-If: the params overload leaves the tree different from what the sequence overload leaves given the same nodes
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=5; Fingerprint=870998
+    // Hairs-Falsified-If: the params overload leaves the tree different from what the sequence overload leaves given the same nodes
+    // Hairs-Human:        PENDING
     public void Append(params DomNode[] nodes) => Append((IEnumerable<DomNode>)nodes);
 
     /// <summary>
     /// Inserts the specified nodes after the last child of this node.
     /// </summary>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.6; IP=Low; Security=Medium; Resources=5; Fingerprint=TBF
-    // Broiler-Falsified-If: p.Append(a, b) leaves a and b anywhere other than after p's former last child, in argument order
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.6; IP=Low; Security=Medium; Resources=5; Fingerprint=0C2830
+    // Hairs-Falsified-If: p.Append(a, b) leaves a and b anywhere other than after p's former last child, in argument order
+    // Hairs-Human:        PENDING
     public void Append(IEnumerable<DomNode> nodes)
     {
         ArgumentNullException.ThrowIfNull(nodes);
@@ -158,17 +175,17 @@ public abstract partial class DomNode
     /// <summary>
     /// Replaces all children of this node with the specified nodes.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=5; Fingerprint=TBF
-    // Broiler-Falsified-If: the params overload leaves the tree different from what the sequence overload leaves given the same nodes
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=5; Fingerprint=E61A81
+    // Hairs-Falsified-If: the params overload leaves the tree different from what the sequence overload leaves given the same nodes
+    // Hairs-Human:        PENDING
     public void ReplaceChildren(params DomNode[] nodes) => ReplaceChildren((IEnumerable<DomNode>)nodes);
 
     /// <summary>
     /// Replaces all children of this node with the specified nodes.
     /// </summary>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.6; IP=Low; Security=Medium; Resources=5; Fingerprint=TBF
-    // Broiler-Falsified-If: an element's own parent passed to its ReplaceChildren is accepted without HierarchyRequestError, leaving the two nodes each other's parent so the next parent-chain walk never ends
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.6; IP=Low; Security=Medium; Resources=5; Fingerprint=42EB8A
+    // Hairs-Falsified-If: an element's own parent passed to its ReplaceChildren is accepted without HierarchyRequestError, leaving the two nodes each other's parent so the next parent-chain walk never ends
+    // Hairs-Human:        PENDING
     public void ReplaceChildren(IEnumerable<DomNode> nodes)
     {
         ArgumentNullException.ThrowIfNull(nodes);
@@ -181,15 +198,15 @@ public abstract partial class DomNode
 
     // The DOM's "converting nodes into a node": one node stands for itself, any other number goes into
     // a fragment.
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.6; IP=Low; Security=Medium; Resources=5; Fingerprint=TBF
-    // Broiler-Falsified-If: inserting one node publishes more records than its removal from the old parent and its insertion
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.6; IP=Low; Security=Medium; Resources=5; Fingerprint=937446
+    // Hairs-Falsified-If: inserting one node publishes more records than its removal from the old parent and its insertion
+    // Hairs-Human:        PENDING
     private DomNode ConvertNodesToNode(List<DomNode> nodes) =>
         nodes.Count == 1 ? nodes[0] : ConvertNodesToFragment(nodes);
 
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.6; IP=Low; Security=Medium; Resources=5; Fingerprint=TBF
-    // Broiler-Falsified-If: called on a DomDocument it reads OwnerDocument and throws instead of creating the fragment in that document
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.6; IP=Low; Security=Medium; Resources=5; Fingerprint=9403A5
+    // Hairs-Falsified-If: called on a DomDocument it reads OwnerDocument and throws instead of creating the fragment in that document
+    // Hairs-Human:        PENDING
     private DomDocumentFragment ConvertNodesToFragment(IEnumerable<DomNode> nodes)
     {
         var targetDocument = OwnerDocument;

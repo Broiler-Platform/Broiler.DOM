@@ -1,3 +1,20 @@
+// SPDX-FileCopyrightText: 2026 Broiler Platform contributors
+// SPDX-License-Identifier: Apache-2.0
+//
+// HAIRS Code Assurance
+// --------------------
+// Relevant units:   35
+// Annotated:        35/35
+// Exempt:           56
+// Human-reviewed:   0/35
+// IP risk:          Low
+// Security risk:    High
+// Criteria:         27/25
+// Resource impact:  6/10 max
+// Unverified:       35
+//
+// GENERATED - DO NOT EDIT MANUALLY
+
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -5,8 +22,8 @@ using System.Text;
 namespace Broiler.Dom.Html;
 
 /// <summary>Identifies the kind of <see cref="HtmlToken"/>.</summary>
-// Broiler-AI:           Origin=AI; IP=None; Security=None; Resources=0; Fingerprint=TBF
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; IP=None; Security=None; Resources=0; Fingerprint=5D6583
+// Hairs-Human:        PENDING
 public enum TokenType
 {
     /// <summary>A DOCTYPE token.</summary>
@@ -25,9 +42,9 @@ public enum TokenType
 
 /// <summary>A single token emitted by <see cref="HtmlTokenizer"/>.</summary>
 /// <remarks>Creates a new <see cref="HtmlToken"/>.</remarks>
-// Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=1; Fingerprint=TBF
-// Broiler-Falsified-If: a token constructed with a null attribute map exposes a case-sensitive map, so a lookup for HREF misses an href attribute
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=1; Fingerprint=2A0D02
+// Hairs-Falsified-If: a token constructed with a null attribute map exposes a case-sensitive map, so a lookup for HREF misses an href attribute
+// Hairs-Human:        PENDING
 public sealed class HtmlToken(TokenType type, string? name = null, string? data = null,
     bool selfClosing = false, Dictionary<string, string>? attributes = null,
     string publicId = "", string systemId = "")
@@ -45,8 +62,12 @@ public sealed class HtmlToken(TokenType type, string? name = null, string? data 
     /// <summary>Whether the tag uses self-closing syntax.</summary>
     public bool SelfClosing { get; } = selfClosing;
     /// <summary>Attribute map (keys are lower-cased).</summary>
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=A0FDCB
+    // Hairs-Human:        PENDING
     public Dictionary<string, string> Attributes => _attributes ??= new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Whether there are any <see cref="Attributes"/>, without creating the map to find out.</summary>
+    // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=294C68
+    // Hairs-Human:        PENDING
     internal bool HasAttributes => _attributes is { Count: > 0 };
     /// <summary>Doctype PUBLIC identifier (empty when absent). Only set on <see cref="TokenType.Doctype"/> tokens.</summary>
     public string PublicId { get; } = publicId ?? "";
@@ -61,9 +82,9 @@ public sealed class HtmlToken(TokenType type, string? name = null, string? data 
     internal int SourceOffset { get; init; } = -1;
 
     /// <summary>The same token with another name, for a start tag that stands for another one.</summary>
-    // Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: an attribute or the place of the token is missing in the new one
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=071D8A
+    // Hairs-Falsified-If: an attribute or the place of the token is missing in the new one
+    // Hairs-Human:        PENDING
     internal HtmlToken WithName(string name) =>
         new(Type, name, Data, SelfClosing, _attributes, PublicId, SystemId) { SourceOffset = SourceOffset };
 }
@@ -72,8 +93,9 @@ public sealed class HtmlToken(TokenType type, string? name = null, string? data 
 /// What tokenization asks of tree construction (HTML §13.2.5): where the tokenizer's next state
 /// depends on the tree being built, the tree builder that consumes the tokens answers.
 /// </summary>
-// Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=None; Security=High; Resources=0; Fingerprint=TBF
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=None; Security=High; Resources=0; Fingerprint=A9AD55
+// Hairs-Falsified-If: The two feedback decisions are treated as interchangeable at an integration point where CDATA handling and the namespace of an incoming start tag require different answers.
+// Hairs-Human:        PENDING
 internal interface IHtmlTokenizerFeedback
 {
     /// <summary>
@@ -88,6 +110,9 @@ internal interface IHtmlTokenizerFeedback
     /// element — so that a <c>title</c>, <c>style</c> or <c>script</c> switches the tokenizer to its
     /// text state — rather than as an SVG or MathML element, which leaves it in the data state.
     /// </summary>
+    // Hairs-AI:           Origin=Original; IP=None; Security=High; Resources=0; Fingerprint=186EBB
+    // Hairs-Falsified-If: An SVG title start tag is reported as creating an HTML element, causing its children to be read as RCDATA.
+    // Hairs-Human:        PENDING
     bool IsHtmlContent(HtmlToken startTag);
 }
 
@@ -97,16 +122,16 @@ internal interface IHtmlTokenizerFeedback
 /// Shared between Broiler.HTML rendering, canonical DOM parsing, and the
 /// JavaScript bridge.
 /// </summary>
-// Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=6; Fingerprint=TBF
-// Broiler-Falsified-If: the input <!-- a --!><img src=x onerror=f()>--> becomes one comment token, so the img a spec tokenizer emits after the --!> is hidden in comment data
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=6; Fingerprint=5130BD
+// Hairs-Falsified-If: The emitted token sequence loses source order across token kinds, for example when a comment is reported after a start tag that occurs later in the input.
+// Hairs-Human:        PENDING
 public sealed class HtmlTokenizer
 {
     /// <summary>Tokenizes <paramref name="html"/> into an independent token sequence.</summary>
-    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: <textarea><script>f()</script></textarea> yields a script start tag token instead of textarea text
-    // Broiler-Human:        PENDING
-    public IEnumerable<HtmlToken> Tokenize(string html) => TokenizeWith(html, errors: null);
+    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=6; Fingerprint=225149
+    // Hairs-Falsified-If: <textarea><script>f()</script></textarea> yields a script start tag token instead of textarea text
+    // Hairs-Human:        PENDING
+    public static IEnumerable<HtmlToken> Tokenize(string html) => TokenizeWith(html, errors: null);
 
     /// <summary>
     /// Tokenizes <paramref name="html"/> and adds each parse error the tokenizer meets to
@@ -121,20 +146,20 @@ public sealed class HtmlTokenizer
     /// A name that a browser knows and the platform does not is reported as an unknown one, since it
     /// stays text here.
     /// </remarks>
-    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: the same input yields a different token sequence when an errors collection is passed than when it is null
-    // Broiler-Human:        PENDING
-    public IEnumerable<HtmlToken> Tokenize(string html, ICollection<HtmlParseDiagnostic>? errors) =>
+    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=6; Fingerprint=9F14E0
+    // Hairs-Falsified-If: the same input yields a different token sequence when an errors collection is passed than when it is null
+    // Hairs-Human:        PENDING
+    public static IEnumerable<HtmlToken> Tokenize(string html, ICollection<HtmlParseDiagnostic>? errors) =>
         TokenizeWith(html, errors is null ? null : new HtmlParseErrorSink(errors));
 
     /// <summary>
     /// Tokenizes <paramref name="html"/>, reporting parse errors to <paramref name="errors"/>, which the
     /// tree builder shares so that its own errors are located against the same input.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: enumerating the returned sequence a second time continues from the first enumeration's position instead of restarting at the start of the input
-    // Broiler-Human:        PENDING
-    internal IEnumerable<HtmlToken> TokenizeWith(string html, HtmlParseErrorSink? errors) =>
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=982771
+    // Hairs-Falsified-If: enumerating the returned sequence a second time continues from the first enumeration's position instead of restarting at the start of the input
+    // Hairs-Human:        PENDING
+    internal static IEnumerable<HtmlToken> TokenizeWith(string html, HtmlParseErrorSink? errors) =>
         TokenizeWith(html, errors, treeBuilder: null);
 
     /// <summary>
@@ -143,15 +168,17 @@ public sealed class HtmlTokenizer
     /// builder consumes each token before the next is read, so every answer reflects the tokens
     /// before it.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: with a tree builder that reports foreign content, <svg><style><b>x</b></style> yields one character token holding <b>x</b> instead of a b start tag
-    // Broiler-Human:        PENDING
-    internal IEnumerable<HtmlToken> TokenizeWith(string html, HtmlParseErrorSink? errors, IHtmlTokenizerFeedback? treeBuilder)
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=BF9A67
+    // Hairs-Falsified-If: with a tree builder that reports foreign content, <svg><style><b>x</b></style> yields one character token holding <b>x</b> instead of a b start tag
+    // Hairs-Human:        PENDING
+    internal static IEnumerable<HtmlToken> TokenizeWith(string html, HtmlParseErrorSink? errors, IHtmlTokenizerFeedback? treeBuilder)
     {
         ArgumentNullException.ThrowIfNull(html);
         // Construct inside the iterator so repeated or interleaved enumerations never share state.
+
         var input = NormalizeNewlines(html);
         errors?.Attach(input);
+
         foreach (var token in new Scanner(input, errors, treeBuilder).Read())
             yield return token;
     }
@@ -161,19 +188,18 @@ public sealed class HtmlTokenizer
     /// become a single LF before tokenizing, so a document's text nodes read the same whichever
     /// line endings the file was saved with.
     /// </summary>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.3.5; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-    // Broiler-Falsified-If: a CRLF pair becomes two line feeds, or a lone CR survives into a text token
-    // Broiler-Human:        PENDING
-    private static string NormalizeNewlines(string html) =>
-        html.Contains('\r') ? html.Replace("\r\n", "\n").Replace('\r', '\n') : html;
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.3.5; IP=Low; Security=High; Resources=3; Fingerprint=422F38
+    // Hairs-Falsified-If: a CRLF pair becomes two line feeds, or a lone CR survives into a text token
+    // Hairs-Human:        PENDING
+    private static string NormalizeNewlines(string html) => html.Contains('\r') ? html.Replace("\r\n", "\n").Replace('\r', '\n') : html;
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: a tag or attribute name spelled with U+212A KELVIN SIGN is lowercased to an ASCII k, so a name a spec tokenizer keeps as unknown arrives as onclick or link
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=A5D524
+    // Hairs-Falsified-If: a tag or attribute name spelled with U+212A KELVIN SIGN is lowercased to an ASCII k, so a name a spec tokenizer keeps as unknown arrives as onclick or link
+    // Hairs-Human:        PENDING
     private sealed class Scanner(string input, HtmlParseErrorSink? errors, IHtmlTokenizerFeedback? treeBuilder)
     {
-        // Broiler-AI:           Origin=AI; IP=None; Security=None; Resources=0; Fingerprint=TBF
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=None; Security=None; Resources=0; Fingerprint=A7D4EA
+        // Hairs-Human:        PENDING
         private enum State
         {
             Data,
@@ -242,9 +268,9 @@ public sealed class HtmlTokenizer
         // `<svg><plaintext>`) swallow what the parse reads as markup. A scanner cannot follow
         // foreign content without modelling the stack of open elements, and one that guessed wrong
         // after an unclosed <svg> would read every later <script> as markup.
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.2; IP=Low; Security=High; Resources=0; Fingerprint=TBF
-        // Broiler-Falsified-If: a textarea or title start tag leaves the tokenizer in the data state, so <title><script> yields a script start tag
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.2; IP=Low; Security=High; Resources=0; Fingerprint=FE1D32
+        // Hairs-Falsified-If: a textarea or title start tag leaves the tokenizer in the data state, so <title><script> yields a script start tag
+        // Hairs-Human:        PENDING
         private static State TextStateFor(string tagName) => tagName switch
         {
             "title" or "textarea" => State.RcData,
@@ -277,15 +303,16 @@ public sealed class HtmlTokenizer
         private readonly StringBuilder _attributeName = new();
         private bool _selfClose, _isEnd;
 
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=6; Fingerprint=TBF
-        // Broiler-Falsified-If: the input <!-- a --!><img src=x onerror=f()>--> becomes one comment token, so the img a spec tokenizer emits after the --!> is hidden in comment data
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=6; Fingerprint=823FE6
+        // Hairs-Falsified-If: the input <!-- a --!><img src=x onerror=f()>--> becomes one comment token, so the img a spec tokenizer emits after the --!> is hidden in comment data
+        // Hairs-Human:        PENDING
         public IEnumerable<HtmlToken> Read()
         {
             while (true)
             {
                 bool eof = _pos >= _input.Length;
                 char c = eof ? '\0' : _input[_pos];
+
                 switch (_state)
                 {
                     case State.Data:
@@ -331,6 +358,7 @@ public sealed class HtmlTokenizer
                         }
 
                         break;
+
                     case State.TagOpen:
                         if (eof)
                         {
@@ -370,6 +398,7 @@ public sealed class HtmlTokenizer
                         }
 
                         break;
+
                     case State.EndTagOpen:
                         if (eof)
                         {
@@ -394,6 +423,7 @@ public sealed class HtmlTokenizer
                         }
 
                         break;
+
                     case State.TagName:
                         if (eof)
                         {
@@ -422,6 +452,7 @@ public sealed class HtmlTokenizer
                         }
 
                         break;
+
                     case State.BeforeAttributeName:
                         if (eof)
                         {
@@ -457,6 +488,7 @@ public sealed class HtmlTokenizer
                         }
 
                         break;
+
                     case State.AttributeName:
                         if (eof || c == '>' || c == '/' || char.IsWhiteSpace(c))
                         {
@@ -481,6 +513,7 @@ public sealed class HtmlTokenizer
                         }
 
                         break;
+
                     case State.AfterAttributeName:
                         // After attribute name state (HTML §13.2.5.34). Whitespace between a name and
                         // its '=' belongs to neither, so `href = "x/"` gives href the value x/. The
@@ -545,6 +578,7 @@ public sealed class HtmlTokenizer
                         }
 
                         break;
+
                     case State.BeforeAttributeValue:
                         if (eof)
                         {
@@ -577,6 +611,7 @@ public sealed class HtmlTokenizer
                         }
 
                         break;
+
                     case State.AttributeValueDoubleQuoted:
                         if (eof)
                         {
@@ -595,6 +630,7 @@ public sealed class HtmlTokenizer
                         }
 
                         break;
+
                     case State.AttributeValueSingleQuoted:
                         if (eof)
                         {
@@ -613,6 +649,7 @@ public sealed class HtmlTokenizer
                         }
 
                         break;
+
                     case State.AttributeValueUnquoted:
                         if (eof)
                         {
@@ -642,6 +679,7 @@ public sealed class HtmlTokenizer
                         }
 
                         break;
+
                     case State.AfterAttributeValueQuoted:
                         Flush();
                         if (eof)
@@ -672,6 +710,7 @@ public sealed class HtmlTokenizer
                         }
 
                         break;
+
                     case State.SelfClosingStartTag:
                         if (eof)
                         {
@@ -691,59 +730,61 @@ public sealed class HtmlTokenizer
                         }
 
                         break;
+
                     case State.RcData:
                     case State.RawText:
-                    {
-                        // RCDATA (HTML §13.2.5.2) and RAWTEXT (§13.2.5.3), with their less-than sign,
-                        // end tag open and end tag name states (§13.2.5.9–14) folded into
-                        // AtAppropriateEndTag. Everything up to the appropriate end tag is one run of
-                        // text: no '<' here opens a tag, a comment, a DOCTYPE or a CDATA section, so
-                        // `<textarea><!--</textarea>` ends at its end tag. The two states differ only
-                        // in '&': RCDATA has the character reference state, so title and textarea text
-                        // is decoded; RAWTEXT has none, and neither has script text here.
-                        var decode = _state == State.RcData;
-                        while (_pos < _input.Length)
                         {
-                            if (AtAppropriateEndTag())
+                            // RCDATA (HTML §13.2.5.2) and RAWTEXT (§13.2.5.3), with their less-than sign,
+                            // end tag open and end tag name states (§13.2.5.9–14) folded into
+                            // AtAppropriateEndTag. Everything up to the appropriate end tag is one run of
+                            // text: no '<' here opens a tag, a comment, a DOCTYPE or a CDATA section, so
+                            // `<textarea><!--</textarea>` ends at its end tag. The two states differ only
+                            // in '&': RCDATA has the character reference state, so title and textarea text
+                            // is decoded; RAWTEXT has none, and neither has script text here.
+                            var decode = _state == State.RcData;
+                            while (_pos < _input.Length)
                             {
-                                if (_buf.Length > 0)
-                                    yield return CharTok(decode: decode);
-                                var endTagStart = _pos;
-                                // Skip to after the '>'
-                                _pos += 2 + _rawTextTag.Length;
-                                while (_pos < _input.Length && _input[_pos] != '>')
-                                    _pos++;
-                                if (_pos < _input.Length)
-                                    _pos++; // skip '>'
-                                yield return new HtmlToken(TokenType.EndTag, name: _rawTextTag) { SourceOffset = endTagStart };
-                                _rawTextTag = string.Empty;
-                                _state = State.Data;
-                                break;
+                                if (AtAppropriateEndTag())
+                                {
+                                    if (_buf.Length > 0)
+                                        yield return CharTok(decode: decode);
+                                    var endTagStart = _pos;
+                                    // Skip to after the '>'
+                                    _pos += 2 + _rawTextTag.Length;
+                                    while (_pos < _input.Length && _input[_pos] != '>')
+                                        _pos++;
+                                    if (_pos < _input.Length)
+                                        _pos++; // skip '>'
+                                    yield return new HtmlToken(TokenType.EndTag, name: _rawTextTag) { SourceOffset = endTagStart };
+                                    _rawTextTag = string.Empty;
+                                    _state = State.Data;
+                                    break;
+                                }
+
+                                // Only a '<' can start the end tag, so take the text up to the next one in
+                                // one go rather than a character per loop pass: with title, textarea and
+                                // iframe now read here, so is a form's prefilled text or a page's fallback.
+                                var next = _input.IndexOf('<', _pos + 1);
+                                var end = next < 0 ? _input.Length : next;
+                                _buf.Append(_input, _pos, end - _pos);
+                                _pos = end;
                             }
 
-                            // Only a '<' can start the end tag, so take the text up to the next one in
-                            // one go rather than a character per loop pass: with title, textarea and
-                            // iframe now read here, so is a form's prefilled text or a page's fallback.
-                            var next = _input.IndexOf('<', _pos + 1);
-                            var end = next < 0 ? _input.Length : next;
-                            _buf.Append(_input, _pos, end - _pos);
-                            _pos = end;
+                            if (_pos >= _input.Length && (_state is State.RcData or State.RawText))
+                            {
+                                // End of input: the text read so far is the element's (§13.2.5.2/3 emit the
+                                // end-of-file token), and a trailing "</title" was already appended to it.
+                                _errors?.Report("eof-in-text",
+                                    $"<{_rawTextTag}> has no </{_rawTextTag}>: everything after its start tag became its text.",
+                                    _rawTextStart);
+                                if (_buf.Length > 0)
+                                    yield return CharTok(decode: decode);
+                                _state = State.Data;
+                            }
                         }
-
-                        if (_pos >= _input.Length && (_state is State.RcData or State.RawText))
-                        {
-                            // End of input: the text read so far is the element's (§13.2.5.2/3 emit the
-                            // end-of-file token), and a trailing "</title" was already appended to it.
-                            _errors?.Report("eof-in-text",
-                                $"<{_rawTextTag}> has no </{_rawTextTag}>: everything after its start tag became its text.",
-                                _rawTextStart);
-                            if (_buf.Length > 0)
-                                yield return CharTok(decode: decode);
-                            _state = State.Data;
-                        }
-                    }
 
                         break;
+
                     case State.PlainText:
                         // PLAINTEXT state (HTML §13.2.5.5): no '<' branch and no '&' branch. The rest of
                         // the input is text — a `</plaintext>` included, since nothing can match it —
@@ -757,6 +798,7 @@ public sealed class HtmlTokenizer
 
                         yield return Eof();
                         yield break;
+
                     case State.MarkupDeclarationOpen:
                         if (Ahead("--"))
                         {
@@ -789,25 +831,27 @@ public sealed class HtmlTokenizer
                         }
 
                         break;
+
                     case State.CdataSection:
-                    {
-                        // CDATA section, bracket and end states (§13.2.5.69–71): everything up to the
-                        // first "]]>" is text, with no character references and no tags. The data
-                        // state flushed any pending text at the '<', so the run is emitted on its own;
-                        // the tree builder joins it to the text around it.
-                        var end = _input.IndexOf("]]>", _pos, StringComparison.Ordinal);
-                        if (end < 0)
                         {
-                            _errors?.Report("eof-in-cdata", "The input ends inside a CDATA section: everything after '<![CDATA[' is its text.", _tokenStart);
-                            end = _input.Length;
+                            // CDATA section, bracket and end states (§13.2.5.69–71): everything up to the
+                            // first "]]>" is text, with no character references and no tags. The data
+                            // state flushed any pending text at the '<', so the run is emitted on its own;
+                            // the tree builder joins it to the text around it.
+                            var end = _input.IndexOf("]]>", _pos, StringComparison.Ordinal);
+                            if (end < 0)
+                            {
+                                _errors?.Report("eof-in-cdata", "The input ends inside a CDATA section: everything after '<![CDATA[' is its text.", _tokenStart);
+                                end = _input.Length;
+                            }
+
+                            if (end > _pos)
+                                yield return new HtmlToken(TokenType.Character, data: _input[_pos..end]);
+                            _pos = Math.Min(end + 3, _input.Length);
+                            _state = State.Data;
+                            break;
                         }
 
-                        if (end > _pos)
-                            yield return new HtmlToken(TokenType.Character, data: _input[_pos..end]);
-                        _pos = Math.Min(end + 3, _input.Length);
-                        _state = State.Data;
-                        break;
-                    }
                     case State.CommentStart:
                         if (eof)
                         {
@@ -835,6 +879,7 @@ public sealed class HtmlTokenizer
                         }
 
                         break;
+
                     case State.CommentStartDash:
                         // Comment start dash state (HTML §13.2.5.44). `<!--->` is an abruptly closed
                         // empty comment: its '>' ends it, exactly as the '>' straight after `<!--`
@@ -873,6 +918,7 @@ public sealed class HtmlTokenizer
                         }
 
                         break;
+
                     case State.Comment:
                         if (eof)
                         {
@@ -892,6 +938,7 @@ public sealed class HtmlTokenizer
                         }
 
                         break;
+
                     case State.CommentEndDash:
                         if (eof)
                         {
@@ -913,6 +960,7 @@ public sealed class HtmlTokenizer
                         }
 
                         break;
+
                     case State.CommentEnd:
                         if (eof || c == '>')
                         {
@@ -942,6 +990,7 @@ public sealed class HtmlTokenizer
                         }
 
                         break;
+
                     case State.CommentEndBang:
                         // Comment end bang state (HTML §13.2.5.52): `--!>` ends a comment too. This state
                         // was missing, and the comment went on to the next `-->`. The markup between them
@@ -970,6 +1019,7 @@ public sealed class HtmlTokenizer
                         }
 
                         break;
+
                     case State.Doctype:
                         if (eof)
                         {
@@ -997,6 +1047,7 @@ public sealed class HtmlTokenizer
                         }
 
                         break;
+
                     case State.BogusComment:
                         if (eof || c == '>')
                         {
@@ -1016,13 +1067,13 @@ public sealed class HtmlTokenizer
             }
         }
 
-        // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
-        // Broiler-Falsified-If: the map treats href and HREF as different keys, so a repeated attribute differing only in case replaces the first value
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=612222
+        // Hairs-Falsified-If: the map treats href and HREF as different keys, so a repeated attribute differing only in case replaces the first value
+        // Hairs-Human:        PENDING
         private static Dictionary<string, string> NewAttrs() => new(StringComparer.OrdinalIgnoreCase);
-        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=TBF
-        // Broiler-Falsified-If: an attribute or the self-closing flag of one tag appears on the next tag token
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=062746
+        // Hairs-Falsified-If: an attribute or the self-closing flag of one tag appears on the next tag token
+        // Hairs-Human:        PENDING
         private void Reset(bool end)
         {
             _isEnd = end;
@@ -1033,9 +1084,9 @@ public sealed class HtmlTokenizer
             _av.Clear();
         }
 
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: a repeated attribute replaces the first value, so <a href=x href=y> yields an href of y
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=3; Fingerprint=5A793B
+        // Hairs-Falsified-If: a repeated attribute replaces the first value, so <a href=x href=y> yields an href of y
+        // Hairs-Human:        PENDING
         private void Flush()
         {
             // An attribute value's character references are decoded here, in the tokenizer, exactly as
@@ -1060,12 +1111,13 @@ public sealed class HtmlTokenizer
             _av.Clear();
         }
 
-        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: an end tag such as </textarea> switches the tokenizer into RCDATA, so the markup after it is read as text
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=D0868D
+        // Hairs-Falsified-If: an end tag such as </textarea> switches the tokenizer into RCDATA, so the markup after it is read as text
+        // Hairs-Human:        PENDING
         private HtmlToken TagTok()
         {
             Flush();
+
             var tagName = _tag.ToString();
             var tok = new HtmlToken(_isEnd ? TokenType.EndTag : TokenType.StartTag, name: tagName, selfClosing: _selfClose, attributes: _attrs)
             {
@@ -1074,6 +1126,7 @@ public sealed class HtmlTokenizer
 
             if (_isEnd && tok.HasAttributes)
                 _errors?.Report("end-tag-with-attributes", $"</{tagName}> has attributes; an end tag's attributes are ignored.", _tokenStart);
+
             if (_isEnd && _selfClose)
                 _errors?.Report("end-tag-with-trailing-solidus", $"</{tagName}/> ends with '/', which an end tag ignores.", _tokenStart);
 
@@ -1129,13 +1182,14 @@ public sealed class HtmlTokenizer
         /// <c>OrdinalIgnoreCase</c> and <c>char.IsWhiteSpace</c>, so <c>&lt;/script\v&gt;</c> or a
         /// U+00A0 after the name ended a script there too.
         /// </remarks>
-        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=TBF
-        // Broiler-Falsified-If: a script run ends at </scriptx> or at </script followed by U+00A0
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=3979A0
+        // Hairs-Falsified-If: a script run ends at </scriptx> or at </script followed by U+00A0
+        // Hairs-Human:        PENDING
         private bool AtAppropriateEndTag()
         {
             var name = _pos + 2;
             var terminator = name + _rawTextTag.Length;
+
             if (terminator >= _input.Length || _input[_pos] != '<' || _input[_pos + 1] != '/')
                 return false;
 
@@ -1149,14 +1203,15 @@ public sealed class HtmlTokenizer
             return _input[terminator] is '\t' or '\n' or '\f' or ' ' or '/' or '>';
         }
 
-        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: RAWTEXT text containing &lt; is emitted decoded as a less-than sign
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=729D5F
+        // Hairs-Falsified-If: RAWTEXT text containing &lt; is emitted decoded as a less-than sign
+        // Hairs-Human:        PENDING
         private HtmlToken CharTok(bool decode = true)
         {
             // The buffer holds the input up to here, without a gap.
             var raw = _buf.ToString();
             _buf.Clear();
+
             return new HtmlToken(TokenType.Character, data: decode ? DecodeReferences(raw, _pos - raw.Length) : raw);
         }
 
@@ -1167,15 +1222,14 @@ public sealed class HtmlTokenizer
         /// noscript), script and PLAINTEXT text has no character reference state and is emitted undecoded
         /// — its call sites pass <c>decode: false</c> or skip this.
         /// </summary>
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: <title>&copy</title> keeps its reference, or a parse error in it is not placed at the ampersand
-        // Broiler-Human:        PENDING
-        private string DecodeReferences(string value, int start) =>
-            HtmlCharacterReferences.Decode(value, errors: _errors, offset: start);
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=3; Fingerprint=234969
+        // Hairs-Falsified-If: <title>&copy</title> keeps its reference, or a parse error in it is not placed at the ampersand
+        // Hairs-Human:        PENDING
+        private string DecodeReferences(string value, int start) => HtmlCharacterReferences.Decode(value, errors: _errors, offset: start);
 
-        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: the comment buffer is not cleared, so a later comment's data begins with an earlier comment's text
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=321E59
+        // Hairs-Falsified-If: the comment buffer is not cleared, so a later comment's data begins with an earlier comment's text
+        // Hairs-Human:        PENDING
         private HtmlToken ComTok()
         {
             var t = new HtmlToken(TokenType.Comment, data: _buf.ToString()) { SourceOffset = _tokenStart };
@@ -1183,43 +1237,43 @@ public sealed class HtmlTokenizer
             return t;
         }
 
-        // Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=1; Fingerprint=TBF
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=1; Fingerprint=0775E1
+        // Hairs-Human:        PENDING
         private HtmlToken Eof() => new(TokenType.EndOfFile) { SourceOffset = _input.Length };
 
-        // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=TBF
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=970D4B
+        // Hairs-Human:        PENDING
         private void EofInTag() =>
             _errors?.Report("eof-in-tag", $"The input ends inside the <{(_isEnd ? "/" : string.Empty)}{_tag}> tag, which is dropped.", _tokenStart);
 
-        // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=1; Fingerprint=TBF
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=1; Fingerprint=77D8A4
+        // Hairs-Human:        PENDING
         private void EofInComment() =>
             _errors?.Report("eof-in-comment", "The input ends inside a comment: everything after '<!--' is the comment.", _tokenStart);
 
         /// <summary>A character as a message can show it: quoted, or by its code point when it would not show.</summary>
-        // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=1; Fingerprint=TBF
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=1; Fingerprint=B95F8C
+        // Hairs-Human:        PENDING
         private static string Printable(char c) => c switch
         {
             '\'' => "\"'\"",
             _ when char.IsControl(c) || char.IsWhiteSpace(c) => $"U+{(int)c:X4}",
             _ => $"'{c}'",
         };
-        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=TBF
-        // Broiler-Falsified-If: Ahead reads past the end of the input when fewer characters remain than the probe string holds
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=BCD2AF
+        // Hairs-Falsified-If: Ahead reads past the end of the input when fewer characters remain than the probe string holds
+        // Hairs-Human:        PENDING
         private bool Ahead(string s) => _pos + s.Length <= _input.Length && _input.AsSpan(_pos, s.Length).SequenceEqual(s.AsSpan());
-        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=TBF
-        // Broiler-Falsified-If: a lower-case <!doctype html> is not recognised as a DOCTYPE and becomes a bogus comment
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=4426D3
+        // Hairs-Falsified-If: a lower-case <!doctype html> is not recognised as a DOCTYPE and becomes a bogus comment
+        // Hairs-Human:        PENDING
         private bool AheadCI(string s) => _pos + s.Length <= _input.Length && string.Compare(_input, _pos, s, 0, s.Length, StringComparison.OrdinalIgnoreCase) == 0;
         // Reads a DOCTYPE's name into _tag, plus its optional PUBLIC/SYSTEM external-identifier
         // strings (HTML Standard §13.2.5.53-70), then consumes through the closing '>'. Anything
         // unrecognized between the identifiers and '>' is ignored, matching the prior name-only skip.
-        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: <!DOCTYPE HTML> yields a doctype name other than html, so the tree builder's quirks decision sees a mismatched name
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=0E4800
+        // Hairs-Falsified-If: <!DOCTYPE HTML> yields a doctype name other than html, so the tree builder's quirks decision sees a mismatched name
+        // Hairs-Human:        PENDING
         private void ReadDoctype(out string publicId, out string systemId)
         {
             publicId = "";
@@ -1255,9 +1309,9 @@ public sealed class HtmlTokenizer
                 _errors?.Report("eof-in-doctype", "The input ends inside the DOCTYPE.", _tokenStart);
         }
 
-        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: SkipWhitespace moves past a greater-than sign or a quote, so a DOCTYPE's identifiers or its end are missed
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=8CAF44
+        // Hairs-Falsified-If: SkipWhitespace moves past a greater-than sign or a quote, so a DOCTYPE's identifiers or its end are missed
+        // Hairs-Human:        PENDING
         private void SkipWhitespace()
         {
             while (_pos < _input.Length && char.IsWhiteSpace(_input[_pos]))
@@ -1266,9 +1320,9 @@ public sealed class HtmlTokenizer
 
         // Reads a single- or double-quoted DOCTYPE identifier string (without the quotes).
         // Returns "" when the next character is not a quote.
-        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: a greater-than sign inside an unterminated quoted public identifier does not end the DOCTYPE, so markup after it is consumed into the identifier
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=A982C5
+        // Hairs-Falsified-If: a greater-than sign inside an unterminated quoted public identifier does not end the DOCTYPE, so markup after it is consumed into the identifier
+        // Hairs-Human:        PENDING
         private string ReadDoctypeQuotedString()
         {
             if (_pos >= _input.Length || (_input[_pos] != '"' && _input[_pos] != '\''))
@@ -1288,9 +1342,9 @@ public sealed class HtmlTokenizer
         /// Skips an XML processing instruction (<c>&lt;?...?&gt;</c>), such as
         /// <c>&lt;?xml version="1.0" encoding="UTF-8"?&gt;</c>.
         /// </summary>
-        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: <?x <img src=x onerror=f()> ?> is skipped past its first greater-than sign, hiding markup a spec tokenizer emits after that bracket
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=9D1DFE
+        // Hairs-Falsified-If: <?x <img src=x onerror=f()> ?> is skipped past its first greater-than sign, hiding markup a spec tokenizer emits after that bracket
+        // Hairs-Human:        PENDING
         private void SkipProcessingInstruction()
         {
             while (_pos < _input.Length)

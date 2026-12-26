@@ -1,10 +1,27 @@
+// SPDX-FileCopyrightText: 2026 Broiler Platform contributors
+// SPDX-License-Identifier: Apache-2.0
+//
+// HAIRS Code Assurance
+// --------------------
+// Relevant units:   28
+// Annotated:        28/28
+// Exempt:           20
+// Human-reviewed:   0/28
+// IP risk:          Low
+// Security risk:    Medium
+// Criteria:         25/0
+// Resource impact:  6/10 max
+// Unverified:       28
+//
+// GENERATED - DO NOT EDIT MANUALLY
+
 using System;
 
 namespace Broiler.Dom;
 
-// Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6.3; IP=None; Security=Low; Resources=0; Fingerprint=TBF
-// Broiler-Falsified-If: a member's bit differs from the DOM Standard's NodeFilter constant of the same name (Element 0x1, Text 0x4, Comment 0x80, Document 0x100, DocumentFragment 0x400), so a script-supplied mask selects another node kind
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6.3; IP=None; Security=Low; Resources=0; Fingerprint=B25DD3
+// Hairs-Falsified-If: a member's bit differs from the DOM Standard's NodeFilter constant of the same name (Element 0x1, Text 0x4, Comment 0x80, Document 0x100, DocumentFragment 0x400), so a script-supplied mask selects another node kind
+// Hairs-Human:        PENDING
 [Flags]
 public enum DomWhatToShow : uint
 {
@@ -17,9 +34,9 @@ public enum DomWhatToShow : uint
     All = uint.MaxValue
 }
 
-// Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6.3; IP=None; Security=Low; Resources=0; Fingerprint=TBF
-// Broiler-Falsified-If: a member's value differs from the NodeFilter constants 1 (accept), 2 (reject) and 3 (skip), so a numeric filter return cast by the script binding is read as another verdict
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6.3; IP=None; Security=Low; Resources=0; Fingerprint=AA22D8
+// Hairs-Falsified-If: a member's value differs from the NodeFilter constants 1 (accept), 2 (reject) and 3 (skip), so a numeric filter return cast by the script binding is read as another verdict
+// Hairs-Human:        PENDING
 public enum DomFilterResult
 {
     Accept = 1,
@@ -27,16 +44,16 @@ public enum DomFilterResult
     Skip = 3
 }
 
-// Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6.2; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-// Broiler-Falsified-If: nextSibling() on a walker whose current node has been removed from its tree throws NullReferenceException, because the null parent reaches Evaluate, instead of returning null
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6.2; IP=Low; Security=Medium; Resources=6; Fingerprint=102B9A
+// Hairs-Falsified-If: nextSibling() on a walker whose current node has been removed from its tree throws NullReferenceException, because the null parent reaches Evaluate, instead of returning null
+// Hairs-Human:        PENDING
 public sealed class DomTreeWalker
 {
     private readonly Func<DomNode, DomFilterResult>? _filter;
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: a null root is accepted and the first traversal call throws NullReferenceException instead of the constructor throwing ArgumentNullException
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=0; Fingerprint=1BD5F5
+    // Hairs-Falsified-If: a null root is accepted and the first traversal call throws NullReferenceException instead of the constructor throwing ArgumentNullException
+    // Hairs-Human:        PENDING
     public DomTreeWalker(DomNode root, DomWhatToShow whatToShow = DomWhatToShow.All, Func<DomNode, DomFilterResult>? filter = null)
     {
         Root = root ?? throw new ArgumentNullException(nameof(root));
@@ -49,9 +66,9 @@ public sealed class DomTreeWalker
 
     public DomWhatToShow WhatToShow { get; }
 
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6.2; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
-    // Broiler-Falsified-If: assigning a node that is neither the root nor its descendant throws, although the DOM Standard's currentNode setter accepts any node and a walk continues from it
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6.2; IP=Low; Security=Medium; Resources=3; Fingerprint=DAB08F
+    // Hairs-Falsified-If: assigning a node that is neither the root nor its descendant throws, although the DOM Standard's currentNode setter accepts any node and a walk continues from it
+    // Hairs-Human:        PENDING
     public DomNode CurrentNode
     {
         get;
@@ -62,34 +79,38 @@ public sealed class DomTreeWalker
         }
     }
 
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6.2; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
-    // Broiler-Falsified-If: starting from a current node inside the root, the walk returns or makes current an accepted node above the root instead of stopping at the root
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6.2; IP=Low; Security=Medium; Resources=3; Fingerprint=4DA391
+    // Hairs-Falsified-If: starting from a current node inside the root, the walk returns or makes current an accepted node above the root instead of stopping at the root
+    // Hairs-Human:        PENDING
     public DomNode? ParentNode()
     {
         var node = CurrentNode;
+        
         while (node is not null && !ReferenceEquals(node, Root))
         {
             node = node.ParentNode;
+        
             if (node is not null && Evaluate(node) == DomFilterResult.Accept)
                 return CurrentNode = node;
         }
+        
         return null;
     }
 
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6; IP=Low; Security=Medium; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a filter that calls this walker's nextNode() re-entrantly is run to completion instead of being refused with InvalidStateError, so the nested call moves CurrentNode mid-traversal
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6; IP=Low; Security=Medium; Resources=1; Fingerprint=05F278
+    // Hairs-Falsified-If: a filter that calls this walker's nextNode() re-entrantly is run to completion instead of being refused with InvalidStateError, so the nested call moves CurrentNode mid-traversal
+    // Hairs-Human:        PENDING
     private DomFilterResult Evaluate(DomNode node)
     {
         if ((WhatToShow & ShowFlag(node.NodeType)) == 0)
             return DomFilterResult.Skip;
+
         return _filter?.Invoke(node) ?? DomFilterResult.Accept;
     }
 
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6; IP=Low; Security=Low; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: a DocumentType node maps to no flag, so a traversal with DomWhatToShow.All never returns the doctype although node type 10 corresponds to bit 0x200
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6; IP=Low; Security=Low; Resources=0; Fingerprint=8CB959
+    // Hairs-Falsified-If: a DocumentType node maps to no flag, so a traversal with DomWhatToShow.All never returns the doctype although node type 10 corresponds to bit 0x200
+    // Hairs-Human:        PENDING
     internal static DomWhatToShow ShowFlag(DomNodeType nodeType) => nodeType switch
     {
         DomNodeType.Element => DomWhatToShow.Element,
@@ -100,22 +121,25 @@ public sealed class DomTreeWalker
         _ => DomWhatToShow.None
     };
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: the call passes forward: false, so firstChild() returns the last acceptable child instead of the first
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=D8849B
+    // Hairs-Falsified-If: the call passes forward: false, so firstChild() returns the last acceptable child instead of the first
+    // Hairs-Human:        PENDING
     public DomNode? FirstChild() => TraverseChildren(forward: true);
 
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6.2; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: when a skipped child's descendants are all skipped or rejected, an acceptable later sibling is not found and null is returned, because the walk never climbs back out of the skipped subtree
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6.2; IP=Low; Security=Medium; Resources=6; Fingerprint=D0A4A7
+    // Hairs-Falsified-If: when a skipped child's descendants are all skipped or rejected, an acceptable later sibling is not found and null is returned, because the walk never climbs back out of the skipped subtree
+    // Hairs-Human:        PENDING
     private DomNode? TraverseChildren(bool forward)
     {
         var node = forward ? CurrentNode.FirstChild : CurrentNode.LastChild;
+        
         while (node is not null)
         {
             var result = Evaluate(node);
+            
             if (result == DomFilterResult.Accept)
                 return CurrentNode = node;
+        
             if (result == DomFilterResult.Skip)
             {
                 var child = forward ? node.FirstChild : node.LastChild;
@@ -136,132 +160,156 @@ public sealed class DomTreeWalker
                     node = sibling;
                     break;
                 }
+            
                 var parent = node.ParentNode;
                 if (parent is null || ReferenceEquals(parent, Root) || ReferenceEquals(parent, CurrentNode))
                     return null;
+                
                 node = parent;
             }
         }
         return null;
     }
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: the call passes forward: true, so lastChild() returns the first acceptable child instead of the last
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=DE8D44
+    // Hairs-Falsified-If: the call passes forward: true, so lastChild() returns the first acceptable child instead of the last
+    // Hairs-Human:        PENDING
     public DomNode? LastChild() => TraverseChildren(forward: false);
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: the call passes forward: false, so nextSibling() walks toward preceding siblings instead of following ones
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=DC077C
+    // Hairs-Falsified-If: the call passes forward: false, so nextSibling() walks toward preceding siblings instead of following ones
+    // Hairs-Human:        PENDING
     public DomNode? NextSibling() => TraverseSiblings(forward: true);
 
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6.2; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: the filter is asked about the root when the walk climbs to it, although the DOM Standard returns null there without filtering it
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6.2; IP=Low; Security=Medium; Resources=6; Fingerprint=028BE6
+    // Hairs-Falsified-If: the filter is asked about the root when the walk climbs to it, although the DOM Standard returns null there without filtering it
+    // Hairs-Human:        PENDING
     private DomNode? TraverseSiblings(bool forward)
     {
         var node = CurrentNode;
+        
         if (ReferenceEquals(node, Root))
             return null;
+        
         while (true)
         {
             var sibling = forward ? node.NextSibling : node.PreviousSibling;
             while (sibling is not null)
             {
                 node = sibling;
+        
                 var result = Evaluate(node);
                 if (result == DomFilterResult.Accept)
                     return CurrentNode = node;
+                
                 sibling = forward ? node.FirstChild : node.LastChild;
+                
                 if (result == DomFilterResult.Reject || sibling is null)
                     sibling = forward ? node.NextSibling : node.PreviousSibling;
             }
 
             if (node.ParentNode is not { } parent || ReferenceEquals(parent, Root))
                 return null;
+            
             node = parent;
+            
             if (Evaluate(node) == DomFilterResult.Accept)
                 return null;
         }
     }
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: the call passes forward: true, so previousSibling() walks toward following siblings instead of preceding ones
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=210752
+    // Hairs-Falsified-If: the call passes forward: true, so previousSibling() walks toward following siblings instead of preceding ones
+    // Hairs-Human:        PENDING
     public DomNode? PreviousSibling() => TraverseSiblings(forward: false);
 
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6.2; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: the filter is asked about the current node before the walk leaves it, or about any node twice in one call, although the DOM Standard starts from an accept result and filters each node it reaches once
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6.2; IP=Low; Security=Medium; Resources=6; Fingerprint=4FD95E
+    // Hairs-Falsified-If: the filter is asked about the current node before the walk leaves it, or about any node twice in one call, although the DOM Standard starts from an accept result and filters each node it reaches once
+    // Hairs-Human:        PENDING
     public DomNode? NextNode()
     {
         var node = CurrentNode;
         var result = DomFilterResult.Accept;
+
         while (true)
         {
             while (result != DomFilterResult.Reject && node.FirstChild is { } child)
             {
                 node = child;
                 result = Evaluate(node);
+
                 if (result == DomFilterResult.Accept)
                     return CurrentNode = node;
             }
 
             DomNode? sibling = null;
+
             for (DomNode? temporary = node; temporary is not null; temporary = temporary.ParentNode)
             {
                 if (ReferenceEquals(temporary, Root))
                     return null;
+
                 sibling = temporary.NextSibling;
+
                 if (sibling is not null)
                     break;
             }
+
             if (sibling is null)
                 return null;
 
             node = sibling;
             result = Evaluate(node);
+
             if (result == DomFilterResult.Accept)
                 return CurrentNode = node;
         }
     }
 
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6.2; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: the filter is asked about a node twice in one call, or, starting from a current node inside the root, the walk returns a node that lies outside the root instead of stopping at the root
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6.2; IP=Low; Security=Medium; Resources=6; Fingerprint=D5AD45
+    // Hairs-Falsified-If: the filter is asked about a node twice in one call, or, starting from a current node inside the root, the walk returns a node that lies outside the root instead of stopping at the root
+    // Hairs-Human:        PENDING
     public DomNode? PreviousNode()
     {
         var node = CurrentNode;
+
         while (!ReferenceEquals(node, Root))
         {
             var sibling = node.PreviousSibling;
+
             while (sibling is not null)
             {
                 node = sibling;
                 var result = Evaluate(node);
+
                 while (result != DomFilterResult.Reject && node.LastChild is { } last)
                 {
                     node = last;
                     result = Evaluate(node);
                 }
+
                 if (result == DomFilterResult.Accept)
                     return CurrentNode = node;
+
                 sibling = node.PreviousSibling;
             }
 
             if (ReferenceEquals(node, Root) || node.ParentNode is not { } parent)
                 return null;
+
             node = parent;
+
             if (Evaluate(node) == DomFilterResult.Accept)
                 return CurrentNode = node;
         }
+
         return null;
     }
 }
 
-// Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6.1; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-// Broiler-Falsified-If: a sequence of nextNode() calls returns a node a second time, or passes over one, because a node was removed in between
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6.1; IP=Low; Security=Medium; Resources=6; Fingerprint=C0B7FF
+// Hairs-Falsified-If: a sequence of nextNode() calls returns a node a second time, or passes over one, because a node was removed in between
+// Hairs-Human:        PENDING
 public sealed class DomNodeIterator : IDisposable
 {
     private readonly Func<DomNode, DomFilterResult>? _filter;
@@ -277,13 +325,13 @@ public sealed class DomNodeIterator : IDisposable
     private bool _disposed;
 
     // The gap just before or just after a node in the flat, tree-ordered list of nodes.
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6.1; IP=None; Security=None; Resources=0; Fingerprint=TBF
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6.1; IP=None; Security=None; Resources=0; Fingerprint=DFEC39
+    // Hairs-Human:        PENDING
     private record struct Place(DomNode? Node, bool IsBefore);
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=2; Fingerprint=TBF
-    // Broiler-Falsified-If: an iterator that is never disposed stays reachable from its document's Mutated event for the lifetime of the document
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=2; Fingerprint=028822
+    // Hairs-Falsified-If: an iterator that is never disposed stays reachable from its document's Mutated event for the lifetime of the document
+    // Hairs-Human:        PENDING
     public DomNodeIterator(DomNode root, DomWhatToShow whatToShow = DomWhatToShow.All, Func<DomNode, DomFilterResult>? filter = null)
     {
         Root = root ?? throw new ArgumentNullException(nameof(root));
@@ -298,13 +346,17 @@ public sealed class DomNodeIterator : IDisposable
 
     public DomWhatToShow WhatToShow { get; }
 
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=ADF4C6
+    // Hairs-Human:        PENDING
     public DomNode ReferenceNode => _reference.Node!;
 
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=41C75B
+    // Hairs-Human:        PENDING
     public bool PointerBeforeReferenceNode => _reference.IsBefore;
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a disposed iterator is still reachable from a document's Mutated event, as when the root was adopted into another document in the meantime
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=1; Fingerprint=ECFD08
+    // Hairs-Falsified-If: a disposed iterator is still reachable from a document's Mutated event, as when the root was adopted into another document in the meantime
+    // Hairs-Human:        PENDING
     public void Dispose()
     {
         if (_disposed)
@@ -313,9 +365,9 @@ public sealed class DomNodeIterator : IDisposable
         _document.Mutated -= OnMutation;
     }
 
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6.1; IP=Low; Security=Medium; Resources=5; Fingerprint=TBF
-    // Broiler-Falsified-If: when the removed reference node's previous sibling has children, the reference becomes that sibling itself instead of its last inclusive descendant
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6.1; IP=Low; Security=Medium; Resources=5; Fingerprint=D9AF9D
+    // Hairs-Falsified-If: when the removed reference node's previous sibling has children, the reference becomes that sibling itself instead of its last inclusive descendant
+    // Hairs-Human:        PENDING
     private void OnMutation(DomMutationRecord mutation)
     {
         if (mutation.Type != DomMutationType.ChildList || mutation.RemovedNodes is not { Count: > 0 } ||
@@ -334,9 +386,9 @@ public sealed class DomNodeIterator : IDisposable
     // The DOM's "NodeIterator pre-removing steps" (§6.1), run just after the removal rather than just
     // before it: the record tells where the node was. A moveBefore reports its removal when the node
     // already is in its new place, which may come next to its old one: hence the two comparisons.
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6.1; IP=Low; Security=Medium; Resources=5; Fingerprint=TBF
-    // Broiler-Falsified-If: a place inside a removed subtree ends up anywhere but in the gap the subtree left
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6.1; IP=Low; Security=Medium; Resources=5; Fingerprint=14EE3D
+    // Hairs-Falsified-If: a place inside a removed subtree ends up anywhere but in the gap the subtree left
+    // Hairs-Human:        PENDING
     private Place AfterRemoval(Place place, DomNode removed, DomMutationRecord mutation)
     {
         if (!removed.Contains(place.Node))
@@ -345,8 +397,10 @@ public sealed class DomNodeIterator : IDisposable
         if (place.IsBefore)
         {
             var next = mutation.NextSibling ?? mutation.Target.NextInTree(Root, skipChildren: true);
+            
             if (ReferenceEquals(next, removed))
                 next = removed.NextInTree(Root, skipChildren: true);
+            
             if (next is not null)
                 return new Place(next, IsBefore: true);
         }
@@ -356,27 +410,30 @@ public sealed class DomNodeIterator : IDisposable
 
         while ((ReferenceEquals(previous.LastChild, removed) ? removed.PreviousSibling : previous.LastChild) is { } last)
             previous = last;
+        
         return new Place(previous, IsBefore: false);
     }
 
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6.1; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: with no mutation between calls, nextNode() returns a node that precedes the reference node in tree order, or returns the reference node again while the pointer is after it
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6.1; IP=Low; Security=Medium; Resources=6; Fingerprint=32E9D8
+    // Hairs-Falsified-If: with no mutation between calls, nextNode() returns a node that precedes the reference node in tree order, or returns the reference node again while the pointer is after it
+    // Hairs-Human:        PENDING
     public DomNode? NextNode() => Traverse(forward: true);
 
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6.1; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: with no mutation between calls, previousNode() returns a node that follows the reference node in tree order, or returns the reference node again while the pointer is before it
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6.1; IP=Low; Security=Medium; Resources=6; Fingerprint=3BE901
+    // Hairs-Falsified-If: with no mutation between calls, previousNode() returns a node that follows the reference node in tree order, or returns the reference node again while the pointer is before it
+    // Hairs-Human:        PENDING
     public DomNode? PreviousNode() => Traverse(forward: false);
 
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6.1; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: a call that finds no node, or whose filter throws, moves the iterator
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6.1; IP=Low; Security=Medium; Resources=6; Fingerprint=EA69F2
+    // Hairs-Falsified-If: a call that finds no node, or whose filter throws, moves the iterator
+    // Hairs-Human:        PENDING
     private DomNode? Traverse(bool forward)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        
         var outer = _candidate;
         _candidate = _reference;
+        
         try
         {
             while (true)
@@ -386,10 +443,12 @@ public sealed class DomNodeIterator : IDisposable
                 var node = _candidate.IsBefore == forward ? _candidate.Node
                     : forward ? _candidate.Node!.NextInTree(Root)
                     : _candidate.Node!.PreviousInTree(Root);
+        
                 if (node is null)
                     return null;
 
                 _candidate = new Place(node, IsBefore: !forward);
+                
                 if (Evaluate(node) == DomFilterResult.Accept)
                 {
                     _reference = new Place(node, IsBefore: !forward);
@@ -403,13 +462,14 @@ public sealed class DomNodeIterator : IDisposable
         }
     }
 
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s6; IP=Low; Security=Medium; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a filter that calls this iterator's nextNode() re-entrantly is run to completion instead of being refused with InvalidStateError, so the nested call moves ReferenceNode mid-traversal
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6; IP=Low; Security=Medium; Resources=1; Fingerprint=435CCE
+    // Hairs-Falsified-If: a filter that calls this iterator's nextNode() re-entrantly is run to completion instead of being refused with InvalidStateError, so the nested call moves ReferenceNode mid-traversal
+    // Hairs-Human:        PENDING
     private DomFilterResult Evaluate(DomNode node)
     {
         if ((WhatToShow & DomTreeWalker.ShowFlag(node.NodeType)) == 0)
             return DomFilterResult.Skip;
+
         return _filter?.Invoke(node) ?? DomFilterResult.Accept;
     }
 }

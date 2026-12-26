@@ -1,3 +1,20 @@
+// SPDX-FileCopyrightText: 2026 Broiler Platform contributors
+// SPDX-License-Identifier: Apache-2.0
+//
+// HAIRS Code Assurance
+// --------------------
+// Relevant units:   3
+// Annotated:        3/3
+// Exempt:           0
+// Human-reviewed:   0/3
+// IP risk:          Low
+// Security risk:    High
+// Criteria:         2/2
+// Resource impact:  4/10 max
+// Unverified:       3
+//
+// GENERATED - DO NOT EDIT MANUALLY
+
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -6,8 +23,8 @@ namespace Broiler.Dom.Html;
 
 /// <summary>One discovered <c>&lt;script&gt;</c> element: its parsed (lower-cased)
 /// attribute map and its raw, never-entity-decoded body text.</summary>
-// Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=TBF
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=7D29C4
+// Hairs-Human:        PENDING
 public readonly record struct HtmlScriptTag(IReadOnlyDictionary<string, string> Attributes, string RawContent);
 
 /// <summary>
@@ -22,9 +39,9 @@ public readonly record struct HtmlScriptTag(IReadOnlyDictionary<string, string> 
 /// HtmlBridge script-extraction service, which now layers CSP/nonce gating, module
 /// classification, and external fetching on top of this primitive.
 /// </remarks>
-// Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=TBF
-// Broiler-Falsified-If: a script element inside a template element is yielded as a document script although template content never runs
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=70FE97
+// Hairs-Falsified-If: a script element inside a template element is yielded as a document script although template content never runs
+// Hairs-Human:        PENDING
 public static class HtmlScriptScanner
 {
     /// <summary>
@@ -33,13 +50,14 @@ public static class HtmlScriptScanner
     /// its end tag; an unterminated final script yields its content to end-of-input (matching
     /// parser behaviour).
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=TBF
-    // Broiler-Falsified-If: a script element inside a template element is yielded as a document script although template content never runs
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=4B8AF7
+    // Hairs-Falsified-If: a script element inside a template element is yielded as a document script although template content never runs
+    // Hairs-Human:        PENDING
     public static IEnumerable<HtmlScriptTag> EnumerateScripts(string html)
     {
         // Without this text there is no such tag: the tokenizer lowercases a name but never decodes it.
         ArgumentNullException.ThrowIfNull(html);
+
         if (!html.Contains("<script", StringComparison.OrdinalIgnoreCase))
             yield break;
 
@@ -62,8 +80,7 @@ public static class HtmlScriptScanner
                 content.Clear();
             }
 
-            if (token.Type == TokenType.StartTag &&
-                string.Equals(token.Name, "script", StringComparison.OrdinalIgnoreCase))
+            if (token.Type == TokenType.StartTag && string.Equals(token.Name, "script", StringComparison.OrdinalIgnoreCase))
             {
                 open = token;
                 content.Clear();

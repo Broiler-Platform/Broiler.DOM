@@ -1,10 +1,27 @@
+// SPDX-FileCopyrightText: 2026 Broiler Platform contributors
+// SPDX-License-Identifier: Apache-2.0
+//
+// HAIRS Code Assurance
+// --------------------
+// Relevant units:   6
+// Annotated:        6/6
+// Exempt:           9
+// Human-reviewed:   0/6
+// IP risk:          Low
+// Security risk:    Medium
+// Criteria:         3/0
+// Resource impact:  0/10 max
+// Unverified:       6
+//
+// GENERATED - DO NOT EDIT MANUALLY
+
 namespace Broiler.Dom;
 
 /// <summary>
 /// Specifies the mode of a shadow root (DOM §4.2.2).
 /// </summary>
-// Broiler-AI:           Origin=AI; IP=None; Security=None; Resources=0; Fingerprint=TBF
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; IP=None; Security=None; Resources=0; Fingerprint=8E198F
+// Hairs-Human:        PENDING
 public enum DomShadowRootMode
 {
     Open,
@@ -14,8 +31,8 @@ public enum DomShadowRootMode
 /// <summary>
 /// Specifies how slots are assigned within a shadow root (DOM §4.2.2).
 /// </summary>
-// Broiler-AI:           Origin=AI; IP=None; Security=None; Resources=0; Fingerprint=TBF
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; IP=None; Security=None; Resources=0; Fingerprint=A14095
+// Hairs-Human:        PENDING
 public enum DomSlotAssignmentMode
 {
     Named,
@@ -26,14 +43,14 @@ public enum DomSlotAssignmentMode
 /// Represents a shadow root node (DOM §4.2.2). ShadowRoot nodes are DocumentFragment nodes
 /// that are associated with a host element and encapsulate a DOM subtree.
 /// </summary>
-// Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s4.8; IP=Low; Security=Medium; Resources=0; Fingerprint=TBF
-// Broiler-Falsified-If: cloneNode on a shadow root returns a copy instead of raising NotSupportedError
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.8; IP=Low; Security=Medium; Resources=0; Fingerprint=E76408
+// Hairs-Falsified-If: cloneNode on a shadow root returns a copy instead of raising NotSupportedError
+// Hairs-Human:        PENDING
 public class DomShadowRoot : DomDocumentFragment
 {
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: a root created with Closed mode, Manual slot assignment or the clonable or serializable flag reports a different value for that property than the one passed
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=A15268
+    // Hairs-Falsified-If: a root created with Closed mode, Manual slot assignment or the clonable or serializable flag reports a different value for that property than the one passed
+    // Hairs-Human:        PENDING
     internal DomShadowRoot(
         DomElement host,
         DomShadowRootMode mode,
@@ -51,6 +68,8 @@ public class DomShadowRoot : DomDocumentFragment
     }
 
     /// <summary>The element hosting this shadow root.</summary>
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=DEE249
+    // Hairs-Human:        PENDING
     public DomElement Host => FragmentHost!;
 
     /// <summary>The encapsulation mode: Open or Closed.</summary>
@@ -85,9 +104,8 @@ public class DomShadowRoot : DomDocumentFragment
     /// </remarks>
     public bool Serializable { get; }
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: CloneShallow returns a node instead of throwing NotSupportedError, so a shadow root can be copied into a detached fragment
-    // Broiler-Human:        PENDING
-    internal override DomNode CloneShallow(DomDocument ownerDocument) =>
-        throw DomException.NotSupported("ShadowRoot cannot be cloned.");
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=916579
+    // Hairs-Falsified-If: CloneShallow returns a node instead of throwing NotSupportedError, so a shadow root can be copied into a detached fragment
+    // Hairs-Human:        PENDING
+    internal override DomNode CloneShallow(DomDocument ownerDocument) => throw DomException.NotSupported("ShadowRoot cannot be cloned.");
 }

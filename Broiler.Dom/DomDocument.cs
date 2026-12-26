@@ -1,35 +1,50 @@
+// SPDX-FileCopyrightText: 2026 Broiler Platform contributors
+// SPDX-License-Identifier: Apache-2.0
+//
+// HAIRS Code Assurance
+// --------------------
+// Relevant units:   29
+// Annotated:        29/29
+// Exempt:           3
+// Human-reviewed:   0/29
+// IP risk:          Low
+// Security risk:    Medium
+// Criteria:         19/0
+// Resource impact:  6/10 max
+// Unverified:       29
+//
+// GENERATED - DO NOT EDIT MANUALLY
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
 
 namespace Broiler.Dom;
 
-// Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-// Broiler-Falsified-If: templates nested in each other about 8,000 deep end the process with a stack overflow when imported deeply or adopted, because each template's contents are walked by a nested call
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=C681ED
+// Hairs-Falsified-If: templates nested in each other about 8,000 deep end the process with a stack overflow when imported deeply or adopted, because each template's contents are walked by a nested call
+// Hairs-Human:        PENDING
 public sealed class DomDocument : DomNode
 {
     private readonly Dictionary<string, HashSet<DomElement>> _elementsById = new(StringComparer.Ordinal);
 
-    // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=TBF
-    // Broiler-Human:        PENDING
-    public DomDocument() : base(DomNodeType.Document, null)
-    {
-    }
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=D270C2
+    // Hairs-Human:        PENDING
+    public DomDocument() : base(DomNodeType.Document, null) { }
 
-    // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=TBF
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=2C7B9B
+    // Hairs-Human:        PENDING
     public override DomDocument OwnerDocument => this;
 
     public ulong Version { get; private set; }
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
-    // Broiler-Falsified-If: a document whose doctype follows a comment child returns null from DocumentType
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=44F544
+    // Hairs-Falsified-If: a document whose doctype follows a comment child returns null from DocumentType
+    // Hairs-Human:        PENDING
     public DomDocumentType? DocumentType => ChildNodes.OfType<DomDocumentType>().FirstOrDefault();
 
-    // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=3; Fingerprint=TBF
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=3; Fingerprint=53C0FC
+    // Hairs-Human:        PENDING
     public event Action<DomMutationRecord>? Mutated;
 
     /// <summary>
@@ -51,51 +66,57 @@ public sealed class DomDocument : DomNode
     /// <c>moveBefore</c> raises nothing, because it never disconnects what it moves.
     /// </para>
     /// </remarks>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.3; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
-    // Broiler-Falsified-If: a handler sees the node already detached or its parent changed, or a removal from a detached tree raises it
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.3; IP=Low; Security=Medium; Resources=3; Fingerprint=E67E97
+    // Hairs-Falsified-If: a handler sees the node already detached or its parent changed, or a removal from a detached tree raises it
+    // Hairs-Human:        PENDING
     public event Action<DomRemoval>? Removing;
 
+    // Hairs-AI:           Origin=Original; IP=None; Security=Low; Resources=0; Fingerprint=C26A5F
+    // Hairs-Human:        PENDING
     internal bool HasRemovingHandlers => Removing is not null;
 
+    // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=3A3931
+    // Hairs-Human:        PENDING
     internal bool HasMutationSubscribers => Mutated is not null;
 
+    // Hairs-AI:           Origin=Original; IP=None; Security=Medium; Resources=1; Fingerprint=E11470
+    // Hairs-Human:        PENDING
     internal void RaiseRemoving(DomRemoval removal) => Removing?.Invoke(removal);
 
-    // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=TBF
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=B9FD53
+    // Hairs-Human:        PENDING
     public DomDocumentType CreateDocumentType(string name, string publicId = "", string systemId = "") => new(this, name, publicId, systemId);
 
-    // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=TBF
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=AC7E10
+    // Hairs-Human:        PENDING
     public DomText CreateTextNode(string data) => new(this, data);
 
-    // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=TBF
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=58E1B2
+    // Hairs-Human:        PENDING
     public DomComment CreateComment(string data) => new(this, data);
 
-    // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=TBF
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=F008DE
+    // Hairs-Human:        PENDING
     public DomDocumentFragment CreateDocumentFragment() => new(this);
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
-    // Broiler-Falsified-If: a document whose first child is a doctype or comment returns null although an element child follows
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=B4CE52
+    // Hairs-Falsified-If: a document whose first child is a doctype or comment returns null although an element child follows
+    // Hairs-Human:        PENDING
     public DomElement? DocumentElement => FirstElementChild;
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
-    // Broiler-Falsified-If: Head returns an element outside the HTML namespace, such as an SVG element named head placed before the HTML head
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=E40AE3
+    // Hairs-Falsified-If: Head returns an element outside the HTML namespace, such as an SVG element named head placed before the HTML head
+    // Hairs-Human:        PENDING
     public DomElement? Head => DocumentElement?.ChildNodes.OfType<DomElement>().FirstOrDefault(static element => string.Equals(element.LocalName, "head", StringComparison.OrdinalIgnoreCase));
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
-    // Broiler-Falsified-If: a document element whose first body-or-frameset child is a frameset makes Body return null instead of that frameset
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=C3D22D
+    // Hairs-Falsified-If: a document element whose first body-or-frameset child is a frameset makes Body return null instead of that frameset
+    // Hairs-Human:        PENDING
     public DomElement? Body => DocumentElement?.ChildNodes.OfType<DomElement>().FirstOrDefault(static element => string.Equals(element.LocalName, "body", StringComparison.OrdinalIgnoreCase));
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: adopting a shadow root moves it to another document while its host stays in the old one, where the DOM throws HierarchyRequestError
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=0B9C25
+    // Hairs-Falsified-If: adopting a shadow root moves it to another document while its host stays in the old one, where the DOM throws HierarchyRequestError
+    // Hairs-Human:        PENDING
     public DomNode AdoptNode(DomNode node)
     {
         ArgumentNullException.ThrowIfNull(node);
@@ -117,9 +138,9 @@ public sealed class DomDocument : DomNode
         return node;
     }
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: a deep import of a template leaves its contents out, or in the document it came from
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=189F39
+    // Hairs-Falsified-If: a deep import of a template leaves its contents out, or in the document it came from
+    // Hairs-Human:        PENDING
     public DomNode ImportNode(DomNode node, bool deep = false)
     {
         ArgumentNullException.ThrowIfNull(node);
@@ -139,17 +160,15 @@ public sealed class DomDocument : DomNode
     /// otherwise throw here and take down the whole page. Prefix splitting and
     /// namespace validation belong to <see cref="CreateElementNS"/>.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=2; Fingerprint=TBF
-    // Broiler-Falsified-If: a name containing U+212A KELVIN SIGN is folded to ASCII k, so LIN followed by that sign yields an element whose local name is link
-    // Broiler-Human:        PENDING
-    public DomElement CreateElement(string localName) =>
-        new(this, DomName.CreateLocal(DomNamespaces.Html, localName.ToLowerInvariant()));
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=2; Fingerprint=003701
+    // Hairs-Falsified-If: a name containing U+212A KELVIN SIGN is folded to ASCII k, so LIN followed by that sign yields an element whose local name is link
+    // Hairs-Human:        PENDING
+    public DomElement CreateElement(string localName) => new(this, DomName.CreateLocal(DomNamespaces.Html, localName.ToLowerInvariant()));
 
-    // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=TBF
-    // Broiler-Falsified-If: a prefixed qualified name with no namespace yields an element instead of a DomException named NamespaceError
-    // Broiler-Human:        PENDING
-    public DomElement CreateElementNS(string? namespaceUri, string qualifiedName) =>
-        new(this, new DomName(namespaceUri, qualifiedName));
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=8C8E1C
+    // Hairs-Falsified-If: a prefixed qualified name with no namespace yields an element instead of a DomException named NamespaceError
+    // Hairs-Human:        PENDING
+    public DomElement CreateElementNS(string? namespaceUri, string qualifiedName) => new(this, new DomName(namespaceUri, qualifiedName));
 
     /// <summary>
     /// Creates an element named exactly <paramref name="name"/>, with no case folding and no
@@ -159,9 +178,9 @@ public sealed class DomDocument : DomNode
     /// <c>a:b:c</c> under that whole local name (<see cref="DomName.CreateLocal(string?, string)"/>),
     /// where <see cref="CreateElementNS"/> would split off a prefix or throw.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=TBF
-    // Broiler-Falsified-If: an element created from DomName.CreateLocal in the SVG namespace with local name foreignObject reports a local name or namespace other than those
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=C66621
+    // Hairs-Falsified-If: an element created from DomName.CreateLocal in the SVG namespace with local name foreignObject reports a local name or namespace other than those
+    // Hairs-Human:        PENDING
     public DomElement CreateElement(DomName name) => new(this, name);
 
     internal override DomNode CloneShallow(DomDocument ownerDocument) =>
@@ -171,18 +190,18 @@ public sealed class DomDocument : DomNode
     /// Counts a mutation and returns the subscribers to its record, or <see langword="null"/> when there
     /// are none: <c>RecordMutation()?.Invoke(new DomMutationRecord(…))</c> then builds no record at all.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: a subscriber observes a record while Version still holds its value from before the mutation, or a mutation nobody subscribed to leaves Version unchanged
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=2CC934
+    // Hairs-Falsified-If: a subscriber observes a record while Version still holds its value from before the mutation, or a mutation nobody subscribed to leaves Version unchanged
+    // Hairs-Human:        PENDING
     internal Action<DomMutationRecord>? RecordMutation()
     {
         Version++;
         return Mutated;
     }
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=2; Fingerprint=TBF
-    // Broiler-Falsified-If: after a connected element's id changes, GetElementById still returns it for the old id
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=2; Fingerprint=85E5C3
+    // Hairs-Falsified-If: after a connected element's id changes, GetElementById still returns it for the old id
+    // Hairs-Human:        PENDING
     internal void UpdateElementId(DomElement element, string? oldId, string? newId)
     {
         if (!element.IsInDocumentTree)
@@ -192,9 +211,9 @@ public sealed class DomDocument : DomNode
         IndexId(newId, element);
     }
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=2; Fingerprint=TBF
-    // Broiler-Falsified-If: an element with an empty id attribute is found by GetElementById with the empty string
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=2; Fingerprint=40EBDB
+    // Hairs-Falsified-If: an element with an empty id attribute is found by GetElementById with the empty string
+    // Hairs-Human:        PENDING
     private void IndexId(string? id, DomElement element)
     {
         if (string.IsNullOrEmpty(id))
@@ -205,9 +224,9 @@ public sealed class DomDocument : DomNode
         elements.Add(element);
     }
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: taking one of two elements with the same id out of the index takes the other out with it
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=0CF9C8
+    // Hairs-Falsified-If: taking one of two elements with the same id out of the index takes the other out with it
+    // Hairs-Human:        PENDING
     private void UnindexId(string? id, DomElement element)
     {
         if (string.IsNullOrEmpty(id) || !_elementsById.TryGetValue(id, out var elements))
@@ -218,9 +237,9 @@ public sealed class DomDocument : DomNode
             _elementsById.Remove(id);
     }
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: an element inside a subtree that enters the document tree as a whole is not found by GetElementById afterwards
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=E08A09
+    // Hairs-Falsified-If: an element inside a subtree that enters the document tree as a whole is not found by GetElementById afterwards
+    // Hairs-Human:        PENDING
     internal void IndexSubtree(DomNode root)
     {
         for (DomNode? node = root; node is not null; node = node.NextInTree(root))
@@ -230,9 +249,9 @@ public sealed class DomDocument : DomNode
         }
     }
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: an element removed from the document, or one in the shadow tree of a removed host, is kept in memory by the index
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=B6282F
+    // Hairs-Falsified-If: an element removed from the document, or one in the shadow tree of a removed host, is kept in memory by the index
+    // Hairs-Human:        PENDING
     internal void UnindexSubtree(DomNode root)
     {
         for (DomNode? node = root; node is not null; node = node.NextInTree(root))
@@ -251,9 +270,9 @@ public sealed class DomDocument : DomNode
     /// tree are not. The index behind it therefore holds the elements in the document tree and no
     /// others: a shadow tree leaves with its host, without passing through here.
     /// </remarks>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: an element inside a shadow tree is returned, or the first of two elements with the id in tree order is not
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=6624CB
+    // Hairs-Falsified-If: an element inside a shadow tree is returned, or the first of two elements with the id in tree order is not
+    // Hairs-Human:        PENDING
     public DomElement? GetElementById(string id)
     {
         if (!_elementsById.TryGetValue(id, out var candidates) || candidates.Count == 0)
@@ -270,9 +289,9 @@ public sealed class DomDocument : DomNode
     /// <c>getElementsByTagName</c>). The special value <c>"*"</c> matches every
     /// element; matching is otherwise ASCII case-insensitive.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: a lowercase query matches an SVG element whose qualified name differs in case, such as foreignObject
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=CC3DAF
+    // Hairs-Falsified-If: a lowercase query matches an SVG element whose qualified name differs in case, such as foreignObject
+    // Hairs-Human:        PENDING
     public IReadOnlyList<DomElement> GetElementsByTagName(string qualifiedName)
     {
         ArgumentNullException.ThrowIfNull(qualifiedName);

@@ -1,3 +1,20 @@
+// SPDX-FileCopyrightText: 2026 Broiler Platform contributors
+// SPDX-License-Identifier: Apache-2.0
+//
+// HAIRS Code Assurance
+// --------------------
+// Relevant units:   2
+// Annotated:        2/2
+// Exempt:           0
+// Human-reviewed:   0/2
+// IP risk:          Low
+// Security risk:    Medium
+// Criteria:         2/0
+// Resource impact:  2/10 max
+// Unverified:       2
+//
+// GENERATED - DO NOT EDIT MANUALLY
+
 using System;
 
 namespace Broiler.Dom;
@@ -11,9 +28,9 @@ namespace Broiler.Dom;
 /// performs: the parent stays, everything in it goes, and it is announced once rather than child by
 /// child.
 /// </remarks>
-// Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.3; IP=Low; Security=Medium; Resources=2; Fingerprint=TBF
-// Broiler-Falsified-If: a children-only removal claims its root, or a removal misses a node inside a shadow tree whose host it removes
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.3; IP=Low; Security=Medium; Resources=2; Fingerprint=1BA423
+// Hairs-Falsified-If: a children-only removal claims its root, or a removal misses a node inside a shadow tree whose host it removes
+// Hairs-Human:        PENDING
 public readonly record struct DomRemoval(DomNode Root, bool ChildrenOnly)
 {
     /// <summary>
@@ -25,15 +42,14 @@ public readonly record struct DomRemoval(DomNode Root, bool ChildrenOnly)
     /// Shadow-including, because a host takes its shadow tree with it: an element focused inside a
     /// shadow root leaves the document when its host does.
     /// </remarks>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=2; Fingerprint=TBF
-    // Broiler-Falsified-If: Removes answers true for the root of a children-only removal, or false for an element in the shadow tree of a removed host
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=2; Fingerprint=4075AF
+    // Hairs-Falsified-If: Removes answers true for the root of a children-only removal, or false for an element in the shadow tree of a removed host
+    // Hairs-Human:        PENDING
     public bool Removes(DomNode node)
     {
         ArgumentNullException.ThrowIfNull(node);
 
-        for (DomNode? current = node; current is not null;
-             current = current.ParentNode ?? (current as DomShadowRoot)?.Host)
+        for (DomNode? current = node; current is not null; current = current.ParentNode ?? (current as DomShadowRoot)?.Host)
         {
             if (ReferenceEquals(current, Root))
                 return !ChildrenOnly || !ReferenceEquals(node, Root);

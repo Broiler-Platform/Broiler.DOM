@@ -1,17 +1,36 @@
+// SPDX-FileCopyrightText: 2026 Broiler Platform contributors
+// SPDX-License-Identifier: Apache-2.0
+//
+// HAIRS Code Assurance
+// --------------------
+// Relevant units:   5
+// Annotated:        5/5
+// Exempt:           0
+// Human-reviewed:   0/5
+// IP risk:          Low
+// Security risk:    Medium
+// Criteria:         4/0
+// Resource impact:  3/10 max
+// Unverified:       5
+//
+// GENERATED - DO NOT EDIT MANUALLY
+
 using System.Linq;
 
 namespace Broiler.Dom;
 
-// Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
-// Broiler-Falsified-If: a node these checks accept becomes its own ancestor through a shadow-host link, as when a shadow host is appended to its own shadow root, and the connectedness walk that follows never returns
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=8F27BD
+// Hairs-Falsified-If: a node these checks accept becomes its own ancestor through a shadow-host link, as when a shadow host is appended to its own shadow root, and the connectedness walk that follows never returns
+// Hairs-Human:        PENDING
 public abstract partial class DomNode
 {
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=4CE01B
+    // Hairs-Human:        PENDING
     private bool CanHaveChildren => this is not (DomText or DomComment or DomDocumentType);
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: called on a DomText, DomComment or DomDocumentType node it returns instead of throwing HierarchyRequestError
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=DF2C2D
+    // Hairs-Falsified-If: called on a DomText, DomComment or DomDocumentType node it returns instead of throwing HierarchyRequestError
+    // Hairs-Human:        PENDING
     private void EnsureCanHaveChildren()
     {
         if (!CanHaveChildren)
@@ -23,9 +42,9 @@ public abstract partial class DomNode
     /// lies anywhere inside it, where a shadow tree counts as inside its host and a template's contents
     /// as inside the template. Such a node has no place for this one: it would contain itself.
     /// </summary>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.3; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
-    // Broiler-Falsified-If: an element is not found to be an ancestor of a node in its own shadow tree, or a template of a node in its own contents
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.3; IP=Low; Security=Medium; Resources=3; Fingerprint=79AC46
+    // Hairs-Falsified-If: an element is not found to be an ancestor of a node in its own shadow tree, or a template of a node in its own contents
+    // Hairs-Human:        PENDING
     private bool IsHostIncludingAncestorOf(DomNode other)
     {
         if (ReferenceEquals(this, other))
@@ -40,12 +59,13 @@ public abstract partial class DomNode
             if (ReferenceEquals(node, this))
                 return true;
         }
+
         return false;
     }
 
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.3; IP=Low; Security=Medium; Resources=3; Fingerprint=TBF
-    // Broiler-Falsified-If: a document accepts a second element, a text node, or a doctype behind its element
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.3; IP=Low; Security=Medium; Resources=3; Fingerprint=4F2D4D
+    // Hairs-Falsified-If: a document accepts a second element, a text node, or a doctype behind its element
+    // Hairs-Human:        PENDING
     internal void EnsurePreInsertValidity(DomNode node, DomNode? referenceNode, DomNode? replacedChild = null)
     {
         EnsureCanHaveChildren();
@@ -83,6 +103,7 @@ public abstract partial class DomNode
 
         var elementIndex = children.FindIndex(static child => child is DomElement);
         var doctypeIndex = children.FindIndex(static child => child is DomDocumentType);
+        
         if (elementIndex >= 0 && doctypeIndex > elementIndex)
             throw DomException.HierarchyRequest("A document type must precede the document element.");
     }

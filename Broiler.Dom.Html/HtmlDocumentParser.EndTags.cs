@@ -1,12 +1,29 @@
+// SPDX-FileCopyrightText: 2026 Broiler Platform contributors
+// SPDX-License-Identifier: Apache-2.0
+//
+// HAIRS Code Assurance
+// --------------------
+// Relevant units:   28
+// Annotated:        28/28
+// Exempt:           4
+// Human-reviewed:   0/28
+// IP risk:          Low
+// Security risk:    High
+// Criteria:         22/18
+// Resource impact:  3/10 max
+// Unverified:       28
+//
+// GENERATED - DO NOT EDIT MANUALLY
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
 
 namespace Broiler.Dom.Html;
 
-// Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-// Broiler-Falsified-If: an end tag that closes no open element changes the tree other than by the empty paragraph of a </p> or the line break of a </br>
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=CA4D8F
+// Hairs-Falsified-If: an end tag that closes no open element changes the tree other than by the empty paragraph of a </p> or the line break of a </br>
+// Hairs-Human:        PENDING
 public sealed partial class HtmlDocumentParser
 {
     /// <summary>
@@ -14,9 +31,9 @@ public sealed partial class HtmlDocumentParser
     /// input, or the end tag of an element they are in, closes them — the list the "in body" mode
     /// checks at end of input, and the table parts a <c>&lt;/table&gt;</c> closes.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a <div> left open at end of input goes unreported as unclosed-element while parse errors are reported
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=1; Fingerprint=ADE4F9
+    // Hairs-Falsified-If: a <div> left open at end of input goes unreported as unclosed-element while parse errors are reported
+    // Hairs-Human:        PENDING
     private static readonly HashSet<string> OptionalEndTagElements = new(StringComparer.Ordinal)
     {
         "dd", "dt", "li", "optgroup", "option", "p", "rb", "rp", "rt", "rtc",
@@ -27,9 +44,9 @@ public sealed partial class HtmlDocumentParser
     /// Elements whose content the tokenizer reads as text up to their end tag. One the input ends
     /// inside is the tokenizer's <c>eof-in-text</c>, so tree construction does not report it again.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: an unterminated <textarea> is reported twice, as eof-in-text and again as unclosed-element
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=1; Fingerprint=2E814B
+    // Hairs-Falsified-If: an unterminated <textarea> is reported twice, as eof-in-text and again as unclosed-element
+    // Hairs-Human:        PENDING
     private static readonly HashSet<string> TextElements = new(StringComparer.Ordinal)
     {
         "title", "textarea", "script", "style", "xmp", "iframe", "noembed", "noframes", "noscript", "plaintext",
@@ -41,33 +58,33 @@ public sealed partial class HtmlDocumentParser
     /// (<see cref="HtmlForeignContent.IsForeignScopeBoundary"/>). The list item, button and table
     /// scopes below extend or replace these, as the Standard's do.
     /// </summary>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a </div> closes a <div> that lies outside an open <table>, <td> or <template>
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=DEDA64
+    // Hairs-Falsified-If: a </div> closes a <div> that lies outside an open <table>, <td> or <template>
+    // Hairs-Human:        PENDING
     private static readonly HashSet<string> ScopeBoundaries = new(StringComparer.Ordinal)
     {
         "applet", "caption", "html", "table", "td", "th", "marquee", "object", "select", "template",
     };
 
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a </li> inside a nested <ul> or <ol> closes an <li> of the outer list
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=1353D9
+    // Hairs-Falsified-If: a </li> inside a nested <ul> or <ol> closes an <li> of the outer list
+    // Hairs-Human:        PENDING
     private static readonly HashSet<string> ListItemScopeBoundaries = new(ScopeBoundaries, StringComparer.Ordinal)
     {
         "ol", "ul",
     };
 
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a </p> inside a <button> closes a <p> that encloses the button instead of inserting an empty paragraph
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=D95AC5
+    // Hairs-Falsified-If: a </p> inside a <button> closes a <p> that encloses the button instead of inserting an empty paragraph
+    // Hairs-Human:        PENDING
     private static readonly HashSet<string> ButtonScopeBoundaries = new(ScopeBoundaries, StringComparer.Ordinal)
     {
         "button",
     };
 
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a </td> or </tr> inside a nested <table> or <template> closes a cell or row of the outer table
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=7396AA
+    // Hairs-Falsified-If: a </td> or </tr> inside a nested <table> or <template> closes a cell or row of the outer table
+    // Hairs-Human:        PENDING
     private static readonly HashSet<string> TableScopeBoundaries = new(StringComparer.Ordinal)
     {
         "html", "table", "template",
@@ -77,9 +94,9 @@ public sealed partial class HtmlDocumentParser
     /// The end tags the "in body" insertion mode acts on only when an element of that name is in
     /// scope (HTML §13.2.6.4.7); the headings are handled with them, each closing any heading.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a </div> whose div still holds an open <p> or <li> is ignored instead of closing them and the div
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=D84228
+    // Hairs-Falsified-If: a </div> whose div still holds an open <p> or <li> is ignored instead of closing them and the div
+    // Hairs-Human:        PENDING
     private static readonly HashSet<string> ScopedEndTags = new(StringComparer.Ordinal)
     {
         "address", "article", "aside", "blockquote", "button", "center", "details", "dialog", "dir", "div",
@@ -88,18 +105,18 @@ public sealed partial class HtmlDocumentParser
         "marquee", "object",
     };
 
-    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a </h2> leaves an open <h1> open instead of closing it
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=A7A929
+    // Hairs-Falsified-If: a </h2> leaves an open <h1> open instead of closing it
+    // Hairs-Human:        PENDING
     private static readonly HashSet<string> Headings = new(StringComparer.Ordinal)
     {
         "h1", "h2", "h3", "h4", "h5", "h6",
     };
 
     /// <summary>The table parts, whose end tags look for their element in table scope.</summary>
-    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a </tr> whose row still holds an open <td> is ignored instead of closing the cell and the row
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=CDF19B
+    // Hairs-Falsified-If: a </tr> whose row still holds an open <td> is ignored instead of closing the cell and the row
+    // Hairs-Human:        PENDING
     private static readonly HashSet<string> TableEndTags = new(StringComparer.Ordinal)
     {
         "table", "tbody", "tfoot", "thead", "tr", "td", "th", "caption", "colgroup",
@@ -110,9 +127,9 @@ public sealed partial class HtmlDocumentParser
     /// its own — "any other end tag" — does not reach past. Its MathML and SVG members are the
     /// foreign scope boundaries (<see cref="HtmlForeignContent.IsForeignScopeBoundary"/>).
     /// </summary>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a stray </span> reaches past an open <div> or <td> and closes a <span> outside it
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=803FC6
+    // Hairs-Falsified-If: a stray </span> reaches past an open <div> or <td> and closes a <span> outside it
+    // Hairs-Human:        PENDING
     private static readonly HashSet<string> SpecialElements = new(StringComparer.Ordinal)
     {
         "address", "applet", "area", "article", "aside", "base", "basefont", "bgsound", "blockquote", "body",
@@ -126,8 +143,8 @@ public sealed partial class HtmlDocumentParser
     };
 
     /// <summary>What an end tag does to the stack of open elements.</summary>
-    // Broiler-AI:           Origin=AI; IP=None; Security=None; Resources=0; Fingerprint=TBF
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=None; Resources=0; Fingerprint=06E767
+    // Hairs-Human:        PENDING
     private enum EndTagOutcome
     {
         /// <summary>Closes the element at <see cref="EndTagPlan.Index"/>, and what is still open in it.</summary>
@@ -148,8 +165,8 @@ public sealed partial class HtmlDocumentParser
     /// <param name="Target">The element it closes, or the one out of its reach.</param>
     /// <param name="Blocker">The element it does not reach past, for <see cref="EndTagOutcome.OutOfScope"/>.</param>
     /// <param name="StillOpen">The elements without an optional end tag that a close also closes.</param>
-    // Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=TBF
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=8AD2F5
+    // Hairs-Human:        PENDING
     private readonly record struct EndTagPlan(
         EndTagOutcome Outcome,
         int Index = 0,
@@ -157,14 +174,14 @@ public sealed partial class HtmlDocumentParser
         string? Blocker = null,
         List<string>? StillOpen = null);
 
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-    // Broiler-Falsified-If: an end tag closes the body, or an element a fragment's wrapper opened
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=5DFCC0
+    // Hairs-Falsified-If: an end tag closes the body, or an element a fragment's wrapper opened
+    // Hairs-Human:        PENDING
     private sealed partial class TreeBuilder
     {
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: a </p> before the body starts inserts an empty paragraph
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=871202
+        // Hairs-Falsified-If: a </p> before the body starts inserts an empty paragraph
+        // Hairs-Human:        PENDING
         private void ProcessEndTag(HtmlToken token)
         {
             var tag = token.Name ?? string.Empty;
@@ -203,9 +220,9 @@ public sealed partial class HtmlDocumentParser
                 CloseByEndTag(tag, token, _errors);
         }
 
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: a </p> before the body starts inserts an empty paragraph
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=B63D7A
+        // Hairs-Falsified-If: a </p> before the body starts inserts an empty paragraph
+        // Hairs-Human:        PENDING
         private void CloseByEndTag(string tag, HtmlToken token, HtmlParseErrorSink? errors)
         {
             var plan = PlanEndTag(tag);
@@ -228,9 +245,9 @@ public sealed partial class HtmlDocumentParser
         /// Closes the element at <paramref name="index"/> of the open ones, and what is still open in it. The
         /// formatting elements that began in a cell, caption, object or template end with it.
         /// </summary>
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: a <b> that is not closed in one cell makes the text of the next cell bold
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=3; Fingerprint=51B8A9
+        // Hairs-Falsified-If: a <b> that is not closed in one cell makes the text of the next cell bold
+        // Hairs-Human:        PENDING
         private void CloseFrom(int index)
         {
             var marked = false;
@@ -250,9 +267,9 @@ public sealed partial class HtmlDocumentParser
         /// Handles a <c>&lt;/form&gt;</c> outside of a template (HTML §13.2.6.4.7). It ends the form, but not
         /// a block that is still open in it, which goes on inside.
         /// </summary>
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: the b of "<form><div>a</form>b</div>c" is outside of the div, or the c is in the form
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=DA7639
+        // Hairs-Falsified-If: the b of "<form><div>a</form>b</div>c" is outside of the div, or the c is in the form
+        // Hairs-Human:        PENDING
         private void CloseForm(HtmlToken token)
         {
             var form = _form;
@@ -280,9 +297,9 @@ public sealed partial class HtmlDocumentParser
         /// implied end tags"), but no element of the name <paramref name="except"/>. Called with a form, a
         /// select or a ruby open that is none of them, so it never gets to the context of a fragment.
         /// </summary>
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.3; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: an <rt> after an open <rb> goes into that rb
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.3; IP=Low; Security=High; Resources=3; Fingerprint=FC2E94
+        // Hairs-Falsified-If: an <rt> after an open <rb> goes into that rb
+        // Hairs-Human:        PENDING
         private void CloseImplied(string? except = null)
         {
             while (HtmlForeignContent.IsHtml(CurrentNode) && CurrentNode.LocalName != except &&
@@ -293,16 +310,16 @@ public sealed partial class HtmlDocumentParser
         }
 
         // Where the nearest open element is that bounds the scope, inside the one at the index, or -1.
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: a </form> or a </b> in a table cell reaches past the cell
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=3; Fingerprint=41337C
+        // Hairs-Falsified-If: a </form> or a </b> in a table cell reaches past the cell
+        // Hairs-Human:        PENDING
         private int FindScopeBoundaryIn(int index) =>
             _openElements.FindLastIndex(_openElements.Count - 1, _openElements.Count - 1 - index, static open => IsBoundary(open, ScopeBoundaries, foreignBoundaries: true));
 
         /// <summary>The names of what is open in the element at <paramref name="index"/> and needs an end tag, innermost first.</summary>
-        // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: an open <li> or <td>, whose end tag is optional, is among them
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=106BA9
+        // Hairs-Falsified-If: an open <li> or <td>, whose end tag is optional, is among them
+        // Hairs-Human:        PENDING
         private List<string>? StillOpenIn(int index)
         {
             List<string>? stillOpen = null;
@@ -337,9 +354,9 @@ public sealed partial class HtmlDocumentParser
         /// outside them, where a browser ignores the tag.
         /// </para>
         /// </remarks>
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: an end tag closes an element at or below the floor, so a div whose innerHTML is set to 'a</div>b' loses its b to the wrapper
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=09DAAA
+        // Hairs-Falsified-If: an end tag closes an element at or below the floor, so a div whose innerHTML is set to 'a</div>b' loses its b to the wrapper
+        // Hairs-Human:        PENDING
         private EndTagPlan PlanEndTag(string tag)
         {
             var heading = Headings.Contains(tag);
@@ -387,9 +404,9 @@ public sealed partial class HtmlDocumentParser
         /// named in <paramref name="htmlNames"/>, or, when <paramref name="foreignBoundaries"/> is set, one
         /// of the MathML and SVG elements every scope but table scope stops at.
         /// </summary>
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=TBF
-        // Broiler-Falsified-If: an SVG element named table bounds a </div>'s search, so a </div> written after it inside the svg's div is ignored
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=E9918A
+        // Hairs-Falsified-If: an SVG element named table bounds a </div>'s search, so a </div> written after it inside the svg's div is ignored
+        // Hairs-Human:        PENDING
         private static bool IsBoundary(DomElement element, HashSet<string> htmlNames, bool foreignBoundaries) =>
             HtmlForeignContent.IsHtml(element)
                 ? htmlNames.Contains(element.LocalName)
@@ -401,9 +418,9 @@ public sealed partial class HtmlDocumentParser
         /// builder ignores or stands in for. Elements with an optional end tag are closed without a
         /// report, as the Standard's implied end tags close them.
         /// </summary>
-        // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: an end tag that closes exactly its own element with nothing else open inside it is reported as a parse error
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=74BE2F
+        // Hairs-Falsified-If: an end tag that closes exactly its own element with nothing else open inside it is reported as a parse error
+        // Hairs-Human:        PENDING
         private static void ReportEndTag(HtmlParseErrorSink errors, EndTagPlan plan, string tag, int offset)
         {
             switch (plan.Outcome)
@@ -434,8 +451,8 @@ public sealed partial class HtmlDocumentParser
         /// Reports each element still open at end of input whose end tag is not optional, at its start
         /// tag — outermost first — or at the end of the input for one whose start tag was implied.
         /// </summary>
-        // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=TBF
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=DE346D
+        // Hairs-Human:        PENDING
         private void ReportUnclosedElements(int endOfInput)
         {
             if (_errors is null)
@@ -457,24 +474,24 @@ public sealed partial class HtmlDocumentParser
     }
 
     /// <summary>A few element names for a message: the first five, and how many more.</summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=TBF
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=2B95A2
+    // Hairs-Human:        PENDING
     private static string ListElements(List<string> names)
     {
         var shown = string.Join(", ", names.Take(5).Select(name => $"<{name}>"));
         return names.Count > 5 ? $"{shown} and {names.Count - 5} more" : shown;
     }
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=TBF
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=E1A4A8
+    // Hairs-Human:        PENDING
     private static string TrailingSolidusMessage(string tag) =>
         tag is "title"
             ? "<title/> is not a void element: the '/' is ignored and the title stays open."
             : $"<{tag}/> is not a void element: a browser ignores the '/' and leaves the element open, where this " +
               "parser closes it at once, so the content after it can end up in a different parent.";
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=TBF
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=EDC480
+    // Hairs-Human:        PENDING
     private static string VoidEndTagMessage(string tag) =>
         tag is "br"
             ? "</br> is read as <br>, a line break, as a browser reads it."

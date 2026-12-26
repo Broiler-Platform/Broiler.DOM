@@ -15,8 +15,7 @@ namespace Broiler.Dom.Html.Tests;
 /// </remarks>
 public sealed class CharacterReferenceTests
 {
-    private static string Text(string html) =>
-        string.Concat(new HtmlTokenizer().Tokenize(html).Where(token => token.Type == TokenType.Character).Select(token => token.Data));
+    private static string Text(string html) => string.Concat(HtmlTokenizer.Tokenize(html).Where(token => token.Type == TokenType.Character).Select(token => token.Data));
 
     [Theory(Timeout = 600000)]
     [InlineData("&copy 2026 M&uumlller &amp S&oumlhne", "\u00A9 2026 M\u00FCller & S\u00F6hne")]
@@ -25,16 +24,14 @@ public sealed class CharacterReferenceTests
     [InlineData("&AMP&LT;&GT &QUOT;&COPY &REG;", "&<> \"\u00A9 \u00AE")]
     [InlineData("&lt<b>&eacute</b>", "<\u00E9")]
     [InlineData("?a=1&copy=2&copy2", "?a=1\u00A9=2\u00A92")]
-    public void A_Name_Of_An_Old_Character_Needs_No_Semicolon(string html, string text) =>
-        Assert.Equal(text, Text(html));
+    public void A_Name_Of_An_Old_Character_Needs_No_Semicolon(string html, string text) => Assert.Equal(text, Text(html));
 
     /// <summary>The longest name that is there counts, which can be the beginning of a word.</summary>
     [Theory(Timeout = 600000)]
     [InlineData("&notin; &notit; &noti", "\u2209 \u00ACit; \u00ACi")]
     [InlineData("&copyright; &sup11 &ampamp;", "\u00A9right; \u00B91 &amp;")]
     [InlineData("&times; &timesx &thetasym;", "\u00D7 \u00D7x \u03D1")]
-    public void The_Longest_Name_Counts(string html, string text) =>
-        Assert.Equal(text, Text(html));
+    public void The_Longest_Name_Counts(string html, string text) => Assert.Equal(text, Text(html));
 
     [Theory(Timeout = 600000)]
     // The names of all other characters need the semicolon, and so does &apos;, which is not of HTML 4.
@@ -44,15 +41,13 @@ public sealed class CharacterReferenceTests
     // A browser knows these. The platform does not, and there is no table of them here (DOM-IP-003). If it
     // learns &half; one day, the decoder must not take it for a name that needs no semicolon.
     [InlineData("&check; &NewLine; &half;")]
-    public void Anything_Else_Stays_As_It_Is(string text) =>
-        Assert.Equal(text, Text(text));
+    public void Anything_Else_Stays_As_It_Is(string text) => Assert.Equal(text, Text(text));
 
     [Theory(Timeout = 600000)]
     [InlineData("&#169 &#169; &#xA9 &#XA9; &#x000a9x", "\u00A9 \u00A9 \u00A9 \u00A9 \u00A9x")]
     [InlineData("&#65a &#x41g &#x1F600;&#128512", "Aa Ag \U0001F600\U0001F600")]
     [InlineData("&#13;&#10&#1;", "\r\n\u0001")]
-    public void A_Number_Needs_No_Semicolon_Either(string html, string text) =>
-        Assert.Equal(text, Text(html));
+    public void A_Number_Needs_No_Semicolon_Either(string html, string text) => Assert.Equal(text, Text(html));
 
     [Theory(Timeout = 600000)]
     [InlineData("It&#146;s an &#147;old&#148 page &#150; from 1999&#133;", "It\u2019s an \u201Cold\u201D page \u2013 from 1999\u2026")]

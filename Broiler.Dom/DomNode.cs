@@ -1,3 +1,20 @@
+// SPDX-FileCopyrightText: 2026 Broiler Platform contributors
+// SPDX-License-Identifier: Apache-2.0
+//
+// HAIRS Code Assurance
+// --------------------
+// Relevant units:   49
+// Annotated:        49/49
+// Exempt:           8
+// Human-reviewed:   0/49
+// IP risk:          Low
+// Security risk:    High
+// Criteria:         6/6
+// Resource impact:  5/10 max
+// Unverified:       49
+//
+// GENERATED - DO NOT EDIT MANUALLY
+
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -9,24 +26,20 @@ using System.Threading;
 
 namespace Broiler.Dom;
 
-public abstract partial class DomNode
+// Hairs-AI:           Origin=Original; IP=Low; Security=Medium; Resources=4; Fingerprint=7EB440
+// Hairs-Human:        PENDING
+public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDocument)
 {
     // Created on demand: text, comments and doctypes never have a child, and many elements never do.
     private List<DomNode>? _children;
     private ReadOnlyCollection<DomNode>? _childNodes;
-    private DomDocument? _ownerDocument;
+    private DomDocument? _ownerDocument = ownerDocument;
 
     // Where this node last stood among its siblings. Only a hint: a sibling that comes or goes before
     // the node moves it without touching this, so IndexInParent checks it and looks again when it is off.
     private int _indexHint;
 
-    protected DomNode(DomNodeType nodeType, DomDocument? ownerDocument)
-    {
-        NodeType = nodeType;
-        _ownerDocument = ownerDocument;
-    }
-
-    public DomNodeType NodeType { get; }
+    public DomNodeType NodeType { get; } = nodeType;
 
     /// <summary>
     /// The character data of a text/comment node (DOM <c>nodeValue</c>); <c>null</c> for
@@ -36,41 +49,54 @@ public abstract partial class DomNode
     /// </summary>
     public virtual string? NodeValue => null;
 
+    // Hairs-AI:           Origin=Original; IP=None; Security=Medium; Resources=1; Fingerprint=85E8C8
+    // Hairs-Human:        PENDING
     public void Remove() => ParentNode?.RemoveChild(this);
 
-    public virtual DomDocument OwnerDocument =>
-        _ownerDocument ?? throw new InvalidOperationException("The document node owns itself.");
+    // Hairs-AI:           Origin=Original; IP=None; Security=Medium; Resources=0; Fingerprint=B155D0
+    // Hairs-Human:        PENDING
+    public virtual DomDocument OwnerDocument => _ownerDocument ?? throw new InvalidOperationException("The document node owns itself.");
 
     public DomNode? ParentNode { get; private set; }
 
     /// <summary>The children in tree order, as a live read-only view.</summary>
-    public IReadOnlyList<DomNode> ChildNodes =>
-        _childNodes ??= CanHaveChildren ? OwnChildren().AsReadOnly() : ReadOnlyCollection<DomNode>.Empty;
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=9AC705
+    // Hairs-Human:        PENDING
+    public IReadOnlyList<DomNode> ChildNodes => _childNodes ??= CanHaveChildren ? OwnChildren().AsReadOnly() : [];
 
     // The children as they are now, without creating the list to find out there are none. Not to be
     // held across a call that can change them.
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=2B8070
+    // Hairs-Human:        PENDING
     private ReadOnlySpan<DomNode> Children => CollectionsMarshal.AsSpan(_children);
 
     // The list itself, for a change or a live view. The exchange makes threads that read ChildNodes
     // for the first time at once agree on one list, so that no view is left on a list of its own.
-    private List<DomNode> OwnChildren() =>
-        _children ?? Interlocked.CompareExchange(ref _children, [], null) ?? _children;
+    // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=1; Fingerprint=01F21D
+    // Hairs-Human:        PENDING
+    private List<DomNode> OwnChildren() => _children ?? Interlocked.CompareExchange(ref _children, [], null) ?? _children;
 
     // This node's place among its siblings; it must have a parent. Takes constant time unless a sibling
     // before it came or went since it was last asked, and a walk from sibling to sibling keeps the
     // hints right as it goes. Every thread reading an unchanging tree stores the same, correct value.
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=5A9E94
+    // Hairs-Human:        PENDING
     internal int IndexInParent
     {
         get
         {
             var siblings = ParentNode!._children!;
             var index = _indexHint;
+
             if ((uint)index >= (uint)siblings.Count || !ReferenceEquals(siblings[index], this))
                 _indexHint = index = siblings.IndexOf(this);
+
             return index;
         }
     }
 
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=55C36A
+    // Hairs-Human:        PENDING
     private DomNode? SiblingAt(int offset)
     {
         if (ParentNode is null)
@@ -78,16 +104,20 @@ public abstract partial class DomNode
 
         var siblings = ParentNode.Children;
         var index = IndexInParent + offset;
+
         if ((uint)index >= (uint)siblings.Length)
             return null;
 
         var sibling = siblings[index];
         sibling._indexHint = index;
+
         return sibling;
     }
 
     // Puts a node that has no parent into the child list at index: only the links, none of the checks,
     // the id index or the notification.
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=3; Fingerprint=50A4A3
+    // Hairs-Human:        PENDING
     private void LinkChild(int index, DomNode node)
     {
         OwnChildren().Insert(index, node);
@@ -95,6 +125,8 @@ public abstract partial class DomNode
         node._indexHint = index;
     }
 
+    // Hairs-AI:           Origin=Original; IP=Low; Security=Medium; Resources=4; Fingerprint=5C8F9E
+    // Hairs-Human:        PENDING
     public DomNode ReplaceChild(DomNode node, DomNode child)
     {
         ArgumentNullException.ThrowIfNull(node);
@@ -115,16 +147,26 @@ public abstract partial class DomNode
         return child;
     }
 
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=548839
+    // Hairs-Human:        PENDING
     public DomNode? PreviousSibling => SiblingAt(-1);
 
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=2657BB
+    // Hairs-Human:        PENDING
     public DomNode? NextSibling => SiblingAt(+1);
 
+    // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=C69F5E
+    // Hairs-Human:        PENDING
     public DomNode? FirstChild => _children is { Count: > 0 } ? _children[0] : null;
 
+    // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=7079E5
+    // Hairs-Human:        PENDING
     public DomNode? LastChild => _children is { Count: > 0 } ? _children[^1] : null;
 
     /// <summary>The DOM <c>parentElement</c>: the parent when it is an element, otherwise <c>null</c>
     /// (a document or fragment parent, or no parent at all).</summary>
+    // Hairs-AI:           Origin=Original; IP=None; Security=Low; Resources=0; Fingerprint=85508F
+    // Hairs-Human:        PENDING
     public DomElement? ParentElement => ParentNode as DomElement;
 
     // The element-traversal members below are the DOM's ParentNode (children, firstElementChild,
@@ -136,9 +178,13 @@ public abstract partial class DomNode
     /// The DOM <c>children</c>: this node's element children in tree order, as a snapshot taken when
     /// read. Text, comment and doctype children are skipped.
     /// </summary>
+    // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=3; Fingerprint=EB608D
+    // Hairs-Human:        PENDING
     public IReadOnlyList<DomElement> ChildElements => _children is null ? [] : _children.OfType<DomElement>().ToArray();
 
     /// <summary>The DOM <c>firstElementChild</c>: the first child that is an element.</summary>
+    // Hairs-AI:           Origin=Original; IP=None; Security=Low; Resources=2; Fingerprint=41764D
+    // Hairs-Human:        PENDING
     public DomElement? FirstElementChild
     {
         get
@@ -153,6 +199,8 @@ public abstract partial class DomNode
     }
 
     /// <summary>The DOM <c>lastElementChild</c>: the last child that is an element.</summary>
+    // Hairs-AI:           Origin=Original; IP=None; Security=Low; Resources=2; Fingerprint=EBE50F
+    // Hairs-Human:        PENDING
     public DomElement? LastElementChild
     {
         get
@@ -168,6 +216,8 @@ public abstract partial class DomNode
     }
 
     /// <summary>The DOM <c>childElementCount</c>: the number of children that are elements.</summary>
+    // Hairs-AI:           Origin=Original; IP=None; Security=Low; Resources=2; Fingerprint=EFE6D3
+    // Hairs-Human:        PENDING
     public int ChildElementCount
     {
         get
@@ -183,6 +233,8 @@ public abstract partial class DomNode
     }
 
     /// <summary>The DOM <c>previousElementSibling</c>: the nearest preceding sibling that is an element.</summary>
+    // Hairs-AI:           Origin=Original; IP=None; Security=Low; Resources=3; Fingerprint=5B32C1
+    // Hairs-Human:        PENDING
     public DomElement? PreviousElementSibling
     {
         get
@@ -197,6 +249,8 @@ public abstract partial class DomNode
     }
 
     /// <summary>The DOM <c>nextElementSibling</c>: the nearest following sibling that is an element.</summary>
+    // Hairs-AI:           Origin=Original; IP=None; Security=Low; Resources=3; Fingerprint=7D31B0
+    // Hairs-Human:        PENDING
     public DomElement? NextElementSibling
     {
         get
@@ -210,15 +264,24 @@ public abstract partial class DomNode
         }
     }
 
+    // Hairs-AI:           Origin=Original; IP=None; Security=Medium; Resources=2; Fingerprint=DF5AC3
+    // Hairs-Human:        PENDING
     public bool IsConnected => GetRootNode(composed: true) is DomDocument;
 
     // The DOM's "in a document tree": connected, and not only through a shadow host.
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=D0E457
+    // Hairs-Human:        PENDING
     internal bool IsInDocumentTree => GetRootNode() is DomDocument;
 
     public ulong TreeVersion { get; private set; }
 
+    // Hairs-AI:           Origin=Original; IP=None; Security=Medium; Resources=4; Fingerprint=1A832B
+    // Hairs-Human:        PENDING
     public DomNode AppendChild(DomNode node) => InsertBefore(node, null);
 
+    // Hairs-AI:           Origin=Original; IP=Low; Security=High; Resources=5; Fingerprint=583A5E
+    // Hairs-Falsified-If: Inserting an ancestor under one of its descendants changes the tree instead of rejecting the operation before mutation.
+    // Hairs-Human:        PENDING
     public DomNode InsertBefore(DomNode node, DomNode? referenceNode)
     {
         ArgumentNullException.ThrowIfNull(node);
@@ -290,6 +353,9 @@ public abstract partial class DomNode
     /// Chromium's 100% green.
     /// </para>
     /// </summary>
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=86F5AD
+    // Hairs-Falsified-If: Moving a node before a reference in its own parent loses the node or uses the reference index from before detachment.
+    // Hairs-Human:        PENDING
     public DomNode MoveBefore(DomNode node, DomNode? referenceNode)
     {
         ArgumentNullException.ThrowIfNull(node);
@@ -347,6 +413,9 @@ public abstract partial class DomNode
     /// otherwise), and it must share this parent's shadow-including root — moving across roots
     /// would change connectedness, which a move is defined never to do.
     /// </summary>
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=2; Fingerprint=BCC591
+    // Hairs-Falsified-If: A proposed move between different ordinary roots is accepted even though the node and destination must share a root.
+    // Hairs-Human:        PENDING
     private void EnsurePreMoveValidity(DomNode node, DomNode? referenceNode)
     {
         if (this is not (DomDocument or DomDocumentFragment or DomElement))
@@ -374,9 +443,13 @@ public abstract partial class DomNode
     }
 
     // Chromium's words for a removal whose node a DomDocument.Removing handler moved first.
-    internal const string MovedWhileRemovingMessage =
-        "The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?";
+    // Hairs-AI:           Origin=Original; IP=None; Security=None; Resources=0; Fingerprint=4E5EF8
+    // Hairs-Human:        PENDING
+    internal const string MovedWhileRemovingMessage = "The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?";
 
+    // Hairs-AI:           Origin=Original; IP=Low; Security=High; Resources=4; Fingerprint=39EEEC
+    // Hairs-Falsified-If: After a removal callback reparents the target, removal proceeds against the original parent child list.
+    // Hairs-Human:        PENDING
     public DomNode RemoveChild(DomNode child)
     {
         ArgumentNullException.ThrowIfNull(child);
@@ -415,6 +488,8 @@ public abstract partial class DomNode
         return child;
     }
 
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=97F4E0
+    // Hairs-Human:        PENDING
     public DomNode CloneNode(bool deep = false) =>
         deep ? CopyTree(OwnerDocument) : CloneShallow(OwnerDocument);
 
@@ -424,11 +499,14 @@ public abstract partial class DomNode
     /// children before it goes into its own parent, and the walk keeps the copies still waiting for
     /// children on a stack of its own, so that a deep tree does not overflow the thread's.
     /// </summary>
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=060FEE
+    // Hairs-Human:        PENDING
     internal DomNode CopyTree(DomDocument document)
     {
         var source = this;
         var copy = source.CloneShallow(document);
         var parents = new Stack<DomNode>();
+
         while (true)
         {
             if (source.FirstChild is { } child)
@@ -462,6 +540,8 @@ public abstract partial class DomNode
     /// them would be an empty template. Does nothing for a node that is not an HTML
     /// <c>&lt;template&gt;</c>.
     /// </summary>
+    // Hairs-AI:           Origin=Original; IP=Low; Security=Medium; Resources=5; Fingerprint=C11D8C
+    // Hairs-Human:        PENDING
     private void CopyTemplateContentsTo(DomNode copy, DomDocument document)
     {
         if (this is not DomElement { TemplateContents: { } contents } ||
@@ -482,10 +562,13 @@ public abstract partial class DomNode
     /// list; document/fragment nodes compare their child list. This is the neutral tree algorithm the
     /// script bridge's <c>isEqualNode</c> binding delegates to.
     /// </summary>
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=4; Fingerprint=B8B8F4
+    // Hairs-Human:        PENDING
     public bool IsEqualNode(DomNode? other)
     {
         if (other is null)
             return false;
+
         if (ReferenceEquals(this, other))
             return true;
 
@@ -493,6 +576,7 @@ public abstract partial class DomNode
         // the other.
         var otherRoot = other;
         DomNode? node = this;
+
         while (node is not null && other is not null)
         {
             if (!node.IsEqualApartFromChildren(other) || node.Children.Length != other.Children.Length)
@@ -501,9 +585,12 @@ public abstract partial class DomNode
             node = node.NextInTree(this);
             other = other.NextInTree(otherRoot);
         }
+
         return true;
     }
 
+    // Hairs-AI:           Origin=Original; IP=Low; Security=Medium; Resources=3; Fingerprint=2A05D8
+    // Hairs-Human:        PENDING
     private bool IsEqualApartFromChildren(DomNode other)
     {
         if (NodeType != other.NodeType)
@@ -532,6 +619,8 @@ public abstract partial class DomNode
         return true;
     }
 
+    // Hairs-AI:           Origin=Original; IP=Low; Security=Medium; Resources=2; Fingerprint=9A927A
+    // Hairs-Human:        PENDING
     public DomNode GetRootNode(bool composed = false)
     {
         DomNode current = this;
@@ -547,6 +636,8 @@ public abstract partial class DomNode
         return current;
     }
 
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=4; Fingerprint=B044E4
+    // Hairs-Human:        PENDING
     public IEnumerable<DomNode> Descendants()
     {
         // Snapshot each level: Descendants() is enumerated lazily by long-lived
@@ -590,6 +681,8 @@ public abstract partial class DomNode
     /// recurse. It goes on from where its node is by then, so a consumer that can take the node away
     /// between two steps wants <see cref="Descendants"/> instead.
     /// </summary>
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=AE4FA1
+    // Hairs-Human:        PENDING
     internal DomNode? NextInTree(DomNode root, bool skipChildren = false)
     {
         if (!skipChildren && FirstChild is { } child)
@@ -604,6 +697,8 @@ public abstract partial class DomNode
     }
 
     /// <summary>The node before this one in tree order: <see cref="NextInTree"/> the other way.</summary>
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=57A1F9
+    // Hairs-Human:        PENDING
     internal DomNode? PreviousInTree(DomNode root)
     {
         if (ReferenceEquals(this, root))
@@ -617,6 +712,8 @@ public abstract partial class DomNode
         return node;
     }
 
+    // Hairs-AI:           Origin=Original; IP=None; Security=Low; Resources=4; Fingerprint=60F435
+    // Hairs-Human:        PENDING
     public IEnumerable<DomNode> InclusiveDescendants()
     {
         yield return this;
@@ -640,6 +737,8 @@ public abstract partial class DomNode
     /// <see langword="null"/> or empty; a document or doctype ignores the write.
     /// </para>
     /// </remarks>
+    // Hairs-AI:           Origin=Original; IP=Low; Security=Medium; Resources=5; Fingerprint=3E030C
+    // Hairs-Human:        PENDING
     [AllowNull]
     public string TextContent
     {
@@ -680,6 +779,9 @@ public abstract partial class DomNode
     /// queues one. That record's removed nodes all sat at index 0 with no siblings left, which is
     /// the shape live ranges and node iterators already resolve exactly as per-child removal would.
     /// </summary>
+    // Hairs-AI:           Origin=Original; IP=Low; Security=High; Resources=5; Fingerprint=941333
+    // Hairs-Falsified-If: Replacing all children removes them from the child list but leaves a removed node pointing to this parent or indexed in its document.
+    // Hairs-Human:        PENDING
     private void ReplaceAllChildren(DomNode? node)
     {
         if (Children.IsEmpty && (node is null || (node is DomDocumentFragment frag && frag.Children.IsEmpty)))
@@ -698,32 +800,41 @@ public abstract partial class DomNode
 
         var isIndexed = IsInDocumentTree;
         var removed = Children.ToArray();
+
         foreach (var child in removed)
         {
             if (isIndexed)
                 document.UnindexSubtree(child);
+        
             child.ParentNode = null;
         }
+
         _children?.Clear();
 
         DomNode[]? added = null;
+        
         if (node is DomDocumentFragment fragment)
         {
             var fragChildren = fragment.Children.ToArray();
             fragment._children?.Clear();
+        
             foreach (var child in fragChildren)
             {
                 LinkChild(Children.Length, child);
+            
                 if (isIndexed)
                     document.IndexSubtree(child);
             }
+            
             added = fragChildren.Length == 0 ? null : fragChildren;
         }
         else if (node is not null)
         {
             LinkChild(0, node);
+            
             if (isIndexed)
                 document.IndexSubtree(node);
+            
             added = [node];
         }
 
@@ -735,12 +846,16 @@ public abstract partial class DomNode
             RemovedNodes: removed.Length == 0 ? null : removed));
     }
 
+    // Hairs-AI:           Origin=Original; IP=None; Security=Low; Resources=2; Fingerprint=D1279A
+    // Hairs-Human:        PENDING
     public IEnumerable<DomNode> InclusiveAncestors()
     {
         for (DomNode? current = this; current is not null; current = current.ParentNode)
             yield return current;
     }
 
+    // Hairs-AI:           Origin=Original; IP=None; Security=Medium; Resources=2; Fingerprint=34B76D
+    // Hairs-Human:        PENDING
     public bool IsDescendantOf(DomNode ancestor)
     {
         ArgumentNullException.ThrowIfNull(ancestor);
@@ -752,6 +867,8 @@ public abstract partial class DomNode
         return false;
     }
 
+    // Hairs-AI:           Origin=Original; IP=None; Security=Medium; Resources=2; Fingerprint=78F219
+    // Hairs-Human:        PENDING
     public bool Contains(DomNode? other) =>
         other is not null && (ReferenceEquals(this, other) || (!Children.IsEmpty && other.IsDescendantOf(this)));
 
@@ -763,6 +880,8 @@ public abstract partial class DomNode
     /// <see cref="DomRange.CommonAncestorContainer"/> (which requires two boundary points in one tree
     /// and throws otherwise), this is a null-tolerant node-level query for arbitrary node pairs.
     /// </summary>
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=3; Fingerprint=9EB5E3
+    // Hairs-Human:        PENDING
     public DomNode? CommonAncestorWith(DomNode? other)
     {
         if (other is null)
@@ -780,6 +899,8 @@ public abstract partial class DomNode
         return a;
     }
 
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=D50640
+    // Hairs-Human:        PENDING
     public void Normalize()
     {
         for (var node = NextInTree(this); node is not null;)
@@ -812,6 +933,8 @@ public abstract partial class DomNode
         }
     }
 
+    // Hairs-AI:           Origin=Original; IP=None; Security=Medium; Resources=1; Fingerprint=D0FEF5
+    // Hairs-Human:        PENDING
     internal abstract DomNode CloneShallow(DomDocument ownerDocument);
 
     /// <remarks>
@@ -821,23 +944,28 @@ public abstract partial class DomNode
     /// paths. Without this, adopting a template or a host left what is inside owned by the document
     /// it came from.
     /// </remarks>
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=5; Fingerprint=B7BBCC
+    // Hairs-Falsified-If: Adopting an element changes its owner document while a descendant in its template contents or shadow root retains the old owner document.
+    // Hairs-Human:        PENDING
     internal void SetOwnerDocument(DomDocument document)
     {
         for (DomNode? node = this; node is not null; node = node.NextInTree(this))
         {
             node._ownerDocument = document;
-            if (node is DomElement element)
-            {
-                element.TemplateContents?.SetOwnerDocument(document);
-                element.InternalShadowRoot?.SetOwnerDocument(document);
-            }
+
+            if (node is not DomElement element)
+                continue;
+
+            element.TemplateContents?.SetOwnerDocument(document);
+            element.InternalShadowRoot?.SetOwnerDocument(document);
         }
     }
 
+    // Hairs-AI:           Origin=Original; IP=None; Security=Medium; Resources=2; Fingerprint=DEBED6
+    // Hairs-Human:        PENDING
     protected void MarkChanged()
     {
         for (DomNode? current = this; current is not null; current = current.ParentNode)
             current.TreeVersion++;
     }
-
 }

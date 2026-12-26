@@ -1,3 +1,20 @@
+// SPDX-FileCopyrightText: 2026 Broiler Platform contributors
+// SPDX-License-Identifier: Apache-2.0
+//
+// HAIRS Code Assurance
+// --------------------
+// Relevant units:   14
+// Annotated:        14/14
+// Exempt:           0
+// Human-reviewed:   0/14
+// IP risk:          Low
+// Security risk:    High
+// Criteria:         14/11
+// Resource impact:  3/10 max
+// Unverified:       14
+//
+// GENERATED - DO NOT EDIT MANUALLY
+
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
@@ -15,9 +32,9 @@ namespace Broiler.Dom.Html;
 /// the one the element carries. A name missing from a table keeps its lowercase spelling, which is
 /// also what a browser does: <c>&lt;svg&gt;&lt;myElement&gt;</c> is an SVG <c>myelement</c>.
 /// </remarks>
-// Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=1; Fingerprint=TBF
-// Broiler-Falsified-If: an <svg><foreignobject> start tag yields an element whose local name is foreignobject, or an <svg viewbox> attribute one named viewbox
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=1; Fingerprint=D21F03
+// Hairs-Falsified-If: an <svg><foreignobject> start tag yields an element whose local name is foreignobject, or an <svg viewbox> attribute one named viewbox
+// Hairs-Human:        PENDING
 internal static class HtmlForeignContent
 {
     /// <summary>
@@ -26,9 +43,9 @@ internal static class HtmlForeignContent
     /// processed as HTML. <c>font</c> joins them only with a <c>color</c>, <c>face</c> or
     /// <c>size</c> attribute (<see cref="IsBreakout"/>).
     /// </summary>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=None; Security=High; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: an <svg><img> start tag inserts an SVG element named img instead of closing the svg and inserting an HTML img after it
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=None; Security=High; Resources=1; Fingerprint=8E277B
+    // Hairs-Falsified-If: an <svg><img> start tag inserts an SVG element named img instead of closing the svg and inserting an HTML img after it
+    // Hairs-Human:        PENDING
     private static readonly FrozenSet<string> BreakoutStartTags = new[]
     {
         "b", "big", "blockquote", "body", "br", "center", "code", "dd", "div", "dl", "dt", "em", "embed",
@@ -38,9 +55,9 @@ internal static class HtmlForeignContent
     }.ToFrozenSet(StringComparer.Ordinal);
 
     /// <summary>The SVG element names that are not all lowercase (§13.2.6.5, the tag name table).</summary>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=None; Security=Medium; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a parsed <svg><lineargradient> or <svg><feGaussianBlur> element has a local name other than linearGradient or feGaussianBlur
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=None; Security=Medium; Resources=1; Fingerprint=AC7024
+    // Hairs-Falsified-If: a parsed <svg><lineargradient> or <svg><feGaussianBlur> element has a local name other than linearGradient or feGaussianBlur
+    // Hairs-Human:        PENDING
     private static readonly FrozenDictionary<string, string> SvgElementNames = CaseTable(
         "altGlyph", "altGlyphDef", "altGlyphItem", "animateColor", "animateMotion", "animateTransform",
         "clipPath", "feBlend", "feColorMatrix", "feComponentTransfer", "feComposite", "feConvolveMatrix",
@@ -50,9 +67,9 @@ internal static class HtmlForeignContent
         "feTurbulence", "foreignObject", "glyphRef", "linearGradient", "radialGradient", "textPath");
 
     /// <summary>The SVG attribute names that are not all lowercase (§13.2.6.1, "adjust SVG attributes").</summary>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=None; Security=Medium; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a parsed <svg viewbox> or <svg preserveaspectratio> attribute keeps its lowercase name
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=None; Security=Medium; Resources=1; Fingerprint=438414
+    // Hairs-Falsified-If: a parsed <svg viewbox> or <svg preserveaspectratio> attribute keeps its lowercase name
+    // Hairs-Human:        PENDING
     private static readonly FrozenDictionary<string, string> SvgAttributeNames = CaseTable(
         "attributeName", "attributeType", "baseFrequency", "baseProfile", "calcMode", "clipPathUnits",
         "diffuseConstant", "edgeMode", "filterUnits", "glyphRef", "gradientTransform", "gradientUnits",
@@ -69,9 +86,9 @@ internal static class HtmlForeignContent
     /// The attributes of SVG and MathML elements that are created in a namespace (§13.2.6.1, "adjust
     /// foreign attributes"): the prefix, the local name and the namespace each one gets.
     /// </summary>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=None; Security=High; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a parsed <svg><use xlink:href> attribute is in no namespace, so GetAttributeNS with the XLink namespace and href misses it
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=None; Security=High; Resources=1; Fingerprint=09217C
+    // Hairs-Falsified-If: a parsed <svg><use xlink:href> attribute is in no namespace, so GetAttributeNS with the XLink namespace and href misses it
+    // Hairs-Human:        PENDING
     private static readonly FrozenDictionary<string, (string? Prefix, string LocalName, string Namespace)> ForeignAttributes =
         new Dictionary<string, (string?, string, string)>(StringComparer.Ordinal)
         {
@@ -88,9 +105,9 @@ internal static class HtmlForeignContent
             ["xmlns:xlink"] = ("xmlns", "xlink", DomNamespaces.Xmlns),
         }.ToFrozenDictionary(StringComparer.Ordinal);
 
-    // Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a camel-case name is keyed by itself rather than by its lowercase spelling, so the tokenizer's lowercase name finds no entry
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=1; Fingerprint=5903F9
+    // Hairs-Falsified-If: a camel-case name is keyed by itself rather than by its lowercase spelling, so the tokenizer's lowercase name finds no entry
+    // Hairs-Human:        PENDING
     private static FrozenDictionary<string, string> CaseTable(params string[] names)
     {
         var table = new Dictionary<string, string>(names.Length, StringComparer.Ordinal);
@@ -100,23 +117,23 @@ internal static class HtmlForeignContent
     }
 
     /// <summary>Whether <paramref name="element"/> is in the HTML namespace.</summary>
-    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: an element in no namespace, or an SVG element, is reported as an HTML element
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=0; Fingerprint=D09EBB
+    // Hairs-Falsified-If: an element in no namespace, or an SVG element, is reported as an HTML element
+    // Hairs-Human:        PENDING
     internal static bool IsHtml(DomElement element) =>
         string.Equals(element.NamespaceUri, DomNamespaces.Html, StringComparison.Ordinal);
 
     /// <summary>Whether <paramref name="element"/> is an HTML element named <paramref name="localName"/>.</summary>
-    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: an SVG element whose local name is table is reported as an HTML table
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=0; Fingerprint=39E4E1
+    // Hairs-Falsified-If: an SVG element whose local name is table is reported as an HTML table
+    // Hairs-Human:        PENDING
     internal static bool IsHtml(DomElement element, string localName) =>
         IsHtml(element) && string.Equals(element.LocalName, localName, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Whether <paramref name="element"/> is in the SVG or the MathML namespace.</summary>
-    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: an HTML element, or one in no namespace, is reported as an SVG or MathML element
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=0; Fingerprint=8E1BB9
+    // Hairs-Falsified-If: an HTML element, or one in no namespace, is reported as an SVG or MathML element
+    // Hairs-Human:        PENDING
     internal static bool IsSvgOrMathMl(DomElement element) =>
         string.Equals(element.NamespaceUri, DomNamespaces.Svg, StringComparison.Ordinal) ||
         string.Equals(element.NamespaceUri, DomNamespaces.MathMl, StringComparison.Ordinal);
@@ -126,9 +143,9 @@ internal static class HtmlForeignContent
     /// <c>mi</c>, <c>mo</c>, <c>mn</c>, <c>ms</c> or <c>mtext</c>, whose text and start tags (other
     /// than <c>mglyph</c> and <c>malignmark</c>) are HTML content.
     /// </summary>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6; IP=None; Security=High; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: an HTML element named mi, outside any math, is reported as a MathML text integration point
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6; IP=None; Security=High; Resources=0; Fingerprint=4C7AF7
+    // Hairs-Falsified-If: an HTML element named mi, outside any math, is reported as a MathML text integration point
+    // Hairs-Human:        PENDING
     internal static bool IsMathMlTextIntegrationPoint(DomElement element) =>
         string.Equals(element.NamespaceUri, DomNamespaces.MathMl, StringComparison.Ordinal) &&
         element.LocalName is "mi" or "mo" or "mn" or "ms" or "mtext";
@@ -143,9 +160,9 @@ internal static class HtmlForeignContent
     /// The Standard decides an <c>annotation-xml</c> from the start tag that created it; the element's
     /// attribute is that start tag's until a script changes it, and no script runs during a parse.
     /// </remarks>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6; IP=None; Security=High; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: a MathML annotation-xml with no encoding attribute is reported as an HTML integration point, so a <div> inside it stays HTML instead of breaking out of the math
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6; IP=None; Security=High; Resources=0; Fingerprint=77C9D5
+    // Hairs-Falsified-If: a MathML annotation-xml with no encoding attribute is reported as an HTML integration point, so a <div> inside it stays HTML instead of breaking out of the math
+    // Hairs-Human:        PENDING
     internal static bool IsHtmlIntegrationPoint(DomElement element)
     {
         if (string.Equals(element.NamespaceUri, DomNamespaces.Svg, StringComparison.Ordinal))
@@ -163,9 +180,9 @@ internal static class HtmlForeignContent
     /// §13.2.4.2, "has an element in scope"): the MathML text integration points and
     /// <c>annotation-xml</c>, and the SVG <c>foreignObject</c>, <c>desc</c> and <c>title</c>.
     /// </summary>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: an SVG g or a MathML mrow is reported as a scope boundary, so a </div> outside the svg does not close a div that encloses it
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=0; Fingerprint=402870
+    // Hairs-Falsified-If: an SVG g or a MathML mrow is reported as a scope boundary, so a </div> outside the svg does not close a div that encloses it
+    // Hairs-Human:        PENDING
     internal static bool IsForeignScopeBoundary(DomElement element)
     {
         if (string.Equals(element.NamespaceUri, DomNamespaces.Svg, StringComparison.Ordinal))
@@ -180,9 +197,9 @@ internal static class HtmlForeignContent
     /// <see cref="BreakoutStartTags"/>, or a <c>font</c> with a <c>color</c>, <c>face</c> or
     /// <c>size</c> attribute.
     /// </summary>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=None; Security=High; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: an <svg><font> start tag with no attributes closes the svg, or one with a color attribute is inserted as an SVG font element
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=None; Security=High; Resources=0; Fingerprint=C28921
+    // Hairs-Falsified-If: an <svg><font> start tag with no attributes closes the svg, or one with a color attribute is inserted as an SVG font element
+    // Hairs-Human:        PENDING
     internal static bool IsBreakout(HtmlToken token)
     {
         var name = token.Name ?? string.Empty;
@@ -200,9 +217,9 @@ internal static class HtmlForeignContent
     /// <c>xmlns</c> attributes their namespace. The name is the element's whole local name and is
     /// never split at a colon, as the HTML parser never splits one.
     /// </summary>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-    // Broiler-Falsified-If: a foreign start tag named a:b:c throws, or yields an element with a prefix, instead of an element whose local name is a:b:c
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=High; Resources=3; Fingerprint=D9ECD1
+    // Hairs-Falsified-If: a foreign start tag named a:b:c throws, or yields an element with a prefix, instead of an element whose local name is a:b:c
+    // Hairs-Human:        PENDING
     internal static DomElement CreateElement(DomDocument document, HtmlToken token, string namespaceUri)
     {
         var name = token.Name ?? throw new InvalidOperationException("A start tag must have a name.");

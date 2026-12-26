@@ -1,3 +1,20 @@
+// SPDX-FileCopyrightText: 2026 Broiler Platform contributors
+// SPDX-License-Identifier: Apache-2.0
+//
+// HAIRS Code Assurance
+// --------------------
+// Relevant units:   13
+// Annotated:        13/13
+// Exempt:           0
+// Human-reviewed:   0/13
+// IP risk:          Low
+// Security risk:    High
+// Criteria:         8/6
+// Resource impact:  6/10 max
+// Unverified:       13
+//
+// GENERATED - DO NOT EDIT MANUALLY
+
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
@@ -8,14 +25,14 @@ namespace Broiler.Dom.Html;
 /// Queries on parsed HTML DOM trees and raw HTML markup streams for document-level metadata,
 /// including document base URL (<c>&lt;base href&gt;</c>), doctype detection and quirks mode.
 /// </summary>
-// Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=TBF
-// Broiler-Falsified-If: a <base href> inside a <template>, as a DOM element or between <template> and </template> in raw source, is returned as the document's base URL
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=ECECF1
+// Hairs-Falsified-If: a <base href> inside a <template>, as a DOM element or between <template> and </template> in raw source, is returned as the document's base URL
+// Hairs-Human:        PENDING
 public static class HtmlDocumentQueries
 {
-    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: the constant holds a character beyond tab, LF, FF, CR and space, so source starting with U+00A0 or U+000B before <!DOCTYPE html> reports an html doctype
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=0; Fingerprint=1F9568
+    // Hairs-Falsified-If: the constant holds a character beyond tab, LF, FF, CR and space, so source starting with U+00A0 or U+000B before <!DOCTYPE html> reports an html doctype
+    // Hairs-Human:        PENDING
     private const string AsciiWhitespace = "\t\n\f\r ";
 
     /// <summary>
@@ -30,9 +47,9 @@ public static class HtmlDocumentQueries
     /// the tree, so a descendant walk never reaches one. The token overload cannot rely on that —
     /// it never builds a tree — which is why it counts template depth itself.
     /// </remarks>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s4.2.3; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: a <base> with a non-blank href is passed over in favour of one later in tree order
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.2.3; IP=Low; Security=Medium; Resources=6; Fingerprint=D24DA9
+    // Hairs-Falsified-If: a <base> with a non-blank href is passed over in favour of one later in tree order
+    // Hairs-Human:        PENDING
     public static string? GetEffectiveBaseHref(DomNode root)
     {
         ArgumentNullException.ThrowIfNull(root);
@@ -53,9 +70,9 @@ public static class HtmlDocumentQueries
     /// <summary>
     /// Attempts to find the effective document base URL in a DOM tree.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: it returns false while GetEffectiveBaseHref finds a base, or true with a null baseHref
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=5567DB
+    // Hairs-Falsified-If: it returns false while GetEffectiveBaseHref finds a base, or true with a null baseHref
+    // Hairs-Human:        PENDING
     public static bool TryGetEffectiveBaseHref(DomNode root, [NotNullWhen(true)] out string? baseHref)
     {
         baseHref = GetEffectiveBaseHref(root);
@@ -67,9 +84,9 @@ public static class HtmlDocumentQueries
     /// <c>href</c> of the first <c>&lt;base&gt;</c> start tag outside of any <c>&lt;template&gt;</c>
     /// that carries a non-whitespace value, trimmed. Returns <see langword="null"/> if none is found.
     /// </summary>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s4.2.3; IP=Low; Security=High; Resources=4; Fingerprint=TBF
-    // Broiler-Falsified-If: a <base href> between a <template> start tag and its </template> in the raw source is returned as the base URL
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.2.3; IP=Low; Security=High; Resources=4; Fingerprint=D42D77
+    // Hairs-Falsified-If: a <base href> between a <template> start tag and its </template> in the raw source is returned as the base URL
+    // Hairs-Human:        PENDING
     public static string? GetEffectiveBaseHref(string html)
     {
         if (string.IsNullOrEmpty(html) || !html.Contains("<base", StringComparison.OrdinalIgnoreCase))
@@ -110,9 +127,9 @@ public static class HtmlDocumentQueries
     /// <summary>
     /// Attempts to find the effective document base URL in raw HTML source.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=TBF
-    // Broiler-Falsified-If: source whose only <base href> sits between <template> and </template> returns true
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=C15A9D
+    // Hairs-Falsified-If: source whose only <base href> sits between <template> and </template> returns true
+    // Hairs-Human:        PENDING
     public static bool TryGetEffectiveBaseHref(string html, [NotNullWhen(true)] out string? baseHref)
     {
         baseHref = GetEffectiveBaseHref(html);
@@ -123,9 +140,9 @@ public static class HtmlDocumentQueries
     /// Determines whether the HTML source begins with a standards-mode DOCTYPE: the first token
     /// that is neither a comment nor ASCII whitespace is a DOCTYPE named <c>html</c> (HTML §13.2.6.4.1).
     /// </summary>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=High; Resources=4; Fingerprint=TBF
-    // Broiler-Falsified-If: source whose first token besides comments and ASCII whitespace is text, such as U+00A0, followed by <!DOCTYPE html> returns true
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=High; Resources=4; Fingerprint=EE1402
+    // Hairs-Falsified-If: source whose first token besides comments and ASCII whitespace is text, such as U+00A0, followed by <!DOCTYPE html> returns true
+    // Hairs-Human:        PENDING
     public static bool HasHtmlDoctype(string html)
     {
         if (string.IsNullOrWhiteSpace(html))
@@ -172,9 +189,9 @@ public static class HtmlDocumentQueries
     /// normalizes the newlines of the whole input, which copies a source that contains a CR.
     /// </para>
     /// </remarks>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=High; Resources=4; Fingerprint=TBF
-    // Broiler-Falsified-If: source that HtmlDocumentParser gives no DocumentType, such as text before <!DOCTYPE html>, is reported as not quirks mode
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=High; Resources=4; Fingerprint=C70264
+    // Hairs-Falsified-If: source that HtmlDocumentParser gives no DocumentType, such as text before <!DOCTYPE html>, is reported as not quirks mode
+    // Hairs-Human:        PENDING
     public static bool IsQuirksMode(string? html)
     {
         if (string.IsNullOrEmpty(html))
@@ -215,8 +232,8 @@ public static class HtmlDocumentQueries
     /// <param name="name">The DOCTYPE name, as parsed.</param>
     /// <param name="publicId">The public identifier, or null/empty when the DOCTYPE carries none.</param>
     /// <param name="systemId">The system identifier, or null/empty when the DOCTYPE carries none.</param>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=Medium; Resources=1; Fingerprint=TBF
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=Medium; Resources=1; Fingerprint=914F12
+    // Hairs-Human:        PENDING
     public static bool IsQuirksDoctype(string? name, string? publicId, string? systemId)
     {
         if (name is null || !name.Equals("html", StringComparison.OrdinalIgnoreCase))
@@ -229,17 +246,15 @@ public static class HtmlDocumentQueries
     /// The quirks-mode conditions for a DOCTYPE named <c>html</c>, on its identifiers. Both are
     /// compared ASCII case-insensitively, and an empty system identifier counts as missing.
     /// </summary>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=Medium; Resources=1; Fingerprint=TBF
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=Medium; Resources=1; Fingerprint=D22FBE
+    // Hairs-Human:        PENDING
     private static bool SelectsQuirksMode(string publicId, string systemId)
     {
         foreach (var exact in QuirksPublicIdentifiers)
             if (publicId.Equals(exact, StringComparison.OrdinalIgnoreCase))
                 return true;
 
-        if (systemId.Equals(
-                "http://www.ibm.com/data/dtd/v11/ibmxhtml1-transitional.dtd",
-                StringComparison.OrdinalIgnoreCase))
+        if (systemId.Equals("http://www.ibm.com/data/dtd/v11/ibmxhtml1-transitional.dtd", StringComparison.OrdinalIgnoreCase))
             return true;
 
         foreach (var prefix in QuirksPublicIdentifierPrefixes)
@@ -257,8 +272,8 @@ public static class HtmlDocumentQueries
     }
 
     /// <summary>Public identifiers that select quirks mode by exact match.</summary>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=None; Security=Medium; Resources=0; Fingerprint=TBF
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=None; Security=Medium; Resources=0; Fingerprint=4384A8
+    // Hairs-Human:        PENDING
     private static readonly string[] QuirksPublicIdentifiers =
     [
         "-//W3O//DTD W3 HTML Strict 3.0//EN//",
@@ -267,8 +282,8 @@ public static class HtmlDocumentQueries
     ];
 
     /// <summary>Public-identifier prefixes that select quirks mode regardless of system identifier.</summary>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=None; Security=Medium; Resources=0; Fingerprint=TBF
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=None; Security=Medium; Resources=0; Fingerprint=56F90C
+    // Hairs-Human:        PENDING
     private static readonly string[] QuirksPublicIdentifierPrefixes =
     [
         "+//Silmaril//dtd html Pro v0r11 19970101//",
@@ -332,8 +347,8 @@ public static class HtmlDocumentQueries
     /// Public-identifier prefixes that select quirks mode only when the system identifier is missing
     /// or empty; with one present these are limited-quirks instead.
     /// </summary>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=None; Security=Medium; Resources=0; Fingerprint=TBF
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=None; Security=Medium; Resources=0; Fingerprint=F3E329
+    // Hairs-Human:        PENDING
     private static readonly string[] QuirksPublicIdentifierPrefixesWithoutSystemId =
     [
         "-//W3C//DTD HTML 4.01 Frameset//",

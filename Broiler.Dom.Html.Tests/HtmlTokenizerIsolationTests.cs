@@ -9,8 +9,8 @@ public sealed class HtmlTokenizerIsolationTests
     public void Interleaved_Inputs_On_One_Tokenizer_Keep_Their_Own_State()
     {
         var tokenizer = new HtmlTokenizer();
-        using var first = tokenizer.Tokenize("<script>a < b</script>").GetEnumerator();
-        using var second = tokenizer.Tokenize("<p>second</p>").GetEnumerator();
+        using var first = HtmlTokenizer.Tokenize("<script>a < b</script>").GetEnumerator();
+        using var second = HtmlTokenizer.Tokenize("<p>second</p>").GetEnumerator();
 
         Assert.True(first.MoveNext());
         Assert.Equal("script", first.Current.Name);

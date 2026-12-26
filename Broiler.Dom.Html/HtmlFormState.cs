@@ -1,3 +1,20 @@
+// SPDX-FileCopyrightText: 2026 Broiler Platform contributors
+// SPDX-License-Identifier: Apache-2.0
+//
+// HAIRS Code Assurance
+// --------------------
+// Relevant units:   26
+// Annotated:        26/26
+// Exempt:           11
+// Human-reviewed:   0/26
+// IP risk:          Low
+// Security risk:    Medium
+// Criteria:         25/0
+// Resource impact:  6/10 max
+// Unverified:       26
+//
+// GENERATED - DO NOT EDIT MANUALLY
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,9 +26,9 @@ namespace Broiler.Dom.Html;
 /// Companion state container for HTML form controls, tracking dirty IDL value and checkedness
 /// states, selected option state, and radio-button mutual exclusion per HTML §4.10.
 /// </summary>
-// Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-// Broiler-Falsified-If: after one radio of a named group is set checked, another radio of that group and form owner still reports checked
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=1550B4
+// Hairs-Falsified-If: after one radio of a named group is set checked, another radio of that group and form owner still reports checked
+// Hairs-Human:        PENDING
 public sealed class HtmlFormState
 {
     private readonly ConditionalWeakTable<DomElement, ElementFormState> _states = [];
@@ -22,8 +39,8 @@ public sealed class HtmlFormState
     /// </summary>
     public Action? OnStateChanged { get; set; }
 
-    // Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=TBF
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=B34C7A
+    // Hairs-Human:        PENDING
     private sealed class ElementFormState
     {
         public bool IsValueDirty;
@@ -47,9 +64,9 @@ public sealed class HtmlFormState
     /// Attempts to retrieve the dirty IDL value for <paramref name="element"/>.
     /// Returns <see langword="false"/> if no dirty value flag has been set.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: a value whose dirty flag was cleared is still returned as the element's dirty value
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=1B6C9E
+    // Hairs-Falsified-If: a value whose dirty flag was cleared is still returned as the element's dirty value
+    // Hairs-Human:        PENDING
     public bool TryGetDirtyValue(DomElement element, out string? value)
     {
         ArgumentNullException.ThrowIfNull(element);
@@ -66,9 +83,9 @@ public sealed class HtmlFormState
     /// <summary>
     /// Sets the dirty IDL value for <paramref name="element"/>, marking the dirty value flag.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a value set for one element is afterwards returned as the dirty value of another element
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=D079A9
+    // Hairs-Falsified-If: a value set for one element is afterwards returned as the dirty value of another element
+    // Hairs-Human:        PENDING
     public void SetDirtyValue(DomElement element, string? value)
     {
         ArgumentNullException.ThrowIfNull(element);
@@ -81,9 +98,9 @@ public sealed class HtmlFormState
     /// <summary>
     /// Clears the dirty value flag for <paramref name="element"/>, reverting its effective value to default markup.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: after the clear, the element still reports a dirty value
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=213691
+    // Hairs-Falsified-If: after the clear, the element still reports a dirty value
+    // Hairs-Human:        PENDING
     public void ClearDirtyValue(DomElement element)
     {
         ArgumentNullException.ThrowIfNull(element);
@@ -98,9 +115,9 @@ public sealed class HtmlFormState
     /// <summary>
     /// Returns whether the dirty value flag is set for <paramref name="element"/>.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: an element whose dirty value was cleared is still reported dirty
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=EA85D5
+    // Hairs-Falsified-If: an element whose dirty value was cleared is still reported dirty
+    // Hairs-Human:        PENDING
     public bool IsValueDirty(DomElement element)
     {
         ArgumentNullException.ThrowIfNull(element);
@@ -111,9 +128,9 @@ public sealed class HtmlFormState
     /// Resolves the current effective value of <paramref name="element"/>: the dirty value when set,
     /// or the default value according to its element type and markup content.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=TBF
-    // Broiler-Falsified-If: a select's effective value ignores a dirty selected index and reports the option marked selected in markup
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=E67B65
+    // Hairs-Falsified-If: a select's effective value ignores a dirty selected index and reports the option marked selected in markup
+    // Hairs-Human:        PENDING
     public string GetEffectiveValue(DomElement element)
     {
         ArgumentNullException.ThrowIfNull(element);
@@ -140,9 +157,9 @@ public sealed class HtmlFormState
     /// Attempts to retrieve the dirty IDL checkedness for <paramref name="element"/>.
     /// Returns <see langword="false"/> if no dirty checkedness flag has been set.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: a checkedness whose dirty flag was cleared is still returned as dirty
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=765371
+    // Hairs-Falsified-If: a checkedness whose dirty flag was cleared is still returned as dirty
+    // Hairs-Human:        PENDING
     public bool TryGetDirtyChecked(DomElement element, out bool isChecked)
     {
         ArgumentNullException.ThrowIfNull(element);
@@ -161,9 +178,9 @@ public sealed class HtmlFormState
     /// is <see langword="true"/> and the element is an <c>&lt;input type="radio"&gt;</c>, automatically
     /// unchecks all other radio buttons in the same radio group (HTML §4.10.5.1.16).
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: setting a radio checked leaves another radio with the same name and form owner checked
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=5237EF
+    // Hairs-Falsified-If: setting a radio checked leaves another radio with the same name and form owner checked
+    // Hairs-Human:        PENDING
     public void SetDirtyChecked(DomElement element, bool isChecked)
     {
         ArgumentNullException.ThrowIfNull(element);
@@ -191,9 +208,9 @@ public sealed class HtmlFormState
     /// <summary>
     /// Clears the dirty checkedness flag for <paramref name="element"/>, reverting to its <c>checked</c> content attribute.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: after the clear, the element still reports a dirty checkedness
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=F1B020
+    // Hairs-Falsified-If: after the clear, the element still reports a dirty checkedness
+    // Hairs-Human:        PENDING
     public void ClearDirtyChecked(DomElement element)
     {
         ArgumentNullException.ThrowIfNull(element);
@@ -208,9 +225,9 @@ public sealed class HtmlFormState
     /// <summary>
     /// Returns whether the dirty checkedness flag is set for <paramref name="element"/>.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: an element whose dirty checkedness was cleared is still reported dirty
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=B04F22
+    // Hairs-Falsified-If: an element whose dirty checkedness was cleared is still reported dirty
+    // Hairs-Human:        PENDING
     public bool IsCheckedDirty(DomElement element)
     {
         ArgumentNullException.ThrowIfNull(element);
@@ -221,9 +238,9 @@ public sealed class HtmlFormState
     /// Resolves the current effective checkedness of <paramref name="element"/>: the dirty checkedness
     /// when set, or the presence of the <c>checked</c> content attribute.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a checkbox unchecked through script still reports checked because its markup carries a checked attribute
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=FDDAA5
+    // Hairs-Falsified-If: a checkbox unchecked through script still reports checked because its markup carries a checked attribute
+    // Hairs-Human:        PENDING
     public bool GetEffectiveChecked(DomElement element)
     {
         ArgumentNullException.ThrowIfNull(element);
@@ -237,9 +254,9 @@ public sealed class HtmlFormState
     /// <summary>
     /// Attempts to retrieve the dirty selected index for a <c>&lt;select&gt;</c> element.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: a selected index whose dirty flag was cleared is still returned as dirty
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=01FA0F
+    // Hairs-Falsified-If: a selected index whose dirty flag was cleared is still returned as dirty
+    // Hairs-Human:        PENDING
     public bool TryGetDirtySelectedIndex(DomElement select, out int index)
     {
         ArgumentNullException.ThrowIfNull(select);
@@ -256,18 +273,17 @@ public sealed class HtmlFormState
     /// <summary>
     /// Retrieves the dirty selected index for <paramref name="select"/>, or <see langword="null"/> if unset.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: a select with no dirty selected index yields 0 instead of null
-    // Broiler-Human:        PENDING
-    public int? GetDirtySelectedIndexOrNull(DomElement select) =>
-        TryGetDirtySelectedIndex(select, out var idx) ? idx : null;
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=80F57C
+    // Hairs-Falsified-If: a select with no dirty selected index yields 0 instead of null
+    // Hairs-Human:        PENDING
+    public int? GetDirtySelectedIndexOrNull(DomElement select) => TryGetDirtySelectedIndex(select, out var idx) ? idx : null;
 
     /// <summary>
     /// Sets the dirty selected index for <paramref name="select"/>.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: an index set for one select is afterwards returned as the dirty index of another select
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=B87693
+    // Hairs-Falsified-If: an index set for one select is afterwards returned as the dirty index of another select
+    // Hairs-Human:        PENDING
     public void SetDirtySelectedIndex(DomElement select, int index)
     {
         ArgumentNullException.ThrowIfNull(select);
@@ -280,9 +296,9 @@ public sealed class HtmlFormState
     /// <summary>
     /// Clears the dirty selected index for <paramref name="select"/>.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: after the clear, the select still reports a dirty selected index
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=B8F4F8
+    // Hairs-Falsified-If: after the clear, the select still reports a dirty selected index
+    // Hairs-Human:        PENDING
     public void ClearDirtySelectedIndex(DomElement select)
     {
         ArgumentNullException.ThrowIfNull(select);
@@ -297,9 +313,9 @@ public sealed class HtmlFormState
     /// <summary>
     /// Attempts to retrieve the dirty selectedness state for an <c>&lt;option&gt;</c> element.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: an option selectedness whose dirty flag was cleared is still returned as dirty
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=546469
+    // Hairs-Falsified-If: an option selectedness whose dirty flag was cleared is still returned as dirty
+    // Hairs-Human:        PENDING
     public bool TryGetDirtyOptionSelected(DomElement option, out bool selected)
     {
         ArgumentNullException.ThrowIfNull(option);
@@ -316,9 +332,9 @@ public sealed class HtmlFormState
     /// <summary>
     /// Sets the dirty selectedness state for an <c>&lt;option&gt;</c> element.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a selectedness set for one option is afterwards returned for another option
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=C639ED
+    // Hairs-Falsified-If: a selectedness set for one option is afterwards returned for another option
+    // Hairs-Human:        PENDING
     public void SetDirtyOptionSelected(DomElement option, bool selected)
     {
         ArgumentNullException.ThrowIfNull(option);
@@ -331,9 +347,9 @@ public sealed class HtmlFormState
     /// <summary>
     /// Clears the dirty selectedness state for an <c>&lt;option&gt;</c> element.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: after the clear, the option still reports a dirty selectedness
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=D363FE
+    // Hairs-Falsified-If: after the clear, the option still reports a dirty selectedness
+    // Hairs-Human:        PENDING
     public void ClearDirtyOptionSelected(DomElement option)
     {
         ArgumentNullException.ThrowIfNull(option);
@@ -349,9 +365,9 @@ public sealed class HtmlFormState
     /// Resolves the effective selectedness of <paramref name="option"/>: dirty selectedness when set,
     /// or the presence of the <c>selected</c> content attribute.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: an option deselected through script still reports selected because its markup carries a selected attribute
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=51AC43
+    // Hairs-Falsified-If: an option deselected through script still reports selected because its markup carries a selected attribute
+    // Hairs-Human:        PENDING
     public bool GetEffectiveOptionSelected(DomElement option)
     {
         ArgumentNullException.ThrowIfNull(option);
@@ -365,9 +381,9 @@ public sealed class HtmlFormState
     /// <summary>
     /// Attempts to retrieve the <c>returnValue</c> state for a <c>&lt;dialog&gt;</c> element.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: a dialog whose return value was never set reports one
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=7963D2
+    // Hairs-Falsified-If: a dialog whose return value was never set reports one
+    // Hairs-Human:        PENDING
     public bool TryGetReturnValue(DomElement element, out string? value)
     {
         ArgumentNullException.ThrowIfNull(element);
@@ -384,9 +400,9 @@ public sealed class HtmlFormState
     /// <summary>
     /// Sets the <c>returnValue</c> state for a <c>&lt;dialog&gt;</c> element.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a return value set for one dialog is afterwards returned for another element
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=C2403A
+    // Hairs-Falsified-If: a return value set for one dialog is afterwards returned for another element
+    // Hairs-Human:        PENDING
     public void SetReturnValue(DomElement element, string? value)
     {
         ArgumentNullException.ThrowIfNull(element);
@@ -400,9 +416,9 @@ public sealed class HtmlFormState
     /// <summary>
     /// Copies all dirty form control states from <paramref name="source"/> to <paramref name="target"/>.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a dirty flag or dirty value held by the source is missing from the target after the copy
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=90159D
+    // Hairs-Falsified-If: a dirty flag or dirty value held by the source is missing from the target after the copy
+    // Hairs-Human:        PENDING
     public void CopyControlState(DomElement source, DomElement target)
     {
         ArgumentNullException.ThrowIfNull(source);
@@ -426,9 +442,9 @@ public sealed class HtmlFormState
     /// <summary>
     /// Resets the dirty state of <paramref name="control"/> to default values per HTML §4.10.21.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=TBF
-    // Broiler-Falsified-If: after a reset, an option of the select keeps the dirty selectedness that script gave it
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=EC9B42
+    // Hairs-Falsified-If: after a reset, an option of the select keeps the dirty selectedness that script gave it
+    // Hairs-Human:        PENDING
     public void ResetControl(DomElement control)
     {
         ArgumentNullException.ThrowIfNull(control);
@@ -461,9 +477,9 @@ public sealed class HtmlFormState
     /// Executes the form reset algorithm on <paramref name="form"/> (HTML §4.10.21):
     /// resets all listed controls belonging to the form and enforces radio group exclusivity.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: after a form reset, a control owned by the form still reports the value script gave it
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=250ACF
+    // Hairs-Falsified-If: after a form reset, a control owned by the form still reports the value script gave it
+    // Hairs-Human:        PENDING
     public void ResetForm(DomElement form, Action<DomElement>? onReset = null)
     {
         ArgumentNullException.ThrowIfNull(form);
@@ -482,9 +498,9 @@ public sealed class HtmlFormState
     /// Enforces the invariant that at most one radio button in any radio group is checked within
     /// <paramref name="scope"/>, keeping the last checked member in tree order (HTML §4.10.5.1.16).
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: two checked radios of one named group and form owner inside the scope both stay checked
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=EFCC57
+    // Hairs-Falsified-If: two checked radios of one named group and form owner inside the scope both stay checked
+    // Hairs-Human:        PENDING
     public void EnforceRadioGroupExclusivity(DomElement scope)
     {
         ArgumentNullException.ThrowIfNull(scope);

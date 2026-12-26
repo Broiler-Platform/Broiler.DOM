@@ -1,3 +1,20 @@
+// SPDX-FileCopyrightText: 2026 Broiler Platform contributors
+// SPDX-License-Identifier: Apache-2.0
+//
+// HAIRS Code Assurance
+// --------------------
+// Relevant units:   19
+// Annotated:        19/19
+// Exempt:           5
+// Human-reviewed:   0/19
+// IP risk:          Low
+// Security risk:    High
+// Criteria:         17/16
+// Resource impact:  6/10 max
+// Unverified:       19
+//
+// GENERATED - DO NOT EDIT MANUALLY
+
 using System;
 using System.Buffers;
 using System.Collections.Frozen;
@@ -12,8 +29,8 @@ namespace Broiler.Dom.Html;
 /// Where, as an offset into the input after input stream preprocessing (HTML §13.2.3.5), which turns
 /// each CRLF into one LF; <see langword="null"/> when the parse does not locate it.
 /// </param>
-// Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=TBF
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=6B92BE
+// Hairs-Human:        PENDING
 public sealed record HtmlParseDiagnostic(string Message, int? SourceOffset = null)
 {
     /// <summary>
@@ -31,12 +48,9 @@ public sealed record HtmlParseDiagnostic(string Message, int? SourceOffset = nul
     public int? Column { get; init; }
 }
 
-// Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=TBF
-// Broiler-Human:        PENDING
-public sealed record HtmlDocumentParseResult(
-    DomDocument Document,
-    string Title,
-    IReadOnlyList<HtmlParseDiagnostic> Diagnostics)
+// Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=12BECC
+// Hairs-Human:        PENDING
+public sealed record HtmlDocumentParseResult(DomDocument Document, string Title, IReadOnlyList<HtmlParseDiagnostic> Diagnostics)
 {
     /// <summary>
     /// Whether the tree builder put the document in quirks mode (HTML §13.2.6.4.1): the token that
@@ -51,17 +65,15 @@ public sealed record HtmlDocumentParseResult(
     /// <c>Deconstruct</c> that callers compile against are unchanged. A result built through that
     /// constructor reports <see langword="false"/>.
     /// </remarks>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=None; Security=Medium; Resources=0; Fingerprint=TBF
-    // Broiler-Falsified-If: for some source, this differs from HtmlDocumentQueries.IsQuirksMode(source), such as a comment before <!DOCTYPE html> reading as quirks
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=None; Security=Medium; Resources=0; Fingerprint=69B836
+    // Hairs-Falsified-If: for some source, this differs from HtmlDocumentQueries.IsQuirksMode(source), such as a comment before <!DOCTYPE html> reading as quirks
+    // Hairs-Human:        PENDING
     public bool IsQuirksMode { get; init; }
 }
 
-// Broiler-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=TBF
-// Broiler-Human:        PENDING
-public sealed record HtmlFragmentParseResult(
-    DomDocumentFragment Fragment,
-    IReadOnlyList<HtmlParseDiagnostic> Diagnostics);
+// Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=1E4A4E
+// Hairs-Human:        PENDING
+public sealed record HtmlFragmentParseResult(DomDocumentFragment Fragment, IReadOnlyList<HtmlParseDiagnostic> Diagnostics);
 
 /// <summary>
 /// Caller-supplied switches for a parse whose answer the markup alone does not give.
@@ -78,9 +90,9 @@ public sealed record HtmlFragmentParseResult(
 /// sees none of those contexts, so the caller that does supplies the answer, and the default is the
 /// conservative one: markup of unknown provenance does not silently grow shadow trees.
 /// </remarks>
-// Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=0; Fingerprint=TBF
-// Broiler-Falsified-If: a default-constructed HtmlParseOptions reports AllowDeclarativeShadowRoots as true, so markup of unknown provenance grows declarative shadow trees
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=0; Fingerprint=FDAC26
+// Hairs-Falsified-If: a default-constructed HtmlParseOptions reports AllowDeclarativeShadowRoots as true, so markup of unknown provenance grows declarative shadow trees
+// Hairs-Human:        PENDING
 public sealed record HtmlParseOptions(bool AllowDeclarativeShadowRoots = false)
 {
     /// <summary>
@@ -114,9 +126,9 @@ public sealed record HtmlParseOptions(bool AllowDeclarativeShadowRoots = false)
 /// Shared HTML tree builder for the supported WHATWG-aligned subset.
 /// Document and fragment parsing use the same token stream and insertion rules.
 /// </summary>
-// Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=TBF
-// Broiler-Falsified-If: markup between a <template>'s tags changes the live document, as a <body onload> start tag inside a template sets onload on the document's body
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=CA4D8F
+// Hairs-Falsified-If: markup between a <template>'s tags changes the live document, as a <body onload> start tag inside a template sets onload on the document's body
+// Hairs-Human:        PENDING
 public sealed partial class HtmlDocumentParser
 {
     /// <remarks>
@@ -127,9 +139,9 @@ public sealed partial class HtmlDocumentParser
     /// cell instead of two, and every frame after the first painted nothing —
     /// <c>DomParser.LayoutFramesetChildren</c> lays out the cells it is given.
     /// </remarks>
-    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: an element the serializer writes with no end tag, such as <wbr>, is pushed as an open element here and takes the following content as children
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=64D7C5
+    // Hairs-Falsified-If: an element the serializer writes with no end tag, such as <wbr>, is pushed as an open element here and takes the following content as children
+    // Hairs-Human:        PENDING
     private static readonly FrozenSet<string> VoidElements = HtmlElementNames.VoidElements;
 
     /// <summary>
@@ -137,9 +149,9 @@ public sealed partial class HtmlDocumentParser
     /// tree construction, such as the ones the "initial" insertion mode ignores. Not
     /// <c>char.IsWhiteSpace</c>: U+00A0, U+000B and U+FEFF are ordinary characters.
     /// </summary>
-    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: the set holds a character beyond tab, LF, FF, CR and space, so a leading U+00A0 or U+000B keeps the initial insertion mode and a later DOCTYPE still counts
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=3910A0
+    // Hairs-Falsified-If: the set holds a character beyond tab, LF, FF, CR and space, so a leading U+00A0 or U+000B keeps the initial insertion mode and a later DOCTYPE still counts
+    // Hairs-Human:        PENDING
     private static readonly SearchValues<char> AsciiWhitespace = SearchValues.Create("\t\n\f\r ");
 
     /// <remarks>
@@ -150,11 +162,10 @@ public sealed partial class HtmlDocumentParser
     /// late one (no DocumentType). <c>File.ReadAllText</c> and <c>StreamReader</c> strip it;
     /// <c>Encoding.UTF8.GetString</c> does not.
     /// </remarks>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: a template whose shadowrootmode is open attaches a shadow root when parsed through this overload, which passes no options
-    // Broiler-Human:        PENDING
-    public static HtmlDocumentParseResult ParseDocument(string html, DomDocument? document = null) =>
-        ParseDocument(html, document, null);
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=996199
+    // Hairs-Falsified-If: a template whose shadowrootmode is open attaches a shadow root when parsed through this overload, which passes no options
+    // Hairs-Human:        PENDING
+    public static HtmlDocumentParseResult ParseDocument(string html, DomDocument? document = null) => ParseDocument(html, document, null);
 
     /// <inheritdoc cref="ParseDocument(string, DomDocument)"/>
     /// <param name="html">The already-decoded input stream.</param>
@@ -163,9 +174,9 @@ public sealed partial class HtmlDocumentParser
     /// Switches the markup does not answer, such as whether declarative shadow roots are allowed.
     /// <see langword="null"/> takes the defaults.
     /// </param>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: a null options, or one whose AllowDeclarativeShadowRoots is false, still lets a template whose shadowrootmode is open attach a shadow root
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=440777
+    // Hairs-Falsified-If: a null options, or one whose AllowDeclarativeShadowRoots is false, still lets a template whose shadowrootmode is open attach a shadow root
+    // Hairs-Human:        PENDING
     public static HtmlDocumentParseResult ParseDocument(string html, DomDocument? document, HtmlParseOptions? options) =>
         ParseDocument(html, document, options, declarativeShadowRootFloor: 0, reportParseErrors: options?.ReportParseErrors == true);
 
@@ -187,27 +198,21 @@ public sealed partial class HtmlDocumentParser
     /// the first token, so <paramref name="html"/> must be the caller's markup alone, with no wrapper.
     /// </param>
     /// <inheritdoc cref="ParseDocument(string, DomDocument, HtmlParseOptions)"/>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: markup between a <template>'s tags changes the live document, as a <body onload> start tag inside a template copies onload onto the document's body
-    // Broiler-Human:        PENDING
-    private static HtmlDocumentParseResult ParseDocument(
-        string html,
-        DomDocument? document,
-        HtmlParseOptions? options,
-        int declarativeShadowRootFloor,
-        bool reportParseErrors,
-        DomElement? fragmentContext = null)
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=51A614
+    // Hairs-Falsified-If: markup between a <template>'s tags changes the live document, as a <body onload> start tag inside a template copies onload onto the document's body
+    // Hairs-Human:        PENDING
+    private static HtmlDocumentParseResult ParseDocument(string html, DomDocument? document, HtmlParseOptions? options,
+        int declarativeShadowRootFloor, bool reportParseErrors, DomElement? fragmentContext = null)
     {
         ArgumentNullException.ThrowIfNull(html);
-        return new TreeBuilder(
-            document ?? new DomDocument(), options ?? DefaultOptions, declarativeShadowRootFloor, reportParseErrors, fragmentContext).Build(html);
+
+        return new TreeBuilder(document ?? new DomDocument(), options ?? DefaultOptions, declarativeShadowRootFloor, reportParseErrors, fragmentContext).Build(html);
     }
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: an innerHTML-style parse through this overload attaches a shadow root for a template in the markup whose shadowrootmode is open
-    // Broiler-Human:        PENDING
-    public static HtmlFragmentParseResult ParseFragment(string html, string contextTagName) =>
-        ParseFragment(html, contextTagName, null);
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=9ABB0E
+    // Hairs-Falsified-If: an innerHTML-style parse through this overload attaches a shadow root for a template in the markup whose shadowrootmode is open
+    // Hairs-Human:        PENDING
+    public static HtmlFragmentParseResult ParseFragment(string html, string contextTagName) => ParseFragment(html, contextTagName, null);
 
     /// <inheritdoc cref="ParseFragment(string, string)"/>
     /// <param name="html">The fragment's markup.</param>
@@ -221,13 +226,14 @@ public sealed partial class HtmlDocumentParser
     /// <c>setHTMLUnsafe</c> on this path and not to <c>innerHTML</c>, so a caller implementing the
     /// former passes them in and a caller implementing the latter does not.
     /// </param>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: markup that closes the synthetic context element returns an empty fragment, as a p whose innerHTML is set to '<div>x</div>' gets no div
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=9D013C
+    // Hairs-Falsified-If: markup that closes the synthetic context element returns an empty fragment, as a p whose innerHTML is set to '<div>x</div>' gets no div
+    // Hairs-Human:        PENDING
     public static HtmlFragmentParseResult ParseFragment(string html, string contextTagName, HtmlParseOptions? options)
     {
         ArgumentNullException.ThrowIfNull(html);
         ArgumentException.ThrowIfNullOrWhiteSpace(contextTagName);
+
         if (VoidElements.Contains(contextTagName))
             return new HtmlFragmentParseResult(new DomDocument().CreateDocumentFragment(), []);
 
@@ -235,19 +241,21 @@ public sealed partial class HtmlDocumentParser
         var result = ParseDocument(wrapper, null, options, contextDepth, reportParseErrors: false);
         var context = FindContextElement(result.Document, contextTagName) ?? result.Document.Body ?? result.Document.DocumentElement!;
         var fragment = result.Document.CreateDocumentFragment();
+
         // A template context parsed the input into the wrapper template's contents, not into its
         // child list, so that is where the fragment's nodes are.
         var parsed = context.TemplateContents ?? (DomNode)context;
+
         foreach (var child in parsed.ChildNodes.ToArray())
             fragment.AppendChild(child);
+
         return new HtmlFragmentParseResult(fragment, result.Diagnostics);
     }
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: an innerHTML-style parse through this overload attaches a shadow root for a template in the markup whose shadowrootmode is open
-    // Broiler-Human:        PENDING
-    public static HtmlFragmentParseResult ParseFragment(string html, DomElement context) =>
-        ParseFragment(html, context, null);
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=EBB72D
+    // Hairs-Falsified-If: an innerHTML-style parse through this overload attaches a shadow root for a template in the markup whose shadowrootmode is open
+    // Hairs-Human:        PENDING
+    public static HtmlFragmentParseResult ParseFragment(string html, DomElement context) => ParseFragment(html, context, null);
 
     /// <summary>
     /// Parses <paramref name="html"/> as the HTML fragment parsing algorithm (HTML §13.4) does for
@@ -287,9 +295,9 @@ public sealed partial class HtmlDocumentParser
     /// <c>setHTMLUnsafe</c> on this path and not to <c>innerHTML</c>, so a caller implementing the
     /// former passes them in and a caller implementing the latter does not.
     /// </param>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.4; IP=Low; Security=High; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: a fragment parsed for an SVG g holds an HTML rect for '<rect/>', or one parsed for an SVG foreignObject holds an SVG div for '<div>'
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.4; IP=Low; Security=High; Resources=6; Fingerprint=D7828F
+    // Hairs-Falsified-If: a fragment parsed for an SVG g holds an HTML rect for '<rect/>', or one parsed for an SVG foreignObject holds an SVG div for '<div>'
+    // Hairs-Human:        PENDING
     public static HtmlFragmentParseResult ParseFragment(string html, DomElement context, HtmlParseOptions? options)
     {
         ArgumentNullException.ThrowIfNull(html);
@@ -313,9 +321,9 @@ public sealed partial class HtmlDocumentParser
         return new HtmlFragmentParseResult(fragment, result.Diagnostics);
     }
 
-    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: DefaultOptions allows declarative shadow roots, so a parse given null options attaches one for a template whose shadowrootmode is open
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=98626E
+    // Hairs-Falsified-If: DefaultOptions allows declarative shadow roots, so a parse given null options attaches one for a template whose shadowrootmode is open
+    // Hairs-Human:        PENDING
     private static readonly HtmlParseOptions DefaultOptions = new();
 
     /// <summary>Whether <paramref name="token"/> leaves the parser in HTML §13.2.6.4.1's "initial" insertion mode.</summary>
@@ -337,9 +345,9 @@ public sealed partial class HtmlDocumentParser
     /// would keep it. A DOCTYPE after either is ignored.
     /// </para>
     /// </remarks>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-    // Broiler-Falsified-If: a character token holding U+00A0 or U+FEFF keeps the initial insertion mode, so a later DOCTYPE still becomes the DocumentType
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=High; Resources=3; Fingerprint=025F54
+    // Hairs-Falsified-If: a character token holding U+00A0 or U+FEFF keeps the initial insertion mode, so a later DOCTYPE still becomes the DocumentType
+    // Hairs-Human:        PENDING
     internal static bool StaysInInitialInsertionMode(HtmlToken token) => token.Type switch
     {
         TokenType.Comment => true,
@@ -347,14 +355,14 @@ public sealed partial class HtmlDocumentParser
         _ => false,
     };
 
-    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=3; Fingerprint=TBF
-    // Broiler-Falsified-If: a U+00A0 counts as white space, so "<table><tr>&nbsp;<td>" gets a text node in its row
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=3; Fingerprint=75D31C
+    // Hairs-Falsified-If: a U+00A0 counts as white space, so "<table><tr>&nbsp;<td>" gets a text node in its row
+    // Hairs-Human:        PENDING
     private static bool IsWhitespace(string? text) => !text.AsSpan().ContainsAnyExcept(AsciiWhitespace);
 
-    // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: an element the markup created is returned ahead of the wrapper's context element of the same name
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=E8362C
+    // Hairs-Falsified-If: an element the markup created is returned ahead of the wrapper's context element of the same name
+    // Hairs-Human:        PENDING
     private static DomElement? FindContextElement(DomDocument document, string contextTagName) =>
         document
             .Descendants()
@@ -399,9 +407,9 @@ public sealed partial class HtmlDocumentParser
     /// tells the tree builder where the caller's markup begins, which is the only thing that
     /// distinguishes the context element from an element the input opened itself.
     /// </returns>
-    // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-    // Broiler-Falsified-If: a context name that does not tokenize as a start tag, such as _x, opens no context element, and the fragment then holds the wrapper's '<_x>' text
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=4D3CB0
+    // Hairs-Falsified-If: a context name that does not tokenize as a start tag, such as _x, opens no context element, and the fragment then holds the wrapper's '<_x>' text
+    // Hairs-Human:        PENDING
     private static (string Wrapper, int ContextDepth) BuildFragmentDocument(string contextTag, string html) => contextTag switch
     {
         "html" => ($"<html>{html}", 1),

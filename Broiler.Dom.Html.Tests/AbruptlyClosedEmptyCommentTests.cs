@@ -30,8 +30,7 @@ namespace Broiler.Dom.Html.Tests;
 /// </remarks>
 public sealed class AbruptlyClosedEmptyCommentTests
 {
-    private static string[] Tokens(string html) =>
-        new HtmlTokenizer().Tokenize(html).Select(Describe).ToArray();
+    private static string[] Tokens(string html) => [.. HtmlTokenizer.Tokenize(html).Select(Describe)];
 
     private static string Describe(HtmlToken token) => token.Type switch
     {
@@ -44,16 +43,15 @@ public sealed class AbruptlyClosedEmptyCommentTests
     };
 
     private static string[] Nodes(DomNode parent) =>
-        parent.ChildNodes.Select(node => node switch
+        [.. parent.ChildNodes.Select(node => node switch
         {
             DomText text => "#text:" + text.Data,
             DomComment comment => "#comment:" + comment.Data,
             DomElement element => element.LocalName,
             _ => node.GetType().Name,
-        }).ToArray();
+        })];
 
-    private static string[] CommentData(DomDocument document) =>
-        document.Descendants().OfType<DomComment>().Select(comment => comment.Data).ToArray();
+    private static string[] CommentData(DomDocument document) => [.. document.Descendants().OfType<DomComment>().Select(comment => comment.Data)];
 
     // "<!-->": the comment start state's '>' rule. "<!--->": its '-' goes to the comment start dash
     // state, whose '>' rule does the same. Either way the 'x' is character data, not comment text.
@@ -61,9 +59,7 @@ public sealed class AbruptlyClosedEmptyCommentTests
     [InlineData("<!-->x")]
     [InlineData("<!--->x")]
     public void Greater_Than_In_The_Comment_Start_Or_Comment_Start_Dash_State_Emits_The_Empty_Comment(string html)
-    {
-        Assert.Equal(["Comment:", "Character:x", "EndOfFile"], Tokens(html));
-    }
+        => Assert.Equal(["Comment:", "Character:x", "EndOfFile"], Tokens(html));
 
     // The comment start dash state closes at the FIRST '>'. What used to happen instead: the
     // comment ran on to the later "-->" and took everything before it as data.
@@ -94,9 +90,7 @@ public sealed class AbruptlyClosedEmptyCommentTests
     [InlineData("<!--a->b-->", "a->b")]
     [InlineData("<!-- -> -->", " -> ")]
     public void The_Comment_End_Dash_And_Comment_End_States_Keep_Every_Other_Dash_Spelling(string html, string data)
-    {
-        Assert.Equal(["Comment:" + data, "EndOfFile"], Tokens(html));
-    }
+        => Assert.Equal(["Comment:" + data, "EndOfFile"], Tokens(html));
 
     // eof-in-comment: the comment start state reconsumes in the comment state and the comment start
     // dash, comment end and comment state EOF rules all emit the comment, then end-of-file. The
@@ -108,9 +102,7 @@ public sealed class AbruptlyClosedEmptyCommentTests
     [InlineData("<!---x", "-x")]
     [InlineData("<!--a->", "a->")]
     public void End_Of_Input_In_The_Comment_Start_Dash_And_Neighbouring_States_Emits_The_Comment(string html, string data)
-    {
-        Assert.Equal(["Comment:" + data, "EndOfFile"], Tokens(html));
-    }
+        => Assert.Equal(["Comment:" + data, "EndOfFile"], Tokens(html));
 
     // "<!-->" also appears inside the downlevel-revealed conditional comment, but there it is the
     // tail of a comment already in the comment state, so it closes as "-->" always did.
@@ -127,11 +119,9 @@ public sealed class AbruptlyClosedEmptyCommentTests
     [Fact(Timeout = 600000)]
     public void The_Comment_Start_Dash_State_Hands_A_Following_Doctype_Back_To_The_Data_State()
     {
-        var tokens = new HtmlTokenizer().Tokenize("<!---><!DOCTYPE html><p id='x'>a</p>").ToArray();
+        var tokens = HtmlTokenizer.Tokenize("<!---><!DOCTYPE html><p id='x'>a</p>").ToArray();
 
-        Assert.Equal(
-            ["Comment:", "Doctype:html", "StartTag:p", "Character:a", "EndTag:p", "EndOfFile"],
-            tokens.Select(Describe));
+        Assert.Equal(["Comment:", "Doctype:html", "StartTag:p", "Character:a", "EndTag:p", "EndOfFile"], tokens.Select(Describe));
         Assert.Equal("x", tokens[2].Attributes["id"]);
     }
 

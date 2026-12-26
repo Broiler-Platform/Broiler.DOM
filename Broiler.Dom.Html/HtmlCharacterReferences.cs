@@ -1,3 +1,20 @@
+// SPDX-FileCopyrightText: 2026 Broiler Platform contributors
+// SPDX-License-Identifier: Apache-2.0
+//
+// HAIRS Code Assurance
+// --------------------
+// Relevant units:   11
+// Annotated:        11/11
+// Exempt:           0
+// Human-reviewed:   0/11
+// IP risk:          Low
+// Security risk:    High
+// Criteria:         8/6
+// Resource impact:  3/10 max
+// Unverified:       11
+//
+// GENERATED - DO NOT EDIT MANUALLY
+
 using System;
 using System.Buffers;
 using System.Collections.Concurrent;
@@ -24,20 +41,22 @@ namespace Broiler.Dom.Html;
 /// control character that no one sees.
 /// </para>
 /// </remarks>
-// Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.77; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-// Broiler-Falsified-If: "&copy 2026" in text stays as it is, or href="?a=1&copy=2" gets a copyright sign
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.77; IP=Low; Security=High; Resources=3; Fingerprint=F09316
+// Hairs-Falsified-If: "&copy 2026" in text stays as it is, or href="?a=1&copy=2" gets a copyright sign
+// Hairs-Human:        PENDING
 internal static class HtmlCharacterReferences
 {
     // No name that may stand without a semicolon is longer.
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=708482
+    // Hairs-Human:        PENDING
     private const int LongestNameWithoutSemicolon = 6;
 
     // The names met so far, as the platform decodes them, so that it is asked for each one once. Six that
     // it does not know are written out: the capital forms that the Standard takes over from old browsers.
     // So are two that it gives the characters of HTML 4, which Unicode has replaced since.
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.5; IP=Low; Security=High; Resources=2; Fingerprint=TBF
-    // Broiler-Falsified-If: a page can make this grow without end, or change what a name means in another page
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.5; IP=Low; Security=High; Resources=2; Fingerprint=CA2187
+    // Hairs-Falsified-If: a page can make this grow without end, or change what a name means in another page
+    // Hairs-Human:        PENDING
     private static readonly ConcurrentDictionary<string, string> Names = new(StringComparer.Ordinal)
     {
         ["AMP"] = "&",
@@ -50,6 +69,8 @@ internal static class HtmlCharacterReferences
         ["rang"] = "\u27E9",
     };
 
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=4B342B
+    // Hairs-Human:        PENDING
     private static readonly ConcurrentDictionary<string, string>.AlternateLookup<ReadOnlySpan<char>> NamesBySpan =
         Names.GetAlternateLookup<ReadOnlySpan<char>>();
 
@@ -58,11 +79,13 @@ internal static class HtmlCharacterReferences
     /// characters that Unicode has there. The five that Windows-1252 does not define stay what they are.
     /// </summary>
     /// <remarks>In a class of its own, since the code page takes some milliseconds to load, and few pages need it.</remarks>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.84; IP=None; Security=Medium; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: &#128; is not the euro sign, or &#146; not the right single quotation mark
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.84; IP=None; Security=Medium; Resources=1; Fingerprint=8FED2C
+    // Hairs-Falsified-If: &#128; is not the euro sign, or &#146; not the right single quotation mark
+    // Hairs-Human:        PENDING
     private static class Windows1252
     {
+        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=19B6BE
+        // Hairs-Human:        PENDING
         internal static readonly string Characters = CodePagesEncodingProvider.Instance.GetEncoding(1252)!
             .GetString([.. Enumerable.Range(0x80, 0x20).Select(static number => (byte)number)]);
     }
@@ -75,9 +98,9 @@ internal static class HtmlCharacterReferences
     /// </param>
     /// <param name="errors">Where to report parse errors, if anywhere.</param>
     /// <param name="offset">Where <paramref name="value"/> begins in the input, for their place.</param>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.77; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-    // Broiler-Falsified-If: "&amp;lt;" is decoded twice, or the text between two references is lost
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.77; IP=Low; Security=High; Resources=3; Fingerprint=0A81ED
+    // Hairs-Falsified-If: "&amp;lt;" is decoded twice, or the text between two references is lost
+    // Hairs-Human:        PENDING
     internal static string Decode(string value, bool inAttribute = false, HtmlParseErrorSink? errors = null, int offset = 0)
     {
         var at = value.IndexOf('&');
@@ -119,9 +142,9 @@ internal static class HtmlCharacterReferences
     /// <c>&amp;parallel;</c> as a paragraph sign and <c>llel;</c>. There are 39 of them.
     /// </remarks>
     /// <returns>How long the reference is and what it stands for, or nothing when there is none.</returns>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.78; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-    // Broiler-Falsified-If: &apos or &chi without a semicolon is decoded, or &notin; is read as &not
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.78; IP=Low; Security=High; Resources=3; Fingerprint=5BADC0
+    // Hairs-Falsified-If: &apos or &chi without a semicolon is decoded, or &notin; is read as &not
+    // Hairs-Human:        PENDING
     private static (int Length, string? Characters) DecodeName(string value, int at, bool inAttribute, HtmlParseErrorSink? errors, int offset)
     {
         var start = at + 1;
@@ -160,9 +183,9 @@ internal static class HtmlCharacterReferences
         return default;
     }
 
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.5; IP=Low; Security=High; Resources=2; Fingerprint=TBF
-    // Broiler-Falsified-If: a name that the platform does not know is remembered, so that a page can fill the memory
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.5; IP=Low; Security=High; Resources=2; Fingerprint=AFCEA2
+    // Hairs-Falsified-If: a name that the platform does not know is remembered, so that a page can fill the memory
+    // Hairs-Human:        PENDING
     private static string? Find(ReadOnlySpan<char> name)
     {
         if (NamesBySpan.TryGetValue(name, out var characters))
@@ -175,9 +198,9 @@ internal static class HtmlCharacterReferences
 
     /// <summary>Reads the reference by number at the ampersand at <paramref name="at"/>, which a <c>#</c> follows.</summary>
     /// <returns>How long the reference is and what it stands for, or nothing when no digit is there.</returns>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.80; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-    // Broiler-Falsified-If: "&#169 2026" stays as it is, "&# 65;" is decoded, or a number with a hundred digits overflows
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.80; IP=Low; Security=High; Resources=3; Fingerprint=1DDD09
+    // Hairs-Falsified-If: "&#169 2026" stays as it is, "&# 65;" is decoded, or a number with a hundred digits overflows
+    // Hairs-Human:        PENDING
     private static (int Length, string? Characters) DecodeNumber(string value, int at, HtmlParseErrorSink? errors, int offset)
     {
         var end = at + 2;
@@ -219,9 +242,9 @@ internal static class HtmlCharacterReferences
     }
 
     // The parse errors of the numeric character reference end state.
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.84; IP=Low; Security=Low; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a line break written as &#10; is reported
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.84; IP=Low; Security=Low; Resources=1; Fingerprint=CE39B7
+    // Hairs-Falsified-If: a line break written as &#10; is reported
+    // Hairs-Human:        PENDING
     private static void ReportNumber(HtmlParseErrorSink errors, string reference, int number, string characters, int offset)
     {
         var (code, what) = number switch

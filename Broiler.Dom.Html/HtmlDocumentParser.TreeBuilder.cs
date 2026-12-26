@@ -1,3 +1,20 @@
+// SPDX-FileCopyrightText: 2026 Broiler Platform contributors
+// SPDX-License-Identifier: Apache-2.0
+//
+// HAIRS Code Assurance
+// --------------------
+// Relevant units:   37
+// Annotated:        37/37
+// Exempt:           22
+// Human-reviewed:   0/37
+// IP risk:          Low
+// Security risk:    High
+// Criteria:         36/34
+// Resource impact:  6/10 max
+// Unverified:       37
+//
+// GENERATED - DO NOT EDIT MANUALLY
+
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -5,38 +22,38 @@ using System.Linq;
 
 namespace Broiler.Dom.Html;
 
-// Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=TBF
-// Broiler-Falsified-If: two parses at once share state, so that the open elements or flags of one show in the tree of the other
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=CA4D8F
+// Hairs-Falsified-If: two parses at once share state, so that the open elements or flags of one show in the tree of the other
+// Hairs-Human:        PENDING
 public sealed partial class HtmlDocumentParser
 {
-    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a second <body> start tag creates a new body element, or overwrites an attribute the existing one has, instead of adding the attributes that are missing there
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=358985
+    // Hairs-Falsified-If: a second <body> start tag creates a new body element, or overwrites an attribute the existing one has, instead of adding the attributes that are missing there
+    // Hairs-Human:        PENDING
     private static readonly HashSet<string> StructuralTags = new(StringComparer.Ordinal)
     {
         "html", "head", "body"
     };
 
-    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a <div> or <img> start tag before any body content is appended to the head instead of the body
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=2F7BFD
+    // Hairs-Falsified-If: a <div> or <img> start tag before any body content is appended to the head instead of the body
+    // Hairs-Human:        PENDING
     private static readonly HashSet<string> HeadMetadataElements = new(StringComparer.Ordinal)
     {
         "style", "link", "meta", "base", "basefont", "bgsound", "script", "noscript", "title"
     };
 
-    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: non-whitespace text whose current node is a table, tbody or tr becomes a child of that element instead of being fostered out
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=CDAAAB
+    // Hairs-Falsified-If: non-whitespace text whose current node is a table, tbody or tr becomes a child of that element instead of being fostered out
+    // Hairs-Human:        PENDING
     private static readonly HashSet<string> TableElements = new(StringComparer.Ordinal)
     {
         "table", "thead", "tbody", "tfoot", "tr"
     };
 
-    // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a start tag outside a table's content model, such as <div>, becomes a child of a table, tbody or tr element
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=02726E
+    // Hairs-Falsified-If: a start tag outside a table's content model, such as <div>, becomes a child of a table, tbody or tr element
+    // Hairs-Human:        PENDING
     private static readonly HashSet<string> TableChildElements = new(StringComparer.Ordinal)
     {
         "caption", "colgroup", "col", "thead", "tbody", "tfoot", "tr",
@@ -54,9 +71,9 @@ public sealed partial class HtmlDocumentParser
     /// SVG one does not), and whether a CDATA section is in foreign content. Tokens are pulled one at a
     /// time, so each answer sees every earlier token in the tree.
     /// </remarks>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6; IP=Low; Security=High; Resources=6; Fingerprint=TBF
-    // Broiler-Falsified-If: with an <svg> open, a <style> start tag is answered as HTML content, so the tokenizer reads the SVG style's text as RAWTEXT
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6; IP=Low; Security=High; Resources=6; Fingerprint=DE0C9D
+    // Hairs-Falsified-If: with an <svg> open, a <style> start tag is answered as HTML content, so the tokenizer reads the SVG style's text as RAWTEXT
+    // Hairs-Human:        PENDING
     private sealed partial class TreeBuilder : IHtmlTokenizerFeedback
     {
         private readonly DomDocument _document;
@@ -132,21 +149,18 @@ public sealed partial class HtmlDocumentParser
         // quirks mode, which is why this starts true.
         private bool _quirksMode = true;
 
-        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=TBF
-        // Broiler-Falsified-If: a node the document held before the parse is still in it afterwards
-        // Broiler-Human:        PENDING
-        public TreeBuilder(
-            DomDocument document,
-            HtmlParseOptions options,
-            int declarativeShadowRootFloor,
-            bool reportParseErrors,
-            DomElement? fragmentContext)
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=2C009E
+        // Hairs-Falsified-If: a node the document held before the parse is still in it afterwards
+        // Hairs-Human:        PENDING
+        public TreeBuilder(DomDocument document, HtmlParseOptions options, int declarativeShadowRootFloor,
+            bool reportParseErrors, DomElement? fragmentContext)
         {
             _document = document;
             _options = options;
             _declarativeShadowRootFloor = declarativeShadowRootFloor;
             _endTagFloor = Math.Max(1, declarativeShadowRootFloor);
             _isFragment = declarativeShadowRootFloor > 0;
+
             if (reportParseErrors)
             {
                 _errors = new HtmlParseErrorSink(_diagnostics);
@@ -159,9 +173,11 @@ public sealed partial class HtmlDocumentParser
             _root = document.CreateElement("html");
             _head = document.CreateElement("head");
             _body = document.CreateElement("body");
+
             document.AppendChild(_root);
             _root.AppendChild(_head);
             _root.AppendChild(_body);
+
             _openElements.Add(_body);
 
             // A fragment in an SVG or MathML context starts with that context open, where the string
@@ -180,16 +196,23 @@ public sealed partial class HtmlDocumentParser
             }
         }
 
+        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=607C6B
+        // Hairs-Human:        PENDING
         private DomElement CurrentNode => _openElements[^1];
 
+        // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=0; Fingerprint=9A8BF2
+        // Hairs-Falsified-If: The feedback reports an HTML current node as foreign, allowing the tokenizer to interpret a CDATA opener as a section in HTML content.
+        // Hairs-Human:        PENDING
         bool IHtmlTokenizerFeedback.AdjustedCurrentNodeIsForeign => !HtmlForeignContent.IsHtml(CurrentNode);
 
-        bool IHtmlTokenizerFeedback.IsHtmlContent(HtmlToken startTag) =>
-            !UsesForeignContentRules(startTag) || HtmlForeignContent.IsBreakout(startTag);
+        // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=4352E4
+        // Hairs-Falsified-If: A start tag that exits foreign-content processing is reported as foreign, so the tokenizer and tree builder disagree on the handling of its text.
+        // Hairs-Human:        PENDING
+        bool IHtmlTokenizerFeedback.IsHtmlContent(HtmlToken startTag) => !UsesForeignContentRules(startTag) || HtmlForeignContent.IsBreakout(startTag);
 
-        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=TBF
-        // Broiler-Falsified-If: markup between a <template>'s tags changes the live document, as a <body onload> start tag inside a template copies onload onto the document's body
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=27DA99
+        // Hairs-Falsified-If: markup between a <template>'s tags changes the live document, as a <body onload> start tag inside a template copies onload onto the document's body
+        // Hairs-Human:        PENDING
         public HtmlDocumentParseResult Build(string html)
         {
             foreach (var token in new HtmlTokenizer().TokenizeWith(html, _errors, this))
@@ -204,13 +227,14 @@ public sealed partial class HtmlDocumentParser
             };
         }
 
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6; IP=Low; Security=High; Resources=6; Fingerprint=TBF
-        // Broiler-Falsified-If: a U+00A0 before the first tag leaves the parse in the initial insertion mode
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6; IP=Low; Security=High; Resources=6; Fingerprint=DF4B53
+        // Hairs-Falsified-If: a U+00A0 before the first tag leaves the parse in the initial insertion mode
+        // Hairs-Human:        PENDING
         private void Process(HtmlToken token)
         {
             if (_dropsNewLine && token.Type == TokenType.Character && token.Data is ['\n', .. var rest])
                 token = new HtmlToken(TokenType.Character, data: rest);
+
             _dropsNewLine = false;
 
             // Decided here, ahead of the switch, because foreign content and the methods below it return
@@ -231,6 +255,7 @@ public sealed partial class HtmlDocumentParser
             {
                 if (_openElements.Count == _endTagFloor)
                     return;
+
                 CloseFrom(_openElements.Count - 1);
             }
 
@@ -239,27 +264,32 @@ public sealed partial class HtmlDocumentParser
                 case TokenType.Doctype:
                     ProcessDoctype(token, inInitialInsertionMode);
                     break;
+
                 case TokenType.StartTag:
                     ProcessStartTag(token);
                     break;
+
                 case TokenType.EndTag:
                     ProcessEndTag(token);
                     break;
+
                 case TokenType.Character:
                     ProcessCharacters(token);
                     break;
+
                 case TokenType.Comment:
                     ProcessComment(token);
                     break;
+
                 case TokenType.EndOfFile:
                     ReportUnclosedElements(token.SourceOffset);
                     break;
             }
         }
 
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.12; IP=Low; Security=High; Resources=1; Fingerprint=TBF
-        // Broiler-Falsified-If: text after "<colgroup>" goes into the column group
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.12; IP=Low; Security=High; Resources=1; Fingerprint=7CC525
+        // Hairs-Falsified-If: text after "<colgroup>" goes into the column group
+        // Hairs-Human:        PENDING
         private static bool IsForColumnGroup(HtmlToken token) => token.Type switch
         {
             TokenType.Character => IsWhitespace(token.Data),
@@ -268,18 +298,18 @@ public sealed partial class HtmlDocumentParser
             _ => true,
         };
 
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=High; Resources=1; Fingerprint=TBF
-        // Broiler-Falsified-If: a source without a DOCTYPE is put in standards mode
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=High; Resources=1; Fingerprint=07E1C7
+        // Hairs-Falsified-If: a source without a DOCTYPE is put in standards mode
+        // Hairs-Human:        PENDING
         private void LeaveInitialInsertionMode(HtmlToken token)
         {
             _initialInsertionMode = false;
             _quirksMode = token.Type != TokenType.Doctype
                 || HtmlDocumentQueries.IsQuirksDoctype(token.Name, token.PublicId, token.SystemId);
+
             if (token.Type != TokenType.Doctype)
             {
-                _errors?.Report("missing-doctype",
-                    "The document does not begin with a DOCTYPE, which renders it in quirks mode.",
+                _errors?.Report("missing-doctype", "The document does not begin with a DOCTYPE, which renders it in quirks mode.",
                     Math.Max(token.SourceOffset, 0));
             }
         }
@@ -293,9 +323,9 @@ public sealed partial class HtmlDocumentParser
         // one is never in it, and the constructor removed the document's own children. A
         // nameless DOCTYPE (`<!DOCTYPE>`) ends the mode too, so the named one after it is
         // ignored; that the nameless token creates no node itself is a separate gap.
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=High; Resources=1; Fingerprint=TBF
-        // Broiler-Falsified-If: a DOCTYPE after content becomes the document's DocumentType
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=High; Resources=1; Fingerprint=683EA0
+        // Hairs-Falsified-If: a DOCTYPE after content becomes the document's DocumentType
+        // Hairs-Human:        PENDING
         private void ProcessDoctype(HtmlToken token, bool inInitialInsertionMode)
         {
             if (!inInitialInsertionMode)
@@ -322,17 +352,17 @@ public sealed partial class HtmlDocumentParser
         /// <c>about:legacy-compat</c>. The tokenizer gives an absent identifier as the empty string, so an
         /// empty one written out (<c>PUBLIC ""</c>) counts as absent here.
         /// </summary>
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=Low; Resources=1; Fingerprint=TBF
-        // Broiler-Falsified-If: a plain <!DOCTYPE html> with no identifiers is reported as legacy-doctype
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=Low; Resources=1; Fingerprint=F7D0E9
+        // Hairs-Falsified-If: a plain <!DOCTYPE html> with no identifiers is reported as legacy-doctype
+        // Hairs-Human:        PENDING
         private static bool IsLegacyDoctype(HtmlToken token) =>
             !string.Equals(token.Name, "html", StringComparison.Ordinal) ||
             token.PublicId.Length > 0 ||
             token.SystemId.Length > 0 && !string.Equals(token.SystemId, "about:legacy-compat", StringComparison.Ordinal);
 
-        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=TBF
-        // Broiler-Falsified-If: a <meta> or <title> start tag before the body starts leaves the head without that element
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=DF45B8
+        // Hairs-Falsified-If: a <meta> or <title> start tag before the body starts leaves the head without that element
+        // Hairs-Human:        PENDING
         private void ProcessStartTag(HtmlToken token)
         {
             var tag = token.Name;
@@ -369,9 +399,9 @@ public sealed partial class HtmlDocumentParser
 
         // The html, head and body elements exist from the start, so their start tags open nothing and
         // only add attributes.
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: a second <body> or <html> start tag overwrites an attribute the element already has instead of only adding missing ones
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=8719ED
+        // Hairs-Falsified-If: a second <body> or <html> start tag overwrites an attribute the element already has instead of only adding missing ones
+        // Hairs-Human:        PENDING
         private void MergeStructuralTag(string tag, HtmlToken token)
         {
             // "In body" ignores these inside a template (HTML §13.2.6.4.7): what is between
@@ -405,9 +435,9 @@ public sealed partial class HtmlDocumentParser
         // document it is parsed in, and a <title> in the body moved into the head. The
         // title is always opened, a <title/> too: the flag is not acknowledged on a
         // non-void HTML element, and its text follows in RCDATA.
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: a <title> in the body is moved into the head, or one in a template becomes the document's title
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=9DFB35
+        // Hairs-Falsified-If: a <title> in the body is moved into the head, or one in a template becomes the document's title
+        // Hairs-Human:        PENDING
         private void InsertTitle(HtmlToken token)
         {
             var title = CreateElement(_document, token);
@@ -427,9 +457,9 @@ public sealed partial class HtmlDocumentParser
                 (_titleElements ??= []).Add(title);
         }
 
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.4; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: a <script> before the body starts goes into the body
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.4; IP=Low; Security=High; Resources=3; Fingerprint=2436C3
+        // Hairs-Falsified-If: a <script> before the body starts goes into the body
+        // Hairs-Human:        PENDING
         private void InsertMetadata(string tag, HtmlToken token)
         {
             _headOpened = true;
@@ -439,9 +469,9 @@ public sealed partial class HtmlDocumentParser
                 Open(metadata, token);
         }
 
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=6; Fingerprint=TBF
-        // Broiler-Falsified-If: a <tr> directly inside a <table> is not put into a tbody, or a <div> there is not fostered out
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=6; Fingerprint=F1E2A4
+        // Hairs-Falsified-If: a <tr> directly inside a <table> is not put into a tbody, or a <div> there is not fostered out
+        // Hairs-Human:        PENDING
         private void InsertElement(string tag, HtmlToken token, bool foreignRoot)
         {
             _bodyOpened = true;
@@ -486,9 +516,9 @@ public sealed partial class HtmlDocumentParser
         }
 
         // Makes an element the current node, and remembers where its start tag was for the error report.
-        // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
-        // Broiler-Falsified-If: an element still open at the end of the input is reported there although its start tag was written
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=1CE9B4
+        // Hairs-Falsified-If: an element still open at the end of the input is reported there although its start tag was written
+        // Hairs-Human:        PENDING
         private void Open(DomElement element, HtmlToken token)
         {
             _openElements.Add(element);
@@ -504,9 +534,9 @@ public sealed partial class HtmlDocumentParser
                 RememberFormattingElement(element);
         }
 
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: text before an implied body, such as "a<p>b", is left out of the body
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=8D889D
+        // Hairs-Falsified-If: text before an implied body, such as "a<p>b", is left out of the body
+        // Hairs-Human:        PENDING
         private void ProcessCharacters(HtmlToken token)
         {
             if (string.IsNullOrEmpty(token.Data))
@@ -562,9 +592,9 @@ public sealed partial class HtmlDocumentParser
             InsertText(place, before, token.Data);
         }
 
-        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: a comment before any body content goes into the body
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=06E5D2
+        // Hairs-Falsified-If: a comment before any body content goes into the body
+        // Hairs-Human:        PENDING
         private void ProcessComment(HtmlToken token)
         {
             var parent = !_bodyOpened && ReferenceEquals(CurrentNode, _body) ? _head : CurrentNode;
@@ -575,9 +605,9 @@ public sealed partial class HtmlDocumentParser
         // point when there is one. Adjacent character tokens are rare here — the tokenizer emits a
         // whole run up to the next '<' — but a CDATA section is one of them: the text before, inside
         // and after <![CDATA[...]]> is one text node, as in a browser.
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=High; Resources=4; Fingerprint=TBF
-        // Broiler-Falsified-If: the text on both sides of a CDATA section in an svg becomes more than one text node
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=High; Resources=4; Fingerprint=5FBB08
+        // Hairs-Falsified-If: the text on both sides of a CDATA section in an svg becomes more than one text node
+        // Hairs-Human:        PENDING
         private void InsertText(DomNode place, DomNode? before, string data)
         {
             if ((before is null ? place.LastChild : before.PreviousSibling) is DomText previous)
@@ -588,18 +618,18 @@ public sealed partial class HtmlDocumentParser
 
         // An element an end tag stands for — the <p> of a stray </p>, the <br> of a </br> — inserted
         // where a start tag's element would go, and closed at once.
-        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: the br of a </br> takes what follows it as children
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=5C99DD
+        // Hairs-Falsified-If: the br of a </br> takes what follows it as children
+        // Hairs-Human:        PENDING
         private void InsertClosedElement(string name)
         {
             _bodyOpened = true;
             Insert(_document.CreateElement(name), CurrentNode);
         }
 
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: a <div> between a <table> and its first <tr> goes into the table or behind it
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=High; Resources=3; Fingerprint=C07ED9
+        // Hairs-Falsified-If: a <div> between a <table> and its first <tr> goes into the table or behind it
+        // Hairs-Human:        PENDING
         private void Insert(DomNode node, DomElement parent, bool fosters = true)
         {
             var (place, before) = PlaceFor(parent, fosters);
@@ -608,9 +638,9 @@ public sealed partial class HtmlDocumentParser
 
         // Where a node goes whose place is parent: at its end, or in front of the table when parent is a
         // part of one that does not take the node.
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: text between a <table> and its first <tr> goes into the table, or a <tr> there goes in front of it
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=High; Resources=3; Fingerprint=5C6BB6
+        // Hairs-Falsified-If: text between a <table> and its first <tr> goes into the table, or a <tr> there goes in front of it
+        // Hairs-Human:        PENDING
         private (DomNode Place, DomNode? Before) PlaceFor(DomElement parent, bool fosters) =>
             fosters && IsHtmlTablePart(parent) ? FosterPlace() : (InsertionPoint(parent), null);
 
@@ -621,9 +651,9 @@ public sealed partial class HtmlDocumentParser
         /// are redirected into that fragment — or, for a template that declared a shadow root, into
         /// the shadow root that became its contents.
         /// </summary>
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=High; Resources=1; Fingerprint=TBF
-        // Broiler-Falsified-If: a node inserted while a <template> or a declarative shadow template is the current node lands in the template element's own child list
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=High; Resources=1; Fingerprint=490CA2
+        // Hairs-Falsified-If: a node inserted while a <template> or a declarative shadow template is the current node lands in the template element's own child list
+        // Hairs-Human:        PENDING
         private DomNode InsertionPoint(DomElement parent) =>
             _shadowContents.TryGetValue(parent, out var shadow)
                 ? shadow
@@ -644,9 +674,9 @@ public sealed partial class HtmlDocumentParser
         /// fragment fosters into that template's contents or that fragment, at its end.
         /// </para>
         /// </remarks>
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: fostered content, such as text between <table> and <tr>, is placed after the table in its parent rather than immediately before it
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=High; Resources=3; Fingerprint=6535A0
+        // Hairs-Falsified-If: fostered content, such as text between <table> and <tr>, is placed after the table in its parent rather than immediately before it
+        // Hairs-Human:        PENDING
         private (DomNode Place, DomNode? Before) FosterPlace()
         {
             var i = _openElements.Count - 1;
@@ -667,9 +697,9 @@ public sealed partial class HtmlDocumentParser
         /// that fosters out what the table does not take. An SVG or MathML element of one of those names
         /// takes it as content.
         /// </summary>
-        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=TBF
-        // Broiler-Falsified-If: text inside an SVG element named tr is fostered out of the svg instead of becoming that element's child
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=E174BD
+        // Hairs-Falsified-If: text inside an SVG element named tr is fostered out of the svg instead of becoming that element's child
+        // Hairs-Human:        PENDING
         private static bool IsHtmlTablePart(DomElement element) =>
             HtmlForeignContent.IsHtml(element) && TableElements.Contains(element.LocalName);
 
@@ -680,9 +710,9 @@ public sealed partial class HtmlDocumentParser
         /// inert fragment the Standard just put it in — and, for a <c>&lt;title&gt;</c>, make markup
         /// that renders nothing the document's title.
         /// </remarks>
-        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: a <title> inside a <template> that is not the current node, as in <template><div><title>, is moved into the document head
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=0144B4
+        // Hairs-Falsified-If: a <title> inside a <template> that is not the current node, as in <template><div><title>, is moved into the document head
+        // Hairs-Human:        PENDING
         private bool IsInTemplate()
         {
             foreach (var element in _openElements)
@@ -694,9 +724,9 @@ public sealed partial class HtmlDocumentParser
             return false;
         }
 
-        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: a tag name holding U+212A KELVIN SIGN, such as lin followed by that sign, yields an element whose local name is the ASCII link
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=2C8DD0
+        // Hairs-Falsified-If: a tag name holding U+212A KELVIN SIGN, such as lin followed by that sign, yields an element whose local name is the ASCII link
+        // Hairs-Human:        PENDING
         private static DomElement CreateElement(DomDocument document, HtmlToken token)
         {
             var element = document.CreateElement(token.Name ?? throw new InvalidOperationException("A start tag must have a name."));
@@ -704,9 +734,9 @@ public sealed partial class HtmlDocumentParser
             return element;
         }
 
-        // Broiler-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: an attribute of the token is missing on the element, or has another value there
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=A539B8
+        // Hairs-Falsified-If: an attribute of the token is missing on the element, or has another value there
+        // Hairs-Human:        PENDING
         private static void CopyAttributes(DomElement element, HtmlToken token)
         {
             if (!token.HasAttributes)
@@ -720,9 +750,9 @@ public sealed partial class HtmlDocumentParser
         /// Attribute values that put <c>shadowrootmode</c> in a state other than "none", and the
         /// encapsulation mode each one asks for (HTML §4.12.3).
         /// </summary>
-        // Broiler-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=TBF
-        // Broiler-Falsified-If: the value closed maps to an open shadow root, so the host's ShadowRoot property exposes a tree declared closed
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=FA97CB
+        // Hairs-Falsified-If: the value closed maps to an open shadow root, so the host's ShadowRoot property exposes a tree declared closed
+        // Hairs-Human:        PENDING
         private static readonly Dictionary<string, DomShadowRootMode> ShadowRootModes =
             new(StringComparer.OrdinalIgnoreCase)
             {
@@ -747,9 +777,9 @@ public sealed partial class HtmlDocumentParser
         /// refusing over one template a browser would simply leave alone.
         /// </para>
         /// </remarks>
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.4; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: a shadowrootmode value other than open or closed once trimmed, such as none or auto, attaches a shadow root instead of leaving an ordinary template
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.4; IP=Low; Security=High; Resources=3; Fingerprint=0AE17B
+        // Hairs-Falsified-If: a shadowrootmode value other than open or closed once trimmed, such as none or auto, attaches a shadow root instead of leaving an ordinary template
+        // Hairs-Human:        PENDING
         private static bool TryAttachDeclarativeShadowRoot(
             DomElement intendedParent,
             HtmlToken token,
@@ -790,9 +820,9 @@ public sealed partial class HtmlDocumentParser
         /// one: content fostered out of a table is placed outside it, while a title the parse meets later,
         /// in a cell, is inside it.
         /// </remarks>
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s4.2.2; IP=Low; Security=Low; Resources=1; Fingerprint=TBF
-        // Broiler-Falsified-If: a document whose first title in tree order is not the first one parsed, as in a table whose cell holds a title after one fostered out of it, reports the fostered title's text
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.2.2; IP=Low; Security=Low; Resources=1; Fingerprint=671369
+        // Hairs-Falsified-If: a document whose first title in tree order is not the first one parsed, as in a table whose cell holds a title after one fostered out of it, reports the fostered title's text
+        // Hairs-Human:        PENDING
         private static DomElement? FirstInTreeOrder(List<DomElement>? elements)
         {
             if (elements is null)

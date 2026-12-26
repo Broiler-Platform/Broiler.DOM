@@ -1,30 +1,49 @@
+// SPDX-FileCopyrightText: 2026 Broiler Platform contributors
+// SPDX-License-Identifier: Apache-2.0
+//
+// HAIRS Code Assurance
+// --------------------
+// Relevant units:   15
+// Annotated:        15/15
+// Exempt:           1
+// Human-reviewed:   0/15
+// IP risk:          Low
+// Security risk:    High
+// Criteria:         13/11
+// Resource impact:  5/10 max
+// Unverified:       15
+//
+// GENERATED - DO NOT EDIT MANUALLY
+
 using System;
 using System.Collections.Generic;
 
 namespace Broiler.Dom.Html;
 
-// Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-// Broiler-Falsified-If: the second paragraph of "<p><b>a<p>b" is not bold
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=3; Fingerprint=CA4D8F
+// Hairs-Falsified-If: the second paragraph of "<p><b>a<p>b" is not bold
+// Hairs-Human:        PENDING
 public sealed partial class HtmlDocumentParser
 {
     /// <summary>
     /// The formatting elements (HTML §13.2.4.3): one that ends with the block around it, and not by an end
     /// tag of its own, is opened again where the next content goes.
     /// </summary>
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=TBF
-    // Broiler-Falsified-If: a </b> with an open <div> inside the b is ignored, or closes the div with it
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=None; Security=High; Resources=1; Fingerprint=2161DA
+    // Hairs-Falsified-If: a </b> with an open <div> inside the b is ignored, or closes the div with it
+    // Hairs-Human:        PENDING
     private static readonly HashSet<string> FormattingElements = new(StringComparer.Ordinal)
     {
         "a", "b", "big", "code", "em", "font", "i", "nobr", "s", "small", "strike", "strong", "tt", "u",
     };
 
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-    // Broiler-Falsified-If: a formatting element that is open around a table is opened again in each of its cells
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=3; Fingerprint=5DFCC0
+    // Hairs-Falsified-If: a formatting element that is open around a table is opened again in each of its cells
+    // Hairs-Human:        PENDING
     private sealed partial class TreeBuilder
     {
+        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=16E174
+        // Hairs-Human:        PENDING
         private const int MaxFormattingElements = 100;
 
         // The list of active formatting elements (HTML §13.2.4.3): those that no end tag has closed yet, in
@@ -34,9 +53,9 @@ public sealed partial class HtmlDocumentParser
         private readonly List<DomElement?> _formattingElements = [];
 
         // Whether the element is one of those that begin with a marker.
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=1; Fingerprint=TBF
-        // Broiler-Falsified-If: a <b> that is not closed in one cell makes the text of the next cell bold
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=1; Fingerprint=FFB372
+        // Hairs-Falsified-If: a <b> that is not closed in one cell makes the text of the next cell bold
+        // Hairs-Human:        PENDING
         private static bool IsMarked(DomElement element) =>
             element.LocalName is "td" or "th" or "caption" or "template" or "object" or "applet" or "marquee" &&
             HtmlForeignContent.IsHtml(element);
@@ -50,9 +69,9 @@ public sealed partial class HtmlDocumentParser
         /// parser set one: with a thousand different fonts that are never closed, every paragraph after
         /// them would get a thousand elements, and a page of a few kilobytes takes all the memory there is.
         /// </remarks>
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: a paragraph after four unclosed <b> tags gets more than three <b> elements, or one after a thousand different <font> tags more than a hundred
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=3; Fingerprint=AFCD66
+        // Hairs-Falsified-If: a paragraph after four unclosed <b> tags gets more than three <b> elements, or one after a thousand different <font> tags more than a hundred
+        // Hairs-Human:        PENDING
         private void RememberFormattingElement(DomElement element)
         {
             var same = 0;
@@ -74,9 +93,9 @@ public sealed partial class HtmlDocumentParser
             _formattingElements.Add(element);
         }
 
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=Low; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: <font color=red size=2> and <font size=2 color=red> count as different tags, or <font size=2> and <font size=3> as the same
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=Low; Resources=3; Fingerprint=FBEB22
+        // Hairs-Falsified-If: <font color=red size=2> and <font size=2 color=red> count as different tags, or <font size=2> and <font size=3> as the same
+        // Hairs-Human:        PENDING
         private static bool HasSameTag(DomElement one, DomElement other)
         {
             if (one.LocalName != other.LocalName || one.HasAttributes != other.HasAttributes)
@@ -98,9 +117,9 @@ public sealed partial class HtmlDocumentParser
         }
 
         // HTML §13.2.4.3, "clear the list of active formatting elements up to the last marker".
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: a <b> that is not closed in the last cell makes the text after the table bold
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=3; Fingerprint=A0515B
+        // Hairs-Falsified-If: a <b> that is not closed in the last cell makes the text after the table bold
+        // Hairs-Human:        PENDING
         private void ForgetFormattingElementsOfScope()
         {
             var from = Math.Max(_formattingElements.LastIndexOf(null), 0);
@@ -108,9 +127,9 @@ public sealed partial class HtmlDocumentParser
         }
 
         /// <summary>Where the last element of the name is in the list, or -1 when there is none after the last marker.</summary>
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: a </b> in a cell closes the <b> that is open around the table
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=3; Fingerprint=758213
+        // Hairs-Falsified-If: a </b> in a cell closes the <b> that is open around the table
+        // Hairs-Human:        PENDING
         private int FindFormattingElement(string tag)
         {
             for (var i = _formattingElements.Count - 1; i >= 0 && _formattingElements[i] is { } element; i--)
@@ -127,9 +146,9 @@ public sealed partial class HtmlDocumentParser
         /// (HTML §13.2.4.3, "reconstruct the active formatting elements"): copies of them, with the same
         /// attributes.
         /// </summary>
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=4; Fingerprint=TBF
-        // Broiler-Falsified-If: in "<p><i><b>a<p>b" the second paragraph is only bold, or its <i> is in the <b>
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=4; Fingerprint=AFD2BB
+        // Hairs-Falsified-If: in "<p><i><b>a<p>b" the second paragraph is only bold, or its <i> is in the <b>
+        // Hairs-Human:        PENDING
         private void ReopenFormattingElements()
         {
             var entry = _formattingElements.Count;
@@ -146,9 +165,9 @@ public sealed partial class HtmlDocumentParser
         }
 
         // A formatting element as its start tag made it, reported at that start tag if it stays open.
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: the second <font> of "<p><font color=red>a<p>b" has no color
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=3; Fingerprint=7ECA16
+        // Hairs-Falsified-If: the second <font> of "<p><font color=red>a<p>b" has no color
+        // Hairs-Human:        PENDING
         private DomElement CopyOf(DomElement element)
         {
             var copy = (DomElement)element.CloneNode();
@@ -171,9 +190,9 @@ public sealed partial class HtmlDocumentParser
         /// <param name="tag">The name of the end tag, or of the start tag that stands for one.</param>
         /// <param name="token">The token, for the place of an error.</param>
         /// <param name="errors">Where to report the errors of an end tag; <see langword="null"/> for a start tag.</param>
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=5; Fingerprint=TBF
-        // Broiler-Falsified-If: "<b>a<p>b</b>c</p>" puts the c outside of the paragraph, or makes it bold
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=5; Fingerprint=361BE7
+        // Hairs-Falsified-If: "<b>a<p>b</b>c</p>" puts the c outside of the paragraph, or makes it bold
+        // Hairs-Human:        PENDING
         private void CloseFormattingElement(string tag, HtmlToken token, HtmlParseErrorSink? errors)
         {
             if (_openElements.Count > _endTagFloor && HtmlForeignContent.IsHtml(CurrentNode, tag) && _formattingElements.LastIndexOf(CurrentNode) < 0)
@@ -224,8 +243,8 @@ public sealed partial class HtmlDocumentParser
             }
         }
 
-        // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=TBF
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=B71BFD
+        // Hairs-Human:        PENDING
         private void ReportFormattingEndTag(HtmlParseErrorSink errors, string tag, int open, int block, int offset)
         {
             if (block >= 0)
@@ -247,9 +266,9 @@ public sealed partial class HtmlDocumentParser
         /// <param name="entry">Where the element is in the list of formatting elements.</param>
         /// <param name="open">Where it is among the open elements.</param>
         /// <param name="block">Where the block is among them.</param>
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=5; Fingerprint=TBF
-        // Broiler-Falsified-If: in "<b><i><p>a</b>c" the paragraph stays in the <b>, or its text is not in an <i> any more
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=5; Fingerprint=96CDE4
+        // Hairs-Falsified-If: in "<b><i><p>a</b>c" the paragraph stays in the <b>, or its text is not in an <i> any more
+        // Hairs-Human:        PENDING
         private void TakeBlockOutOf(int entry, int open, int block)
         {
             var element = _formattingElements[entry]!;
@@ -301,9 +320,9 @@ public sealed partial class HtmlDocumentParser
             _openElements.Insert(_openElements.LastIndexOf(blockElement) + 1, inside);
         }
 
-        // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=4; Fingerprint=TBF
-        // Broiler-Falsified-If: the children come out in another order
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=4; Fingerprint=7248E5
+        // Hairs-Falsified-If: the children come out in another order
+        // Hairs-Human:        PENDING
         private static void MoveChildren(DomElement from, DomElement to)
         {
             // From the end, where a removal moves no sibling up.

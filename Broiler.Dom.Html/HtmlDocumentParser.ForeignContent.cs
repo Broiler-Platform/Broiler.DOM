@@ -1,16 +1,33 @@
+// SPDX-FileCopyrightText: 2026 Broiler Platform contributors
+// SPDX-License-Identifier: Apache-2.0
+//
+// HAIRS Code Assurance
+// --------------------
+// Relevant units:   8
+// Annotated:        8/8
+// Exempt:           0
+// Human-reviewed:   0/8
+// IP risk:          Low
+// Security risk:    High
+// Criteria:         7/7
+// Resource impact:  3/10 max
+// Unverified:       8
+//
+// GENERATED - DO NOT EDIT MANUALLY
+
 using System;
 using System.Collections.Generic;
 
 namespace Broiler.Dom.Html;
 
-// Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-// Broiler-Falsified-If: an element written in an <svg> is created in the HTML namespace without being at an integration point or a tag that breaks out
-// Broiler-Human:        PENDING
+// Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=CA4D8F
+// Hairs-Falsified-If: an element written in an <svg> is created in the HTML namespace without being at an integration point or a tag that breaks out
+// Hairs-Human:        PENDING
 public sealed partial class HtmlDocumentParser
 {
-    // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-    // Broiler-Falsified-If: a <div> start tag inside an <svg> becomes a child of the svg
-    // Broiler-Human:        PENDING
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=5DFCC0
+    // Hairs-Falsified-If: a <div> start tag inside an <svg> becomes a child of the svg
+    // Hairs-Human:        PENDING
     private sealed partial class TreeBuilder
     {
         /// <summary>
@@ -33,9 +50,9 @@ public sealed partial class HtmlDocumentParser
         /// namespace whatever the answer.
         /// </para>
         /// </remarks>
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: a start tag inside <svg><foreignObject> is processed by the rules for foreign content, so a <div> there is created in the SVG namespace
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6; IP=Low; Security=High; Resources=3; Fingerprint=CA330D
+        // Hairs-Falsified-If: a start tag inside <svg><foreignObject> is processed by the rules for foreign content, so a <div> there is created in the SVG namespace
+        // Hairs-Human:        PENDING
         private bool UsesForeignContentRules(HtmlToken token)
         {
             if (token.Type == TokenType.EndOfFile)
@@ -47,17 +64,12 @@ public sealed partial class HtmlDocumentParser
 
             var startTag = token.Type == TokenType.StartTag;
             var name = token.Name;
-            if (HtmlForeignContent.IsMathMlTextIntegrationPoint(node) &&
-                (token.Type == TokenType.Character || startTag && name is not ("mglyph" or "malignmark")))
-            {
-                return false;
-            }
 
-            if (startTag && name == "svg" &&
-                string.Equals(node.NamespaceUri, DomNamespaces.MathMl, StringComparison.Ordinal) && node.LocalName == "annotation-xml")
-            {
+            if (HtmlForeignContent.IsMathMlTextIntegrationPoint(node) && (token.Type == TokenType.Character || startTag && name is not ("mglyph" or "malignmark")))
                 return false;
-            }
+
+            if (startTag && name == "svg" && string.Equals(node.NamespaceUri, DomNamespaces.MathMl, StringComparison.Ordinal) && node.LocalName == "annotation-xml")
+                return false;
 
             return !(HtmlForeignContent.IsHtmlIntegrationPoint(node) && (startTag || token.Type == TokenType.Character));
         }
@@ -67,9 +79,9 @@ public sealed partial class HtmlDocumentParser
         // breaks out of foreign content (after the foreign elements are popped), an end tag that
         // reaches an HTML element before an element of its name, and a DOCTYPE, which the HTML rules
         // already ignore and report.
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: a DOCTYPE inside an <svg> is swallowed without the report the HTML rules make
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=6537DB
+        // Hairs-Falsified-If: a DOCTYPE inside an <svg> is swallowed without the report the HTML rules make
+        // Hairs-Human:        PENDING
         private bool ProcessForeignContent(HtmlToken token)
         {
             switch (token.Type)
@@ -90,9 +102,9 @@ public sealed partial class HtmlDocumentParser
             }
         }
 
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: a self-closing SVG element takes what follows it as children
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=32236D
+        // Hairs-Falsified-If: a self-closing SVG element takes what follows it as children
+        // Hairs-Human:        PENDING
         private bool ProcessForeignStartTag(HtmlToken token)
         {
             if (HtmlForeignContent.IsBreakout(token))
@@ -115,9 +127,9 @@ public sealed partial class HtmlDocumentParser
             return true;
         }
 
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: a </p> inside an <svg> leaves the svg open
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=F419C3
+        // Hairs-Falsified-If: a </p> inside an <svg> leaves the svg open
+        // Hairs-Human:        PENDING
         private bool ProcessForeignEndTag(HtmlToken token)
         {
             var tag = token.Name ?? string.Empty;
@@ -164,9 +176,9 @@ public sealed partial class HtmlDocumentParser
         // Pops the open SVG and MathML elements a breakout token leaves (HTML §13.2.6.5): down to an
         // HTML element, an HTML integration point or a MathML text integration point. Never below the
         // floor — in a fragment whose context is an SVG or MathML element, that context element.
-        // Broiler-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=TBF
-        // Broiler-Falsified-If: a <p> in an <svg> inside a <foreignObject> closes the foreignObject too
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=D2A0D4
+        // Hairs-Falsified-If: a <p> in an <svg> inside a <foreignObject> closes the foreignObject too
+        // Hairs-Human:        PENDING
         private void PopToHtmlContent()
         {
             while (_openElements.Count > _endTagFloor &&
@@ -179,8 +191,8 @@ public sealed partial class HtmlDocumentParser
         }
 
         /// <summary>The name of the outermost open <c>svg</c> or <c>math</c> element, for a message.</summary>
-        // Broiler-AI:           Origin=AI; IP=Low; Security=Low; Resources=1; Fingerprint=TBF
-        // Broiler-Human:        PENDING
+        // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=1; Fingerprint=F5D8B1
+        // Hairs-Human:        PENDING
         private string ForeignRootName()
         {
             var root = "svg";
