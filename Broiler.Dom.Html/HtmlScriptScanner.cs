@@ -64,7 +64,7 @@ public static class HtmlScriptScanner
         HtmlToken? open = null;
         var content = new StringBuilder();
 
-        foreach (var token in new HtmlTokenizer().Tokenize(html))
+        foreach (var token in HtmlTokenizer.Tokenize(html))
         {
             if (open != null)
             {

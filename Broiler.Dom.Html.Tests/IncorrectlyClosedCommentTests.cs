@@ -1,6 +1,3 @@
-using System.Linq;
-using Broiler.Dom;
-using Broiler.Dom.Html;
 using Xunit;
 
 namespace Broiler.Dom.Html.Tests;
@@ -17,7 +14,7 @@ namespace Broiler.Dom.Html.Tests;
 public sealed class IncorrectlyClosedCommentTests
 {
     private static string Tokens(string html) =>
-        string.Join(" ", new HtmlTokenizer().Tokenize(html).Where(token => token.Type != TokenType.EndOfFile).Select(token => token.Type switch
+        string.Join(" ", HtmlTokenizer.Tokenize(html).Where(token => token.Type != TokenType.EndOfFile).Select(token => token.Type switch
         {
             TokenType.Comment => $"{{{token.Data}}}",
             TokenType.Character => $"'{token.Data}'",

@@ -81,7 +81,7 @@ public sealed class ForeignContentParsingTests
     {
         var svg = Element(Parse("<svg VIEWBOX='0 0 10 10' preserveaspectratio='none' data-Name='x'></svg>"), "svg");
 
-        Assert.Equal(["viewBox", "preserveAspectRatio", "data-name"], svg.AttributeQualifiedNames.ToArray());
+        Assert.Equal(["viewBox", "preserveAspectRatio", "data-name"], [.. svg.AttributeQualifiedNames]);
         Assert.Equal("0 0 10 10", svg.GetAttribute("viewBox"));
         Assert.Equal("0 0 10 10", svg.GetAttributeNS(null, "viewBox"));
         Assert.True(svg.HasAttribute("preserveAspectRatio"));
@@ -292,7 +292,7 @@ public sealed class ForeignContentParsingTests
     {
         // With no tree builder behind it the tokenizer cannot tell foreign content from HTML, and a
         // scan that guessed wrong after an unclosed <svg> would read every later script as markup.
-        var tokens = new HtmlTokenizer().Tokenize("<svg><style><rect/></style></svg>")
+        var tokens = HtmlTokenizer.Tokenize("<svg><style><rect/></style></svg>")
             .Select(token => $"{token.Type}:{token.Name ?? token.Data}")
             .ToArray();
 
@@ -354,7 +354,7 @@ public sealed class ForeignContentParsingTests
         var fragment = HtmlDocumentParser.ParseFragment("<rect/><foreignObject><p>x</p></foreignObject>", "svg").Fragment;
 
         var elements = Elements(fragment).ToArray();
-        Assert.Equal(["rect", "foreignObject", "p"], elements.Select(element => element.LocalName).ToArray());
+        Assert.Equal(["rect", "foreignObject", "p"], [.. elements.Select(element => element.LocalName)]);
         Assert.Equal(
             [DomNamespaces.Svg, DomNamespaces.Svg, DomNamespaces.Html],
             elements.Select(element => element.NamespaceUri).ToArray());

@@ -13,29 +13,18 @@ namespace Broiler.Dom.Html.Tests;
 public sealed class HtmlTokenizerCharacterRunTests
 {
     private static string[] CharacterData(string html) =>
-        new HtmlTokenizer().Tokenize(html)
+        [.. HtmlTokenizer.Tokenize(html)
             .Where(t => t.Type == TokenType.Character)
-            .Select(t => Assert.IsType<string>(t.Data))
-            .ToArray();
+            .Select(t => Assert.IsType<string>(t.Data))];
 
     [Fact(Timeout = 600000)]
-    public void Text_Between_Tags_Is_One_Character_Token()
-    {
-        Assert.Equal(["hello world"], CharacterData("<p>hello world</p>"));
-    }
+    public void Text_Between_Tags_Is_One_Character_Token() => Assert.Equal(["hello world"], CharacterData("<p>hello world</p>"));
 
     [Fact(Timeout = 600000)]
-    public void Text_Runs_Are_Split_At_Each_Tag()
-    {
-        Assert.Equal(["before", "inside", "after"],
-            CharacterData("before<b>inside</b>after"));
-    }
+    public void Text_Runs_Are_Split_At_Each_Tag() => Assert.Equal(["before", "inside", "after"], CharacterData("before<b>inside</b>after"));
 
     [Fact(Timeout = 600000)]
-    public void Trailing_Text_Is_Emitted_At_End_Of_Input()
-    {
-        Assert.Equal(["tail"], CharacterData("<p>tail"));
-    }
+    public void Trailing_Text_Is_Emitted_At_End_Of_Input() => Assert.Equal(["tail"], CharacterData("<p>tail"));
 
     [Fact(Timeout = 600000)]
     public void A_Less_Than_That_Opens_No_Tag_Stays_With_The_Following_Text()
@@ -46,22 +35,13 @@ public sealed class HtmlTokenizerCharacterRunTests
     }
 
     [Fact(Timeout = 600000)]
-    public void A_Trailing_Less_Than_Is_Character_Data()
-    {
-        Assert.Equal(["a", "<"], CharacterData("a<"));
-    }
+    public void A_Trailing_Less_Than_Is_Character_Data() => Assert.Equal(["a", "<"], CharacterData("a<"));
 
     [Fact(Timeout = 600000)]
-    public void Character_References_Are_Decoded_Per_Run()
-    {
-        Assert.Equal(["a&b", "c<d"], CharacterData("a&amp;b<i>c&lt;d"));
-    }
+    public void Character_References_Are_Decoded_Per_Run() => Assert.Equal(["a&b", "c<d"], CharacterData("a&amp;b<i>c&lt;d"));
 
     [Fact(Timeout = 600000)]
-    public void Text_Before_A_Comment_Is_Its_Own_Run()
-    {
-        Assert.Equal(["a", "b"], CharacterData("a<!-- c -->b"));
-    }
+    public void Text_Before_A_Comment_Is_Its_Own_Run() => Assert.Equal(["a", "b"], CharacterData("a<!-- c -->b"));
 
     [Fact(Timeout = 600000)]
     public void Whitespace_Only_Text_Is_Preserved_Verbatim()

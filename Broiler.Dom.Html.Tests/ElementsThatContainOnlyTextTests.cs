@@ -47,7 +47,8 @@ public sealed class ElementsThatContainOnlyTextTests
     {
         var described = new List<string>();
         var text = new StringBuilder();
-        foreach (var token in new HtmlTokenizer().Tokenize(html))
+        
+        foreach (var token in HtmlTokenizer.Tokenize(html))
         {
             if (token.Type == TokenType.Character)
             {
@@ -73,7 +74,8 @@ public sealed class ElementsThatContainOnlyTextTests
 
         if (text.Length > 0)
             described.Add("Character:" + text);
-        return described.ToArray();
+        
+        return [.. described];
     }
 
     private static HtmlDocumentParseResult Parse(string html) => HtmlDocumentParser.ParseDocument(html);

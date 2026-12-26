@@ -26,8 +26,7 @@ public sealed class NoscriptRawTextTests
     [Fact(Timeout = 600000)]
     public void TheBodyIsOneRawTextTokenRatherThanTags()
     {
-        var tokens = new HtmlTokenizer()
-            .Tokenize("<noscript><h2>enable js</h2></noscript>")
+        var tokens = HtmlTokenizer.Tokenize("<noscript><h2>enable js</h2></noscript>")
             .ToArray();
 
         Assert.Equal(TokenType.StartTag, tokens[0].Type);
@@ -53,7 +52,7 @@ public sealed class NoscriptRawTextTests
 
         Assert.DoesNotContain(
             Assert.IsType<DomElement>(document.DocumentElement).Descendants().OfType<DomElement>(),
-            e => e.LocalName.Equals("script", System.StringComparison.OrdinalIgnoreCase));
+            e => e.LocalName.Equals("script", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact(Timeout = 600000)]
@@ -65,7 +64,7 @@ public sealed class NoscriptRawTextTests
 
         var noscript = Assert.IsType<DomElement>(document.DocumentElement).Descendants()
             .OfType<DomElement>()
-            .Single(e => e.LocalName.Equals("noscript", System.StringComparison.OrdinalIgnoreCase));
+            .Single(e => e.LocalName.Equals("noscript", StringComparison.OrdinalIgnoreCase));
 
         Assert.Empty(noscript.ChildNodes.OfType<DomElement>());
         Assert.Equal("<p>a</p><p>b</p>", string.Concat(noscript.ChildNodes.Select(n => n.TextContent)));
@@ -75,8 +74,7 @@ public sealed class NoscriptRawTextTests
     [Fact(Timeout = 600000)]
     public void CharacterReferencesAreLeftUndecoded()
     {
-        var tokens = new HtmlTokenizer()
-            .Tokenize("<noscript>a &amp; b</noscript>")
+        var tokens = HtmlTokenizer.Tokenize("<noscript>a &amp; b</noscript>")
             .ToArray();
 
         Assert.Equal("a &amp; b", tokens[1].Data);
@@ -92,6 +90,6 @@ public sealed class NoscriptRawTextTests
 
         Assert.Contains(
             Assert.IsType<DomElement>(document.DocumentElement).Descendants().OfType<DomElement>(),
-            e => e.LocalName.Equals("div", System.StringComparison.OrdinalIgnoreCase));
+            e => e.LocalName.Equals("div", StringComparison.OrdinalIgnoreCase));
     }
 }

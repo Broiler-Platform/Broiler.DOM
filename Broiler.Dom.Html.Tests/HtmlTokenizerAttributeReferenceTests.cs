@@ -15,7 +15,7 @@ namespace Broiler.Dom.Html.Tests;
 public sealed class HtmlTokenizerAttributeReferenceTests
 {
     private static string Attribute(string html, string name = "x") =>
-        new HtmlTokenizer().Tokenize(html)
+        HtmlTokenizer.Tokenize(html)
             .First(t => t.Type == TokenType.StartTag)
             .Attributes[name];
 

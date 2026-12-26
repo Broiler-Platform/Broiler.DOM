@@ -215,7 +215,7 @@ public sealed partial class HtmlDocumentParser
         // Hairs-Human:        PENDING
         public HtmlDocumentParseResult Build(string html)
         {
-            foreach (var token in new HtmlTokenizer().TokenizeWith(html, _errors, this))
+            foreach (var token in HtmlTokenizer.TokenizeWith(html, _errors, this))
                 Process(token);
 
             // Only the first HTML title element counts. The text of every title used to be appended, so

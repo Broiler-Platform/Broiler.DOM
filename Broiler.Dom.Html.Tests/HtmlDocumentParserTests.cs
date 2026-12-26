@@ -9,8 +9,7 @@ public sealed class HtmlDocumentParserTests
     [Fact(Timeout = 600000)]
     public void Tokenizer_Provides_Stable_RawText_And_Attribute_Contract()
     {
-        var tokens = new HtmlTokenizer()
-            .Tokenize("<script data-x='1'>if (a < b) c();</script>")
+        var tokens = HtmlTokenizer.Tokenize("<script data-x='1'>if (a < b) c();</script>")
             .ToArray();
 
         Assert.Equal(TokenType.StartTag, tokens[0].Type);
@@ -23,23 +22,21 @@ public sealed class HtmlDocumentParserTests
     [Fact(Timeout = 600000)]
     public void Tokenizer_Parses_Doctype_Name_And_Public_System_Identifiers()
     {
-        var publicToken = new HtmlTokenizer()
-            .Tokenize("<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" " +
+        var publicToken = HtmlTokenizer.Tokenize("<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" " +
                       "\"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\">")
             .First(t => t.Type == TokenType.Doctype);
         Assert.Equal("html", publicToken.Name);
         Assert.Equal("-//W3C//DTD XHTML 1.0 Strict//EN", publicToken.PublicId);
         Assert.Equal("http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd", publicToken.SystemId);
 
-        var systemToken = new HtmlTokenizer()
-            .Tokenize("<!DOCTYPE root SYSTEM \"about:legacy-compat\">")
+        var systemToken = HtmlTokenizer.Tokenize("<!DOCTYPE root SYSTEM \"about:legacy-compat\">")
             .First(t => t.Type == TokenType.Doctype);
         Assert.Equal("root", systemToken.Name);
         Assert.Equal("", systemToken.PublicId);
         Assert.Equal("about:legacy-compat", systemToken.SystemId);
 
         // A bare doctype carries no identifiers, and the name is lowercased.
-        var bare = new HtmlTokenizer().Tokenize("<!DOCTYPE HTML>")
+        var bare = HtmlTokenizer.Tokenize("<!DOCTYPE HTML>")
             .First(t => t.Type == TokenType.Doctype);
         Assert.Equal("html", bare.Name);
         Assert.Equal("", bare.PublicId);

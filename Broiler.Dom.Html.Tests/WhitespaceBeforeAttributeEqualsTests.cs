@@ -33,7 +33,7 @@ namespace Broiler.Dom.Html.Tests;
 /// </remarks>
 public sealed class WhitespaceBeforeAttributeEqualsTests
 {
-    private static HtmlToken[] Tokenize(string html) => new HtmlTokenizer().Tokenize(html).ToArray();
+    private static HtmlToken[] Tokenize(string html) => [.. HtmlTokenizer.Tokenize(html)];
 
     private static HtmlToken Tag(string html) =>
         Tokenize(html).First(token => token.Type is TokenType.StartTag or TokenType.EndTag);
@@ -46,10 +46,9 @@ public sealed class WhitespaceBeforeAttributeEqualsTests
         _ => token.Type.ToString(),
     };
 
-    private static string[] Describe(IEnumerable<HtmlToken> tokens) => tokens.Select(Describe).ToArray();
+    private static string[] Describe(IEnumerable<HtmlToken> tokens) => [.. tokens.Select(Describe)];
 
-    private static string[] Attributes(HtmlToken token) =>
-        token.Attributes.Select(attribute => attribute.Key + "=" + attribute.Value).ToArray();
+    private static string[] Attributes(HtmlToken token) => [.. token.Attributes.Select(attribute => attribute.Key + "=" + attribute.Value)];
 
     // After attribute name state: whitespace (TAB, LF, FF, SPACE) is ignored and '=' goes to the before
     // attribute value state, which ignores whitespace in turn. A CR or CRLF in the source reaches

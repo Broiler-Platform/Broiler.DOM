@@ -60,7 +60,7 @@ public static class HtmlMetaScanner
         if (html?.Contains("http-equiv", StringComparison.OrdinalIgnoreCase) != true)
             yield break;
 
-        foreach (var token in new HtmlTokenizer().Tokenize(html))
+        foreach (var token in HtmlTokenizer.Tokenize(html))
         {
             if (token.Type != TokenType.StartTag ||
                 !string.Equals(token.Name, "meta", StringComparison.OrdinalIgnoreCase))

@@ -34,8 +34,7 @@ namespace Broiler.Dom.Html.Tests;
 /// </remarks>
 public sealed class LateDoctypeTests
 {
-    private static string[] Tokens(string html) =>
-        new HtmlTokenizer().Tokenize(html).Select(Describe).ToArray();
+    private static string[] Tokens(string html) => [.. HtmlTokenizer.Tokenize(html).Select(Describe)];
 
     private static string Describe(HtmlToken token) => token.Type switch
     {
@@ -51,8 +50,7 @@ public sealed class LateDoctypeTests
 
     // Every DocumentType anywhere in the tree, not just DomDocument.DocumentType (the first one
     // among the Document's children), so a doctype that went somewhere odd cannot slip past.
-    private static DomDocumentType[] Doctypes(DomNode root) =>
-        root.Descendants().OfType<DomDocumentType>().ToArray();
+    private static DomDocumentType[] Doctypes(DomNode root) => [.. root.Descendants().OfType<DomDocumentType>()];
 
     private static bool IsAsciiWhitespace(char c) => c is '\t' or '\n' or '\f' or '\r' or ' ';
 
@@ -72,7 +70,7 @@ public sealed class LateDoctypeTests
     [Fact(Timeout = 600000)]
     public void The_Comment_States_Keep_A_Quoted_Doctype_As_Comment_Data()
     {
-        var tokens = new HtmlTokenizer().Tokenize("<!-- <!DOCTYPE html> --><p>x</p>").ToArray();
+        var tokens = HtmlTokenizer.Tokenize("<!-- <!DOCTYPE html> --><p>x</p>").ToArray();
 
         Assert.Equal(TokenType.Comment, tokens[0].Type);
         Assert.Equal(" <!DOCTYPE html> ", tokens[0].Data);
@@ -86,8 +84,7 @@ public sealed class LateDoctypeTests
     [Fact(Timeout = 600000)]
     public void An_Xml_Declaration_Yields_No_Token_That_Ends_The_Initial_Insertion_Mode()
     {
-        var tokens = new HtmlTokenizer()
-            .Tokenize("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE html>")
+        var tokens = HtmlTokenizer.Tokenize("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE html>")
             .ToArray();
 
         var first = tokens.First(token =>

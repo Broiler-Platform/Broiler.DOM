@@ -20,7 +20,7 @@ public sealed class HtmlParseErrorTests
     private static IReadOnlyList<HtmlParseDiagnostic> Errors(string html) =>
         HtmlDocumentParser.ParseDocument(html, null, Reporting).Diagnostics;
 
-    private static string[] Codes(string html) => Errors(html).Select(error => error.Code ?? "(no code)").ToArray();
+    private static string[] Codes(string html) => [.. Errors(html).Select(error => error.Code ?? "(no code)")];
 
     private static string Token(HtmlToken token) =>
         $"{token.Type}:{token.Name}:{token.Data}:{string.Join(",", token.Attributes.Select(a => $"{a.Key}={a.Value}"))}:{token.SelfClosing}";
@@ -183,7 +183,7 @@ public sealed class HtmlParseErrorTests
     [InlineData("a</br>", "</br> is read as <br>, a line break, as a browser reads it.")]
     public void AnEndTagTheBuilderRepairsSaysWhatItDid(string markup, string message)
     {
-        var error = Errors("<!DOCTYPE html>" + markup).First();
+        var error = Errors("<!DOCTYPE html>" + markup)[0];
 
         Assert.Equal("unexpected-end-tag", error.Code);
         Assert.Equal(message, error.Message);
@@ -197,7 +197,7 @@ public sealed class HtmlParseErrorTests
     [InlineData("<div>x</form>", "unexpected-end-tag", "</form> matches no open element and is ignored.")]
     public void AMisnestedEndTagSaysWhatItDid(string markup, string code, string message)
     {
-        var error = Errors("<!DOCTYPE html>" + markup).First();
+        var error = Errors("<!DOCTYPE html>" + markup)[0];
 
         Assert.Equal(code, error.Code);
         Assert.Equal(message, error.Message);
@@ -214,7 +214,7 @@ public sealed class HtmlParseErrorTests
     [InlineData("<table><tr><td><div><b>x<tr>", "start-tag-closes-open-elements", "<tr> also closes <b>, <div>, still open inside what it ends.")]
     public void AStartTagTheBuilderRepairsSaysWhatItDid(string markup, string code, string message)
     {
-        var error = Errors("<!DOCTYPE html>" + markup).First();
+        var error = Errors("<!DOCTYPE html>" + markup)[0];
 
         Assert.Equal(code, error.Code);
         Assert.Equal(message, error.Message);
@@ -244,8 +244,8 @@ public sealed class HtmlParseErrorTests
         const string markup = "<p a=1 a=2 b=\"x\"c>y</p x><!-- z";
         var errors = new List<HtmlParseDiagnostic>();
 
-        var reported = new HtmlTokenizer().Tokenize(markup, errors).Select(Token).ToArray();
-        var quiet = new HtmlTokenizer().Tokenize(markup).Select(Token).ToArray();
+        var reported = HtmlTokenizer.Tokenize(markup, errors).Select(Token).ToArray();
+        var quiet = HtmlTokenizer.Tokenize(markup).Select(Token).ToArray();
 
         Assert.Equal(quiet, reported);
         Assert.Equal(

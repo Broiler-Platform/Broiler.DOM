@@ -93,7 +93,7 @@ public static class HtmlDocumentQueries
             return null;
 
         var templateDepth = 0;
-        foreach (var token in new HtmlTokenizer().Tokenize(html))
+        foreach (var token in HtmlTokenizer.Tokenize(html))
         {
             if (token.Type == TokenType.EndTag)
             {
@@ -148,7 +148,7 @@ public static class HtmlDocumentQueries
         if (string.IsNullOrWhiteSpace(html))
             return false;
 
-        foreach (var token in new HtmlTokenizer().Tokenize(html))
+        foreach (var token in HtmlTokenizer.Tokenize(html))
         {
             if (token.Type == TokenType.Comment ||
                 (token.Type == TokenType.Character && token.Data.AsSpan().Trim(AsciiWhitespace).IsEmpty))
@@ -197,7 +197,7 @@ public static class HtmlDocumentQueries
         if (string.IsNullOrEmpty(html))
             return true;
 
-        foreach (var token in new HtmlTokenizer().Tokenize(html))
+        foreach (var token in HtmlTokenizer.Tokenize(html))
         {
             if (HtmlDocumentParser.StaysInInitialInsertionMode(token))
                 continue;
