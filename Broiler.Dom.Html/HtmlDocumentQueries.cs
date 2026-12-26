@@ -84,7 +84,7 @@ public static class HtmlDocumentQueries
     /// <c>href</c> of the first <c>&lt;base&gt;</c> start tag outside of any <c>&lt;template&gt;</c>
     /// that carries a non-whitespace value, trimmed. Returns <see langword="null"/> if none is found.
     /// </summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.2.3; IP=Low; Security=High; Resources=4; Fingerprint=D42D77
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.2.3; IP=Low; Security=High; Resources=4; Fingerprint=364E55
     // Hairs-Falsified-If: a <base href> between a <template> start tag and its </template> in the raw source is returned as the base URL
     // Hairs-Human:        PENDING
     public static string? GetEffectiveBaseHref(string html)
@@ -140,7 +140,7 @@ public static class HtmlDocumentQueries
     /// Determines whether the HTML source begins with a standards-mode DOCTYPE: the first token
     /// that is neither a comment nor ASCII whitespace is a DOCTYPE named <c>html</c> (HTML §13.2.6.4.1).
     /// </summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=High; Resources=4; Fingerprint=EE1402
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=High; Resources=4; Fingerprint=F283E1
     // Hairs-Falsified-If: source whose first token besides comments and ASCII whitespace is text, such as U+00A0, followed by <!DOCTYPE html> returns true
     // Hairs-Human:        PENDING
     public static bool HasHtmlDoctype(string html)
@@ -189,7 +189,7 @@ public static class HtmlDocumentQueries
     /// normalizes the newlines of the whole input, which copies a source that contains a CR.
     /// </para>
     /// </remarks>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=High; Resources=4; Fingerprint=C70264
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=High; Resources=4; Fingerprint=8EAEDD
     // Hairs-Falsified-If: source that HtmlDocumentParser gives no DocumentType, such as text before <!DOCTYPE html>, is reported as not quirks mode
     // Hairs-Human:        PENDING
     public static bool IsQuirksMode(string? html)

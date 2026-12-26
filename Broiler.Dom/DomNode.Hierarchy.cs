@@ -3,19 +3,19 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   5
-// Annotated:        5/5
+// Relevant units:   6
+// Annotated:        6/6
 // Exempt:           0
-// Human-reviewed:   0/5
+// Human-reviewed:   0/6
 // IP risk:          Low
 // Security risk:    Medium
 // Criteria:         4/0
 // Resource impact:  3/10 max
-// Unverified:       5
+// Unverified:       6
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
-using System.Linq;
+using System.Collections.Generic;
 
 namespace Broiler.Dom;
 
@@ -63,7 +63,7 @@ public abstract partial class DomNode
         return false;
     }
 
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.3; IP=Low; Security=Medium; Resources=3; Fingerprint=4F2D4D
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.3; IP=Low; Security=Medium; Resources=3; Fingerprint=5BC4C7
     // Hairs-Falsified-If: a document accepts a second element, a text node, or a doctype behind its element
     // Hairs-Human:        PENDING
     internal void EnsurePreInsertValidity(DomNode node, DomNode? referenceNode, DomNode? replacedChild = null)
@@ -86,25 +86,46 @@ public abstract partial class DomNode
             ? node.ChildNodes
             : [node];
 
-        if (candidates.Any(static candidate => candidate is DomText))
-            throw DomException.HierarchyRequest("Text nodes cannot be direct children of a document.");
-
         // Validate the resulting child order before removal, adoption, or notifications.
         // Exclude both a moved node and a replaced child when checking document uniqueness.
-        var children = document.OwnChildren()
-            .Where(child => !ReferenceEquals(child, node) && !ReferenceEquals(child, replacedChild))
-            .ToList();
-        var insertionIndex = referenceNode is null ? children.Count : children.IndexOf(referenceNode);
+        var currentChildren = document.Children;
+        var children = new List<DomNode>(currentChildren.Length + candidates.Count);
+        foreach (var child in currentChildren)
+            if (!ReferenceEquals(child, node) && !ReferenceEquals(child, replacedChild))
+                children.Add(child);
+
+        var insertionIndex = referenceNode is null ? children.Count : children.IndexOfReference(referenceNode);
         children.InsertRange(insertionIndex, candidates);
 
-        if (children.Count(static child => child is DomElement) > 1 ||
-            children.Count(static child => child is DomDocumentType) > 1)
-            throw DomException.HierarchyRequest("A document can contain only one element and one document type.");
+        ValidateDocumentChildren(children);
+    }
 
-        var elementIndex = children.FindIndex(static child => child is DomElement);
-        var doctypeIndex = children.FindIndex(static child => child is DomDocumentType);
-        
-        if (elementIndex >= 0 && doctypeIndex > elementIndex)
-            throw DomException.HierarchyRequest("A document type must precede the document element.");
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=2; Fingerprint=FAD1A0
+    // Hairs-Human:        PENDING
+    private static void ValidateDocumentChildren(IEnumerable<DomNode> children)
+    {
+        var hasElement = false;
+        var hasDoctype = false;
+        foreach (var child in children)
+        {
+            switch (child)
+            {
+                case DomText:
+                    throw DomException.HierarchyRequest("Text nodes cannot be direct children of a document.");
+                case DomDocument:
+                    throw DomException.HierarchyRequest("A document cannot be inserted into another node.");
+                case DomElement when hasElement:
+                case DomDocumentType when hasDoctype:
+                    throw DomException.HierarchyRequest("A document can contain only one element and one document type.");
+                case DomElement:
+                    hasElement = true;
+                    break;
+                case DomDocumentType when hasElement:
+                    throw DomException.HierarchyRequest("A document type must precede the document element.");
+                case DomDocumentType:
+                    hasDoctype = true;
+                    break;
+            }
+        }
     }
 }

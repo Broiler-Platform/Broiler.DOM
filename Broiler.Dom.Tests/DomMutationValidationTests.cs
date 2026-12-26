@@ -77,6 +77,54 @@ public sealed class DomMutationValidationTests
     }
 
     [Theory]
+    [InlineData("text")]
+    [InlineData("second root")]
+    [InlineData("late doctype")]
+    public void Rejected_ReplaceChildren_Preserves_The_Document_And_Inputs(string invalidChild)
+    {
+        var document = new DomDocument();
+        var original = document.CreateElement("html");
+        document.AppendChild(original);
+        var source = new DomDocument();
+        var fragment = source.CreateDocumentFragment();
+        var replacement = source.CreateElement("html");
+        fragment.AppendChild(replacement);
+        DomNode invalid = invalidChild switch
+        {
+            "text" => source.CreateTextNode("invalid"),
+            "second root" => source.CreateElement("other"),
+            _ => source.CreateDocumentType("html"),
+        };
+        fragment.AppendChild(invalid);
+        var version = document.Version;
+        var sourceVersion = source.Version;
+
+        var error = Assert.Throws<DomException>(() => document.ReplaceChildren(fragment));
+
+        Assert.Equal("HierarchyRequestError", error.Name);
+        Assert.Same(original, Assert.Single(document.ChildNodes));
+        Assert.Equal(new[] { replacement, invalid }, fragment.ChildNodes);
+        Assert.Equal(version, document.Version);
+        Assert.Equal(sourceVersion, source.Version);
+    }
+
+    [Fact]
+    public void ReplaceChildren_Respects_Moves_Of_Children_Also_Supplied_In_A_Fragment()
+    {
+        var document = new DomDocument();
+        var fragment = document.CreateDocumentFragment();
+        var root = document.CreateElement("html");
+        var doctype = document.CreateDocumentType("html");
+        fragment.AppendChild(root);
+        fragment.AppendChild(doctype);
+
+        document.ReplaceChildren(root, fragment, root);
+
+        Assert.Equal(new DomNode[] { doctype, root }, document.ChildNodes);
+        Assert.Empty(fragment.ChildNodes);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void Document_Root_Can_Be_Replaced_With_Element_Or_Fragment(bool useFragment)

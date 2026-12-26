@@ -50,7 +50,7 @@ public static class HtmlScriptScanner
     /// its end tag; an unterminated final script yields its content to end-of-input (matching
     /// parser behaviour).
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=4B8AF7
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=40CA6D
     // Hairs-Falsified-If: a script element inside a template element is yielded as a document script although template content never runs
     // Hairs-Human:        PENDING
     public static IEnumerable<HtmlScriptTag> EnumerateScripts(string html)

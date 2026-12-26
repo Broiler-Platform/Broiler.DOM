@@ -197,39 +197,40 @@ public static class HtmlSerializer
     // Hairs-Human:        PENDING
     public static string Encode(string? value) => WebUtility.HtmlEncode(value ?? string.Empty);
 
-    // A pending unit of serialization work. Either a node to open (Closing is
-    // null) or a literal close-tag string to append once a node's children have
+    // A pending unit of serialization work. Either a node to open (ClosingTagName is
+    // null) or the name of the close tag to write once a node's children have
     // all been written. Kept on an explicit heap stack so serialization does not
     // recurse on the .NET call stack: a legitimately deep DOM (e.g. hundreds of
     // nested shadow hosts, WPT shadow-dom/build-deep-detached-shadow-then-append-
     // text.html) would otherwise overflow the stack. Depth is still tracked so a
     // runaway/cyclic structure is bounded by MaximumDepth instead of exhausting
     // memory.
-    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=0; Fingerprint=041F20
+    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=0; Fingerprint=EF1831
     // Hairs-Falsified-If: an entry created without the rawText argument, such as the root or a fragment's child, carries RawText true, so its text is written unescaped
     // Hairs-Human:        PENDING
-    private readonly struct PendingNode<TNode>(TNode node, string? closing, int depth, bool rawText = false)
+    private readonly struct PendingNode<TNode>(TNode node, string? closingTagName, int depth, bool rawText = false)
     {
         public readonly TNode Node = node;
-        public readonly string? Closing = closing;
+        public readonly string? ClosingTagName = closingTagName;
         public readonly int Depth = depth;
         public readonly bool RawText = rawText;
     }
 
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.3; IP=Low; Security=High; Resources=4; Fingerprint=E9B25D
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.3; IP=Low; Security=High; Resources=4; Fingerprint=615021
     // Hairs-Falsified-If: a text child of an SVG-namespace style element built through the DOM, such as <img src=x onerror=f()>, is written unescaped, so a spec parser reading the output again creates an img element
     // Hairs-Human:        PENDING
     private static void Append<TNode>(TNode root, HtmlSerializationAdapter<TNode> adapter, HtmlSerializationOptions options, StringBuilder builder, int depth)
     {
         var stack = new Stack<PendingNode<TNode>>();
         stack.Push(new PendingNode<TNode>(root, null, depth));
+        var isCanonicalAdapter = ReferenceEquals(adapter, CanonicalAdapter);
 
         while (stack.Count > 0)
         {
             var pending = stack.Pop();
-            if (pending.Closing is not null)
+            if (pending.ClosingTagName is { } closingTagName)
             {
-                builder.Append(pending.Closing);
+                builder.Append("</").Append(closingTagName).Append('>');
                 continue;
             }
 
@@ -301,18 +302,21 @@ public static class HtmlSerializer
             if (isHtml && VoidElements.Contains(tagName))
                 continue;
 
-            var children = adapter.GetChildren(node).ToArray();
+            var sourceChildren = adapter.GetChildren(node);
+            // External adapters can run callbacks while probing the children for a leading newline.
+            // Keep their snapshot semantics and reuse the canonical adapter's indexed view.
+            var children = (isCanonicalAdapter ? sourceChildren as IReadOnlyList<TNode> : null) ?? sourceChildren.ToArray();
             if (options.RepeatLeadingNewLine && isHtml && HtmlElementNames.DropsLeadingNewLine(tagName) &&
                 BeginsWithNewLine(node, children, adapter))
             {
                 builder.Append('\n');
             }
 
-            if (children.Length > 0)
+            if (children.Count > 0)
             {
                 // Defer the close tag until after every child is written, then
                 // push the children so they pop (and serialize) in document order.
-                stack.Push(new PendingNode<TNode>(default!, $"</{tagName}>", nodeDepth));
+                stack.Push(new PendingNode<TNode>(default!, tagName, nodeDepth));
                 PushChildren(stack, children, nodeDepth + 1, rawText);
                 continue;
             }
@@ -332,12 +336,12 @@ public static class HtmlSerializer
 
     // Whether what is written between the tags of an element begins with a line feed. An empty text node
     // writes nothing, so the one after it counts.
-    // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=1; Fingerprint=67330D
+    // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=1; Fingerprint=C675D6
     // Hairs-Falsified-If: it is true for a <pre> that begins with a <b>, whose text begins with a line feed
     // Hairs-Human:        PENDING
-    private static bool BeginsWithNewLine<TNode>(TNode node, TNode[] children, HtmlSerializationAdapter<TNode> adapter)
+    private static bool BeginsWithNewLine<TNode>(TNode node, IReadOnlyList<TNode> children, HtmlSerializationAdapter<TNode> adapter)
     {
-        if (children.Length == 0)
+        if (children.Count == 0)
             return (adapter.GetText(node) is { Length: > 0 } own ? own : adapter.GetRawInnerHtml(node)) is ['\n', ..];
 
         foreach (var child in children)

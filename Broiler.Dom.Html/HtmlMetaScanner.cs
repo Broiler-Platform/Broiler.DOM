@@ -48,7 +48,7 @@ public static class HtmlMetaScanner
     /// Enumerates the <c>content</c> attribute values of all <c>&lt;meta http-equiv="..."&gt;</c>
     /// tags in <paramref name="html"/> matching <paramref name="headerName"/> (case-insensitive).
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=827182
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=7D87FA
     // Hairs-Falsified-If: a meta tag spelled inside a comment or inside a script, style, textarea or title body is yielded as a header value
     // Hairs-Human:        PENDING
     public static IEnumerable<string> FindAllHttpEquivContents(string html, string headerName, bool trimHeader = false)

@@ -210,7 +210,7 @@ public sealed partial class HtmlDocumentParser
         // Hairs-Human:        PENDING
         bool IHtmlTokenizerFeedback.IsHtmlContent(HtmlToken startTag) => !UsesForeignContentRules(startTag) || HtmlForeignContent.IsBreakout(startTag);
 
-        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=27DA99
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=12A72B
         // Hairs-Falsified-If: markup between a <template>'s tags changes the live document, as a <body onload> start tag inside a template copies onload onto the document's body
         // Hairs-Human:        PENDING
         public HtmlDocumentParseResult Build(string html)

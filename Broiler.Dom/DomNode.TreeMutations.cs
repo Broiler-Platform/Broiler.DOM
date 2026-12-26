@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   15
-// Annotated:        15/15
+// Relevant units:   16
+// Annotated:        16/16
 // Exempt:           0
-// Human-reviewed:   0/15
+// Human-reviewed:   0/16
 // IP risk:          Low
 // Security risk:    Medium
 // Criteria:         15/0
 // Resource impact:  5/10 max
-// Unverified:       15
+// Unverified:       16
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -183,7 +183,7 @@ public abstract partial class DomNode
     /// <summary>
     /// Replaces all children of this node with the specified nodes.
     /// </summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.6; IP=Low; Security=Medium; Resources=5; Fingerprint=42EB8A
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.6; IP=Low; Security=Medium; Resources=5; Fingerprint=BDD024
     // Hairs-Falsified-If: an element's own parent passed to its ReplaceChildren is accepted without HierarchyRequestError, leaving the two nodes each other's parent so the next parent-chain walk never ends
     // Hairs-Human:        PENDING
     public void ReplaceChildren(IEnumerable<DomNode> nodes)
@@ -191,9 +191,42 @@ public abstract partial class DomNode
         ArgumentNullException.ThrowIfNull(nodes);
         var nodesList = nodes.Where(static n => n is not null).ToList();
         if (nodesList.Count > 0)
+        {
             EnsureCanHaveChildren();
+            if (this is DomDocument)
+                ValidateReplacementDocumentChildren(nodesList);
+        }
 
         ReplaceAllChildren(ConvertNodesToFragment(nodesList));
+    }
+
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=3; Fingerprint=7D67A0
+    // Hairs-Human:        PENDING
+    private static void ValidateReplacementDocumentChildren(List<DomNode> nodes)
+    {
+        var stagedPositions = new Dictionary<DomNode, int>(ReferenceEqualityComparer.Instance);
+        var children = new List<DomNode?>();
+        foreach (var node in nodes)
+        {
+            if (node is DomDocumentFragment fragment)
+            {
+                // A fragment contributes only the children it still holds at this point.
+                foreach (var child in fragment.ChildNodes)
+                    if (stagedPositions.TryAdd(child, children.Count))
+                        children.Add(child);
+            }
+            else
+            {
+                // An explicit repeat moves the staged child to the end.
+                if (stagedPositions.TryGetValue(node, out var previous))
+                    children[previous] = null;
+
+                stagedPositions[node] = children.Count;
+                children.Add(node);
+            }
+        }
+
+        ValidateDocumentChildren(children.OfType<DomNode>());
     }
 
     // The DOM's "converting nodes into a node": one node stands for itself, any other number goes into

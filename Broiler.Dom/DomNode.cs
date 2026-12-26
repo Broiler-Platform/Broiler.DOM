@@ -79,7 +79,7 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
     // This node's place among its siblings; it must have a parent. Takes constant time unless a sibling
     // before it came or went since it was last asked, and a walk from sibling to sibling keeps the
     // hints right as it goes. Every thread reading an unchanging tree stores the same, correct value.
-    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=5A9E94
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=F01996
     // Hairs-Human:        PENDING
     internal int IndexInParent
     {
@@ -88,10 +88,14 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
             var siblings = ParentNode!._children!;
             var index = _indexHint;
 
-            if ((uint)index >= (uint)siblings.Count || !ReferenceEquals(siblings[index], this))
-                _indexHint = index = siblings.IndexOf(this);
+            if ((uint)index < (uint)siblings.Count && ReferenceEquals(siblings[index], this))
+                return index;
 
-            return index;
+            for (index = 0; index < siblings.Count; index++)
+                if (ReferenceEquals(siblings[index], this))
+                    return _indexHint = index;
+
+            return _indexHint = -1;
         }
     }
 
@@ -779,7 +783,7 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
     /// queues one. That record's removed nodes all sat at index 0 with no siblings left, which is
     /// the shape live ranges and node iterators already resolve exactly as per-child removal would.
     /// </summary>
-    // Hairs-AI:           Origin=Original; IP=Low; Security=High; Resources=5; Fingerprint=941333
+    // Hairs-AI:           Origin=Original; IP=Low; Security=High; Resources=5; Fingerprint=A7372C
     // Hairs-Falsified-If: Replacing all children removes them from the child list but leaves a removed node pointing to this parent or indexed in its document.
     // Hairs-Human:        PENDING
     private void ReplaceAllChildren(DomNode? node)
@@ -797,6 +801,9 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
         // Checked only now, because a handler can move this node into the one that is to go in here.
         if (node?.IsHostIncludingAncestorOf(this) == true)
             throw DomException.HierarchyRequest("The node replacing the children cannot contain the node whose children it replaces.");
+
+        if (this is DomDocument && node is DomDocumentFragment replacement)
+            ValidateDocumentChildren(replacement.ChildNodes);
 
         var isIndexed = IsInDocumentTree;
         var removed = Children.ToArray();

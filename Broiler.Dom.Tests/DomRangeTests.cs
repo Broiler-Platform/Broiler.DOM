@@ -689,6 +689,58 @@ public sealed class DomRangeTests
     }
 
     [Fact(Timeout = 600000)]
+    public void ToString_Stops_At_Element_Offsets_Inside_Different_Branches()
+    {
+        var document = HtmlDocument(out var body);
+        var first = document.CreateElement("p");
+        first.AppendChild(document.CreateTextNode("before"));
+        var middle = document.CreateElement("b");
+        middle.AppendChild(document.CreateTextNode("middle"));
+        var last = document.CreateElement("p");
+        last.AppendChild(document.CreateTextNode("head"));
+        last.AppendChild(document.CreateTextNode("after"));
+        body.AppendChild(first);
+        body.AppendChild(middle);
+        body.AppendChild(last);
+
+        using var range = new DomRange(body);
+        range.SetStart(first, 1);
+        range.SetEnd(last, 1);
+
+        Assert.Equal("middlehead", range.ToString());
+    }
+
+    [Fact(Timeout = 600000)]
+    public void ToString_Walks_Distinct_Siblings_That_Compare_Equal_After_Their_Indexes_Shift()
+    {
+        var document = HtmlDocument(out var body);
+        var first = new EqualElement(document);
+        var second = new EqualElement(document);
+        second.AppendChild(document.CreateTextNode("selected"));
+        var after = document.CreateComment("boundary");
+        body.AppendChild(first);
+        body.AppendChild(second);
+        body.AppendChild(after);
+        body.InsertBefore(document.CreateElement("aside"), first);
+
+        Assert.Same(after, second.NextSibling);
+
+        using var range = new DomRange(body);
+        range.SetStart(body, 2);
+        range.SetEnd(body, 3);
+
+        Assert.Equal("selected", range.ToString());
+    }
+
+    private sealed class EqualElement(DomDocument document)
+        : DomElement(document, DomName.CreateLocal(DomNamespaces.Html, "p"), DomNodeType.Element)
+    {
+        public override bool Equals(object? obj) => obj is EqualElement;
+
+        public override int GetHashCode() => 0;
+    }
+
+    [Fact(Timeout = 600000)]
     public void ToString_Ignores_Non_Text_And_Partially_Contained_Nodes()
     {
         // A Comment is not a Text node, so a range within it stringifies to empty (per spec).

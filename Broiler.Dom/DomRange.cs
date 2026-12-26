@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   42
-// Annotated:        42/42
+// Relevant units:   43
+// Annotated:        43/43
 // Exempt:           12
-// Human-reviewed:   0/42
+// Human-reviewed:   0/43
 // IP risk:          Low
 // Security risk:    Medium
 // Criteria:         42/0
 // Resource impact:  6/10 max
-// Unverified:       42
+// Unverified:       43
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -312,11 +312,14 @@ public class DomRange : IDisposable
     /// single Text node returns that node's selected substring. An empty or collapsed range, or one
     /// whose boundaries touch only non-Text content, returns the empty string.
     /// </summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s5.5; IP=Low; Security=Medium; Resources=6; Fingerprint=B6CD65
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s5.5; IP=Low; Security=Medium; Resources=6; Fingerprint=1EBB3C
     // Hairs-Falsified-If: when the end Text node's data has been shortened below the end offset, its text is appended twice, once as a contained node and once as the end slice
     // Hairs-Human:        PENDING
     public override string ToString()
     {
+        if (Collapsed)
+            return string.Empty;
+
         // step 2: start and end are the same Text node — return the selected substring.
         if (ReferenceEquals(_startContainer, _endContainer) && _startContainer is DomText onlyText)
             return Slice(onlyText.Data, _startOffset, _endOffset);
@@ -325,18 +328,42 @@ public class DomRange : IDisposable
 
         // step 3: the start node is a Text node — append from the start offset to its end.
         if (_startContainer is DomText startText)
-            sb.Append(Slice(startText.Data, _startOffset, startText.Data.Length));
+        {
+            var data = startText.Data;
+            sb.Append(Slice(data, _startOffset, data.Length));
+        }
 
-        // step 4: append, in tree order, the data of every Text node fully contained in the range.
-        foreach (var node in ResolveCommonAncestor(_startContainer, _endContainer).InclusiveDescendants())
-            if (node is DomText containedText && IsContained(node))
-                sb.Append(containedText.Data);
+        // A host-managed range can have reordered boundaries after a tree mutation.
+        if (CompareBoundaryPoints(_startContainer, _startOffset, _endContainer, _endOffset) < 0)
+        {
+            var root = ResolveCommonAncestor(_startContainer, _endContainer);
+            var first = NodeAfterBoundary(_startContainer, _startOffset, root);
+            var end = _endContainer is DomText
+                ? _endContainer
+                : NodeAfterBoundary(_endContainer, _endOffset, root);
+
+            // Text inside the interval is fully contained. The boundary Text nodes
+            // are handled by their separate slices.
+            for (var node = first; node is not null && !ReferenceEquals(node, end); node = node.NextInTree(root))
+                if (node is DomText text)
+                    sb.Append(text.Data);
+        }
 
         // step 5: the end node is a Text node — append from its start to the end offset.
         if (_endContainer is DomText endText)
             sb.Append(Slice(endText.Data, 0, _endOffset));
 
         return sb.ToString();
+    }
+
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=62E562
+    // Hairs-Human:        PENDING
+    private static DomNode? NodeAfterBoundary(DomNode container, int offset, DomNode root)
+    {
+        if (container.FirstChild is not null && offset < container.ChildNodes.Count)
+            return container.ChildNodes[offset];
+
+        return container.NextInTree(root, skipChildren: true);
     }
 
     // Clamped half-open substring [from, to). The stringifier tolerates a boundary offset that a
@@ -619,12 +646,12 @@ public class DomRange : IDisposable
 
     // ---- §4.5 primitives -------------------------------------------------------
 
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=7193F6
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=059376
     // Hairs-Falsified-If: a Comment or Text node's length is taken as its child count instead of its data length, or a doctype reports a length above 0
     // Hairs-Human:        PENDING
     private static int NodeLength(DomNode node) => node switch
     {
-        DomCharacterData data => data.Data.Length,
+        DomCharacterData data => data.Length,
         DomDocumentType => 0,
         _ => node.ChildNodes.Count,
     };

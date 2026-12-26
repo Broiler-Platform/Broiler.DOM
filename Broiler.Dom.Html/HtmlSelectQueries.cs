@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   12
-// Annotated:        12/12
+// Relevant units:   13
+// Annotated:        13/13
 // Exempt:           0
-// Human-reviewed:   0/12
+// Human-reviewed:   0/13
 // IP risk:          Low
 // Security risk:    Medium
 // Criteria:         12/0
 // Resource impact:  5/10 max
-// Unverified:       12
+// Unverified:       13
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -171,7 +171,7 @@ public static class HtmlSelectQueries
     /// <paramref name="dirtyIndex"/> if valid, otherwise the first option marked "selected"
     /// or <paramref name="isDefaultSelected"/>, otherwise 0 (or -1 if no options exist).
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=4E6661
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=6BC4A7
     // Hairs-Falsified-If: a single select with the selected attribute on two options resolves to the first of them, where the later one is the selected option
     // Hairs-Human:        PENDING
     public static int ResolveSelectedIndex(
@@ -180,7 +180,16 @@ public static class HtmlSelectQueries
         Func<DomElement, bool>? isDefaultSelected = null)
     {
         ArgumentNullException.ThrowIfNull(select);
-        var options = GetOptions(select);
+        return ResolveSelectedIndex(GetOptions(select), dirtyIndex, isDefaultSelected);
+    }
+
+    // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=2; Fingerprint=804F2A
+    // Hairs-Human:        PENDING
+    private static int ResolveSelectedIndex(
+        IReadOnlyList<DomElement> options,
+        int? dirtyIndex,
+        Func<DomElement, bool>? isDefaultSelected)
+    {
         if (options.Count == 0)
             return -1;
 
@@ -200,7 +209,7 @@ public static class HtmlSelectQueries
     /// <summary>
     /// Resolves the current string value of <paramref name="select"/> based on its selected index.
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=C51252
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=DC0704
     // Hairs-Falsified-If: an override that returns null makes the select's value empty instead of falling back to the option's own value
     // Hairs-Human:        PENDING
     public static string ResolveSelectValue(
@@ -211,8 +220,8 @@ public static class HtmlSelectQueries
     {
         ArgumentNullException.ThrowIfNull(select);
         var options = GetOptions(select);
-        var selectedIndex = ResolveSelectedIndex(select, dirtyIndex, isDefaultSelected);
-        if (selectedIndex < 0 || selectedIndex >= options.Count)
+        var selectedIndex = ResolveSelectedIndex(options, dirtyIndex, isDefaultSelected);
+        if (selectedIndex < 0)
             return string.Empty;
 
         var option = options[selectedIndex];
