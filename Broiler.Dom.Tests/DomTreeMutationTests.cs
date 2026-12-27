@@ -277,4 +277,68 @@ public sealed class DomTreeMutationTests
         Assert.Equal([f1, f2], parent.ChildNodes);
         Assert.Empty(frag.ChildNodes);
     }
+
+    [Fact(Timeout = 600000)]
+    public void IndexInParent_Finds_A_Node_Whatever_Moved_Around_It()
+    {
+        var doc = new DomDocument();
+        var parent = doc.CreateElement("div");
+        var random = new Random(1491);
+
+        for (var step = 0; step < 2000; step++)
+        {
+            var count = parent.ChildNodes.Count;
+            if (count > 0 && random.Next(5) < 2)
+                parent.RemoveChild(parent.ChildNodes[random.Next(count)]);
+            else
+                parent.InsertBefore(doc.CreateElement("p"), count == 0 ? null : parent.ChildNodes[random.Next(count)]);
+
+            // Only one node is asked in each step, so that the hints of the others go stale.
+            if (parent.ChildNodes.Count is > 0 and var length)
+            {
+                var index = random.Next(length);
+                Assert.Equal(index, parent.ChildNodes[index].IndexInParent);
+            }
+        }
+
+        for (var index = parent.ChildNodes.Count - 1; index >= 0; index--)
+            Assert.Equal(index, parent.ChildNodes[index].IndexInParent);
+    }
+
+    [Theory(Timeout = 600000)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Deep_Copy_Is_No_Mutation_Of_The_Document(bool import)
+    {
+        var doc = new DomDocument();
+        var source = doc.CreateElement("div");
+        var template = doc.CreateElement("template");
+        template.TemplateContents!.AppendChild(doc.CreateElement("i")).AppendChild(doc.CreateTextNode("inert"));
+        source.AppendChild(doc.CreateElement("p")).AppendChild(doc.CreateTextNode("text"));
+        source.AppendChild(template);
+        doc.AppendChild(source);
+
+        var target = import ? new DomDocument() : doc;
+        var version = target.Version;
+        var records = new List<DomMutationRecord>();
+        target.Mutated += records.Add;
+
+        var copy = (DomElement)(import ? target.ImportNode(source, deep: true) : source.CloneNode(deep: true));
+
+        Assert.Empty(records);
+        Assert.Equal(version, target.Version);
+        Assert.True(copy.IsEqualNode(source));
+        Assert.Null(copy.ParentNode);
+        Assert.All(copy.InclusiveDescendants(), node => Assert.Same(target, node.OwnerDocument));
+        Assert.Same(copy, copy.FirstChild!.ParentNode);
+        Assert.Same(copy.LastChild, copy.FirstChild.NextSibling);
+
+        var contents = ((DomElement)copy.LastChild!).TemplateContents!;
+        Assert.Equal("inert", contents.TextContent);
+        Assert.Same(contents, contents.FirstChild!.ParentNode);
+
+        // Once it exists, a change to the copy is a mutation like any other.
+        copy.AppendChild(target.CreateElement("b"));
+        Assert.Single(records);
+    }
 }

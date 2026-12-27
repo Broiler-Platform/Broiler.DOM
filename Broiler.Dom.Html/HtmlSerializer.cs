@@ -385,7 +385,7 @@ public static class HtmlSerializer
             ? element.LocalName
             : element.TagName;
 
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=F21A22
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=8943B3
     // Hairs-Falsified-If: the canonical adapter returns a non-null GetRawInnerHtml value for some DomNode, so that string is appended to the output with no escaping, or supplies no namespace, so an SVG linearGradient element is written as <lineargradient>
     // Hairs-Human:        PENDING
     private static readonly HtmlSerializationAdapter<DomNode> CanonicalAdapter = new(
@@ -408,9 +408,12 @@ public static class HtmlSerializer
         // written between its tags. Reading ChildNodes here would round-trip every parsed <template>
         // as an empty one. The converse is the part worth knowing: a template assembled through the
         // node API keeps its children on the element, and those are not what comes back out.
-        GetChildren: static node => node is DomElement { TemplateContents: { } contents }
-            ? contents.ChildNodes
-            : node.ChildNodes,
+        // A node without children is not asked for its list, which it would create and keep.
+        GetChildren: static node =>
+        {
+            var parent = node is DomElement { TemplateContents: { } contents } ? contents : node;
+            return parent.FirstChild is null ? [] : parent.ChildNodes;
+        },
         GetAttributes: static node => node is DomElement { HasAttributes: true } element
             ? element.Attributes.Values.Select(static attribute =>
                 new KeyValuePair<string, string>(attribute.QualifiedName, attribute.Value))

@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   49
-// Annotated:        49/49
+// Relevant units:   50
+// Annotated:        50/50
 // Exempt:           8
-// Human-reviewed:   0/49
+// Human-reviewed:   0/50
 // IP risk:          Low
 // Security risk:    High
 // Criteria:         6/6
 // Resource impact:  5/10 max
-// Unverified:       49
+// Unverified:       50
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -76,24 +76,30 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
     // Hairs-Human:        PENDING
     private List<DomNode> OwnChildren() => _children ?? Interlocked.CompareExchange(ref _children, [], null) ?? _children;
 
-    // This node's place among its siblings; it must have a parent. Takes constant time unless a sibling
-    // before it came or went since it was last asked, and a walk from sibling to sibling keeps the
-    // hints right as it goes. Every thread reading an unchanging tree stores the same, correct value.
-    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=F01996
+    // This node's place among its siblings; it must have a parent. Looks at the hint first and then
+    // outward from it, so it takes as many steps as siblings before it came or went since it was last
+    // asked, and a walk from sibling to sibling keeps the hints right as it goes. Every thread reading
+    // an unchanging tree stores the same, correct value.
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=D2F713
     // Hairs-Human:        PENDING
     internal int IndexInParent
     {
         get
         {
             var siblings = ParentNode!._children!;
-            var index = _indexHint;
+            var hint = _indexHint;
 
-            if ((uint)index < (uint)siblings.Count && ReferenceEquals(siblings[index], this))
-                return index;
+            if ((uint)hint < (uint)siblings.Count && ReferenceEquals(siblings[hint], this))
+                return hint;
 
-            for (index = 0; index < siblings.Count; index++)
-                if (ReferenceEquals(siblings[index], this))
-                    return _indexHint = index;
+            var above = Math.Clamp(hint, 0, siblings.Count);
+            for (var below = above - 1; below >= 0 || above < siblings.Count; below--, above++)
+            {
+                if (below >= 0 && ReferenceEquals(siblings[below], this))
+                    return _indexHint = below;
+                if (above < siblings.Count && ReferenceEquals(siblings[above], this))
+                    return _indexHint = above;
+            }
 
             return _indexHint = -1;
         }
@@ -128,6 +134,10 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
         node.ParentNode = this;
         node._indexHint = index;
     }
+
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=587C63
+    // Hairs-Human:        PENDING
+    private void LinkLastChild(DomNode node) => LinkChild(Children.Length, node);
 
     // Hairs-AI:           Origin=Original; IP=Low; Security=Medium; Resources=4; Fingerprint=5C8F9E
     // Hairs-Human:        PENDING
@@ -501,9 +511,11 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
     /// Copies this node and everything below it into <paramref name="document"/>: the deep copy of
     /// both <see cref="CloneNode"/> and <see cref="DomDocument.ImportNode"/>. Each copy gets its
     /// children before it goes into its own parent, and the walk keeps the copies still waiting for
-    /// children on a stack of its own, so that a deep tree does not overflow the thread's.
+    /// children on a stack of its own, so that a deep tree does not overflow the thread's. The copies
+    /// are only linked: nobody has seen them yet, so putting them together is no mutation of the
+    /// document, and neither raises <see cref="DomDocument.Mutated"/> nor counts in its version.
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=060FEE
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=5B4805
     // Hairs-Human:        PENDING
     internal DomNode CopyTree(DomDocument document)
     {
@@ -526,7 +538,7 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
                 if (ReferenceEquals(source, this))
                     return copy;
 
-                parents.Peek().AppendChild(copy);
+                parents.Peek().LinkLastChild(copy);
                 if (source.NextSibling is { } next)
                 {
                     (source, copy) = (next, next.CloneShallow(document));
@@ -544,7 +556,7 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
     /// them would be an empty template. Does nothing for a node that is not an HTML
     /// <c>&lt;template&gt;</c>.
     /// </summary>
-    // Hairs-AI:           Origin=Original; IP=Low; Security=Medium; Resources=5; Fingerprint=C11D8C
+    // Hairs-AI:           Origin=Original; IP=Low; Security=Medium; Resources=5; Fingerprint=DFAE66
     // Hairs-Human:        PENDING
     private void CopyTemplateContentsTo(DomNode copy, DomDocument document)
     {
@@ -555,7 +567,7 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
         }
 
         foreach (var child in contents.ChildNodes)
-            target.AppendChild(child.CopyTree(document));
+            target.LinkLastChild(child.CopyTree(document));
     }
 
     /// <summary>
