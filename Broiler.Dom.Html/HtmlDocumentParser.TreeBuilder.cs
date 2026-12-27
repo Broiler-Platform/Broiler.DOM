@@ -180,7 +180,7 @@ public sealed partial class HtmlDocumentParser
 
             _openElements.Add(_body);
 
-            // A fragment in an SVG or MathML context starts with that context open, where the string
+            // A fragment in a context that markup would not open starts with that context open, where the string
             // wrapper's markup would have opened an HTML element of its name. Nothing is tokenized ahead
             // of the caller's markup, so the tokenizer starts in the data state, which is the state
             // §13.4 gives any context that is not an HTML element; and the parse is past the initial
@@ -428,7 +428,7 @@ public sealed partial class HtmlDocumentParser
         // title in the head. Once the body has started, "in body" processes it with the
         // "in head" rules (HTML §13.2.6.4.7), which insert it at the appropriate place for
         // inserting a node: the current node, or the foster parent in a table. Every
-        // fragment whose context is not the html or head element is past that point
+        // fragment whose context is not the html element is past that point
         // before its markup starts — the string wrapper opens the body, and an SVG or
         // MathML context opens it too. Every title outside a template used to go in the
         // head, so div.innerHTML = '<title>t</title>x' lost the title with the synthetic

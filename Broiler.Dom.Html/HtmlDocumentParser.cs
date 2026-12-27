@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   20
-// Annotated:        20/20
+// Relevant units:   21
+// Annotated:        21/21
 // Exempt:           5
-// Human-reviewed:   0/20
+// Human-reviewed:   0/21
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         18/17
+// Criteria:         19/18
 // Resource impact:  6/10 max
-// Unverified:       20
+// Unverified:       21
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -193,7 +193,7 @@ public sealed partial class HtmlDocumentParser
     /// for a document, never for the synthetic document a fragment is parsed in.
     /// </param>
     /// <param name="fragmentContext">
-    /// For a fragment whose context is an SVG or MathML element: an element of <paramref name="document"/>
+    /// For a fragment whose context markup of its name would not open (<see cref="IsOpenedAsElement"/>): an element of <paramref name="document"/>
     /// standing in for that context, not yet in any tree. It is appended to the body and opened before
     /// the first token, so <paramref name="html"/> must be the caller's markup alone, with no wrapper.
     /// </param>
@@ -226,7 +226,7 @@ public sealed partial class HtmlDocumentParser
     /// <c>setHTMLUnsafe</c> on this path and not to <c>innerHTML</c>, so a caller implementing the
     /// former passes them in and a caller implementing the latter does not.
     /// </param>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=108FD5
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=1C31BE
     // Hairs-Falsified-If: markup that closes the synthetic context element returns an empty fragment, as a p whose innerHTML is set to '<div>x</div>' gets no div
     // Hairs-Human:        PENDING
     public static HtmlFragmentParseResult ParseFragment(string html, string contextTagName, HtmlParseOptions? options)
@@ -236,6 +236,12 @@ public sealed partial class HtmlDocumentParser
 
         if (VoidElements.Contains(contextTagName))
             return new HtmlFragmentParseResult(new DomDocument().CreateDocumentFragment(), []);
+
+        // A head context is parsed "in body" (HTML §13.2.4.1, "reset the insertion mode appropriately":
+        // "in head" is only for a head that is not the context), as a body one is. A wrapper with the head
+        // open put what does not belong in a head in the body beside it, where it was lost.
+        if (contextTagName.Equals("head", StringComparison.OrdinalIgnoreCase))
+            contextTagName = "body";
 
         var (wrapper, contextDepth) = BuildFragmentDocument(contextTagName.ToLowerInvariant(), html);
         var result = ParseDocument(wrapper, null, options, contextDepth, reportParseErrors: false);
@@ -276,7 +282,8 @@ public sealed partial class HtmlDocumentParser
     /// SVG <c>style</c>, <c>title</c> or <c>script</c> context reads its markup as markup.
     /// </para>
     /// <para>
-    /// Any other context is parsed by its local name, as
+    /// An HTML element that is only called <c>svg</c> or <c>math</c> holds HTML. Any other context is
+    /// parsed by its local name, as
     /// <see cref="ParseFragment(string, string, HtmlParseOptions)"/> parses it: an HTML element, and
     /// also an element in another namespace or in none, which the Standard would treat as foreign
     /// content in that namespace. The string overloads always take an HTML element of the name they
@@ -294,14 +301,14 @@ public sealed partial class HtmlDocumentParser
     /// <c>setHTMLUnsafe</c> on this path and not to <c>innerHTML</c>, so a caller implementing the
     /// former passes them in and a caller implementing the latter does not.
     /// </param>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.4; IP=Low; Security=High; Resources=6; Fingerprint=55B3A8
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.4; IP=Low; Security=High; Resources=6; Fingerprint=4EC2C7
     // Hairs-Falsified-If: a fragment parsed for an SVG g holds an HTML rect for '<rect/>', or one parsed for an SVG foreignObject holds an SVG div for '<div>'
     // Hairs-Human:        PENDING
     public static HtmlFragmentParseResult ParseFragment(string html, DomElement context, HtmlParseOptions? options)
     {
         ArgumentNullException.ThrowIfNull(html);
         ArgumentNullException.ThrowIfNull(context);
-        if (!HtmlForeignContent.IsSvgOrMathMl(context))
+        if (!IsOpenedAsElement(context))
             return ParseFragment(html, context.LocalName, options);
 
         // §13.4 creates a start tag token from the context's local name and attributes, for the
@@ -318,6 +325,19 @@ public sealed partial class HtmlDocumentParser
         MoveFragmentChildren(contextCopy, fragment);
         return new HtmlFragmentParseResult(fragment, result.Diagnostics);
     }
+
+    /// <summary>
+    /// Whether a fragment for <paramref name="context"/> has to be parsed with a copy of it open, because
+    /// markup of its name would open another element: an SVG or MathML element, and an HTML element that
+    /// is only called <c>svg</c> or <c>math</c>, as <c>document.createElement('svg')</c> makes one.
+    /// </summary>
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.4; IP=None; Security=High; Resources=0; Fingerprint=5ABC12
+    // Hairs-Falsified-If: markup set on an HTML element named svg is parsed into SVG elements
+    // Hairs-Human:        PENDING
+    internal static bool IsOpenedAsElement(DomElement context) =>
+        HtmlForeignContent.IsSvgOrMathMl(context) ||
+        HtmlForeignContent.IsHtml(context, "svg") ||
+        HtmlForeignContent.IsHtml(context, "math");
 
     // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=3; Fingerprint=B79FD2
     // Hairs-Falsified-If: Children reach the result in reverse order, or one remains under the temporary parse context.
@@ -420,13 +440,12 @@ public sealed partial class HtmlDocumentParser
     /// tells the tree builder where the caller's markup begins, which is the only thing that
     /// distinguishes the context element from an element the input opened itself.
     /// </returns>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=4D3CB0
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=976F41
     // Hairs-Falsified-If: a context name that does not tokenize as a start tag, such as _x, opens no context element, and the fragment then holds the wrapper's '<_x>' text
     // Hairs-Human:        PENDING
     private static (string Wrapper, int ContextDepth) BuildFragmentDocument(string contextTag, string html) => contextTag switch
     {
         "html" => ($"<html>{html}", 1),
-        "head" => ($"<html><head>{html}", 1),
         "body" => ($"<html><head></head><body>{html}", 1),
         "table" => ($"<html><head></head><body><table>{html}", 2),
         "thead" or "tbody" or "tfoot" => ($"<html><head></head><body><table><{contextTag}>{html}", 3),
