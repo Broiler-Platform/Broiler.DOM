@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   35
-// Annotated:        35/35
-// Exempt:           56
-// Human-reviewed:   0/35
+// Relevant units:   36
+// Annotated:        36/36
+// Exempt:           57
+// Human-reviewed:   0/36
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         27/25
+// Criteria:         28/26
 // Resource impact:  6/10 max
-// Unverified:       35
+// Unverified:       36
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -302,6 +302,11 @@ public sealed class HtmlTokenizer
         private Dictionary<string, string>? _attrs; // null until the tag's first attribute
         private readonly StringBuilder _attributeName = new();
         private bool _selfClose, _isEnd;
+
+        // The tag and attribute names read so far. A page repeats a few names thousands of times, and
+        // the tree keeps the string it is given for each element and attribute.
+        private readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>> _names =
+            new HashSet<string>(StringComparer.Ordinal).GetAlternateLookup<ReadOnlySpan<char>>();
 
         // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=6; Fingerprint=823FE6
         // Hairs-Falsified-If: the input <!-- a --!><img src=x onerror=f()>--> becomes one comment token, so the img a spec tokenizer emits after the --!> is hidden in comment data
@@ -1071,6 +1076,31 @@ public sealed class HtmlTokenizer
         // Hairs-Falsified-If: the map treats href and HREF as different keys, so a repeated attribute differing only in case replaces the first value
         // Hairs-Human:        PENDING
         private static Dictionary<string, string> NewAttrs() => new(StringComparer.OrdinalIgnoreCase);
+
+        // The name in the builder, as the one string that this scan uses for it. A name longer than any
+        // that HTML or SVG defines is not worth a lookup and gets a string of its own.
+        // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=2; Fingerprint=DDCA67
+        // Hairs-Falsified-If: a tag or attribute name comes back as another name than the one that was read
+        // Hairs-Human:        PENDING
+        private string NameFrom(StringBuilder builder)
+        {
+            const int longestShared = 32;
+            if (builder.Length > longestShared)
+                return builder.ToString();
+
+            Span<char> characters = stackalloc char[longestShared];
+            characters = characters[..builder.Length];
+            builder.CopyTo(0, characters, characters.Length);
+
+            if (!_names.TryGetValue(characters, out var name))
+            {
+                name = characters.ToString();
+                _names.Set.Add(name);
+            }
+
+            return name;
+        }
+
         // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=062746
         // Hairs-Falsified-If: an attribute or the self-closing flag of one tag appears on the next tag token
         // Hairs-Human:        PENDING
@@ -1084,7 +1114,7 @@ public sealed class HtmlTokenizer
             _av.Clear();
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=3; Fingerprint=5A793B
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=3; Fingerprint=4AD908
         // Hairs-Falsified-If: a repeated attribute replaces the first value, so <a href=x href=y> yields an href of y
         // Hairs-Human:        PENDING
         private void Flush()
@@ -1101,7 +1131,7 @@ public sealed class HtmlTokenizer
             // The downstream decode is gone with it — decoding twice would eat a level of escaping.
             if (_attributeName.Length > 0)
             {
-                var attributeName = _attributeName.ToString();
+                var attributeName = NameFrom(_attributeName);
                 _attrs ??= NewAttrs();
                 if (!_attrs.TryAdd(attributeName, HtmlCharacterReferences.Decode(_av.ToString(), inAttribute: true, _errors, _attributeValueStart)))
                     _errors?.Report("duplicate-attribute", $"<{_tag}> repeats the attribute '{attributeName}'; the first value is kept.", _pos);
@@ -1111,14 +1141,14 @@ public sealed class HtmlTokenizer
             _av.Clear();
         }
 
-        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=D0868D
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=8EE585
         // Hairs-Falsified-If: an end tag such as </textarea> switches the tokenizer into RCDATA, so the markup after it is read as text
         // Hairs-Human:        PENDING
         private HtmlToken TagTok()
         {
             Flush();
 
-            var tagName = _tag.ToString();
+            var tagName = NameFrom(_tag);
             var tok = new HtmlToken(_isEnd ? TokenType.EndTag : TokenType.StartTag, name: tagName, selfClosing: _selfClose, attributes: _attrs)
             {
                 SourceOffset = _tokenStart,

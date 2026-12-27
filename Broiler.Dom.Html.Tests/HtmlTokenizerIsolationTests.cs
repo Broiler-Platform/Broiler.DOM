@@ -53,4 +53,29 @@ public sealed class HtmlTokenizerIsolationTests
         Assert.Equal("first", token.Attributes[name]);
         Assert.Equal(string.Empty, token.Attributes["disabled"]);
     }
+
+    [Fact]
+    public void A_Repeated_Name_Is_One_String()
+    {
+        var tokens = HtmlTokenizer.Tokenize("<p class=a></P><p CLASS=b><pre classes=c>").ToList();
+        Assert.Equal(["p", "p", "p", "pre"], tokens.SkipLast(1).Select(token => token.Name));
+        Assert.Same(tokens[0].Name, tokens[1].Name);
+        Assert.Same(tokens[0].Name, tokens[2].Name);
+
+        var attributeNames = tokens.SelectMany(token => token.Attributes.Keys).ToList();
+        Assert.Equal(["class", "class", "classes"], attributeNames);
+        Assert.Same(attributeNames[0], attributeNames[1]);
+    }
+
+    [Theory]
+    [InlineData(32)]
+    [InlineData(33)]
+    public void Names_Around_The_Longest_Shared_One_Are_Read_Whole(int length)
+    {
+        var name = new string('a', length);
+        var tokens = HtmlTokenizer.Tokenize($"<{name} {name}b=1></{name}>").ToList();
+        Assert.Equal(name, tokens[0].Name);
+        Assert.Equal(name, tokens[1].Name);
+        Assert.Equal(name + "b", Assert.Single(tokens[0].Attributes).Key);
+    }
 }

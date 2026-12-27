@@ -65,4 +65,22 @@ public sealed class HtmlSerializerTests
         div.AppendChild(document.CreateTextNode("a < b"));
         Assert.Contains("a &lt; b", HtmlSerializer.Serialize(div));
     }
+
+    [Fact]
+    public void Serializing_Leaves_No_Child_List_On_A_Node_Without_Children()
+    {
+        // Nothing public tells whether the list exists, and each one would stay as long as its node.
+        var childList = typeof(DomNode).GetField("_children", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        Assert.NotNull(childList);
+
+        var document = new DomDocument();
+        var root = document.CreateElement("div");
+        var empty = root.AppendChild(document.CreateElement("p"));
+        var template = (DomElement)root.AppendChild(document.CreateElement("template"));
+
+        Assert.Equal("<div><p></p><template></template></div>", HtmlSerializer.Serialize(root));
+        Assert.Null(childList.GetValue(empty));
+        Assert.Null(childList.GetValue(template));
+        Assert.Null(childList.GetValue(template.TemplateContents));
+    }
 }

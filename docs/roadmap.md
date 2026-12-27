@@ -158,6 +158,16 @@ element-sibling helpers because the published `Broiler.Dom 0.1.0-preview.1` pred
 2. After the next preview is published, delete the `TextContentOf` bridge and the
    element-sibling helpers in `Broiler.CSS.Dom`, and the inline text aggregation in
    `Broiler.Documents.Html`.
+3. Take this change into the bridge only together with, or after, its change to
+   `CloneDomElement` that upgrades the custom elements of a copy itself
+   (`CustomElementsBinding.UpgradeTree`). `CloneNode(deep)` and `ImportNode(deep)` no longer
+   raise `Mutated` or advance `Version` while they put the copy together: a copy nobody has
+   seen is no mutation of the document, and each one used to drop every cache keyed on
+   `Version`. The bridge upgraded the elements inside a copy on those records. Without them and
+   without its own change, `importNode(template.content, true)` gives elements whose own
+   members are missing until they are inserted. `HtmlTokenizer.Tokenize` is static since the
+   last preview as well, so the two bridge calls on an instance (`ContentSecurityPolicy`,
+   `PreloadScanner`) have to change in the pin bump itself.
 
 **Exit gate:** no bridge copy of `textContent`, document-order comparison, or
 element-traversal accessors remains, and the returned position is a spec bitmask.

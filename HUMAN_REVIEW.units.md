@@ -5,7 +5,7 @@ GENERATED - DO NOT EDIT MANUALLY. Regenerate with
 `CODE-ASSURANCE.md`, `assurance.manifest.json` and every generated source header from the
 product tree.
 
-> **Status: PENDING.** Human-reviewed: 0 of 655 relevant units. `dotnet run --project Broiler.Code/src/Broiler.Code.Review.Cli -c Release -- assurance check --root Broiler.DOM --release`
+> **Status: PENDING.** Human-reviewed: 0 of 657 relevant units. `dotnet run --project Broiler.Code/src/Broiler.Code.Review.Cli -c Release -- assurance check --root Broiler.DOM --release`
 > fails while any relevant unit is without a decision bound to its current fingerprint.
 
 ## 1. How To Use This File
@@ -50,12 +50,12 @@ did, which is the narrower and the more useful of the two.
 | Metric | Value |
 |---|---:|
 | Files scanned | 46 |
-| Code units | 876 |
-| Relevant | 655 |
-| Exempt | 221 |
-| Assessed | 655 of 655 (100%) |
-| Human reviewed | 0 of 655 (0%) |
-| Unverified | 655 |
+| Code units | 879 |
+| Relevant | 657 |
+| Exempt | 222 |
+| Assessed | 657 of 657 (100%) |
+| Human reviewed | 0 of 657 (0%) |
+| Unverified | 657 |
 | Aliases naming a decision | 0 |
 
 ## 4. Review States
@@ -67,11 +67,11 @@ annotations and the current fingerprints; nothing stores them.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 655 |
+| HUMAN_PENDING | 657 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
-| EXEMPT | 221 |
+| EXEMPT | 222 |
 
 ## 5. Aliases In The Tree
 
@@ -106,7 +106,7 @@ relevant units in a state that blocks a release.
 | `Broiler.Dom.Html/HtmlSelectQueries.cs` | 13 | 13 | 0 | 13 | Low | Medium | 12/0 |
 | `Broiler.Dom.Html/HtmlSerializer.cs` | 31 | 19 | 12 | 19 | Low | High | 20/15 |
 | `Broiler.Dom.Html/HtmlTableOperations.cs` | 24 | 24 | 0 | 24 | Low | Medium | 24/0 |
-| `Broiler.Dom.Html/HtmlTokenizer.cs` | 91 | 35 | 56 | 35 | Low | High | 27/25 |
+| `Broiler.Dom.Html/HtmlTokenizer.cs` | 93 | 36 | 57 | 36 | Low | High | 28/26 |
 | `Broiler.Dom/DomAttribute.cs` | 4 | 1 | 3 | 1 | None | None | 0/0 |
 | `Broiler.Dom/DomCharacterData.cs` | 21 | 20 | 1 | 20 | Low | Medium | 9/0 |
 | `Broiler.Dom/DomDocument.cs` | 32 | 29 | 3 | 29 | Low | Medium | 19/0 |
@@ -122,7 +122,7 @@ relevant units in a state that blocks a release.
 | `Broiler.Dom/DomNode.Hierarchy.cs` | 6 | 6 | 0 | 6 | Low | Medium | 4/0 |
 | `Broiler.Dom/DomNode.Position.cs` | 5 | 4 | 1 | 4 | Low | High | 4/4 |
 | `Broiler.Dom/DomNode.TreeMutations.cs` | 16 | 16 | 0 | 16 | Low | Medium | 15/0 |
-| `Broiler.Dom/DomNode.cs` | 57 | 49 | 8 | 49 | Low | High | 6/6 |
+| `Broiler.Dom/DomNode.cs` | 58 | 50 | 8 | 50 | Low | High | 6/6 |
 | `Broiler.Dom/DomNodeCollectionExtensions.cs` | 2 | 2 | 0 | 2 | None | Low | 0/0 |
 | `Broiler.Dom/DomNodeType.cs` | 7 | 1 | 6 | 1 | Low | None | 0/0 |
 | `Broiler.Dom/DomRange.cs` | 55 | 43 | 12 | 43 | Low | Medium | 42/0 |
@@ -481,7 +481,7 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a text child of an element that is not raw text is pushed with rawText true, so its data is written unescaped
 - `Broiler.Dom.Html.HtmlSerializer.IsHtmlNamespace(string?)` in `Broiler.Dom.Html/HtmlSerializer.cs` - Security=High, Spec=none cited, `B8BCA7`, PENDING
   - Falsified if: IsHtmlNamespace returns true for null or for the SVG namespace, so an element in no namespace or an SVG element is lowercased and matched against the void and raw-text sets
-- `Broiler.Dom.Html.HtmlSerializer.CanonicalAdapter` in `Broiler.Dom.Html/HtmlSerializer.cs` - Security=High, Spec=none cited, `F21A22`, PENDING
+- `Broiler.Dom.Html.HtmlSerializer.CanonicalAdapter` in `Broiler.Dom.Html/HtmlSerializer.cs` - Security=High, Spec=none cited, `8943B3`, PENDING
   - Falsified if: the canonical adapter returns a non-null GetRawInnerHtml value for some DomNode, so that string is appended to the output with no escaping, or supplies no namespace, so an SVG linearGradient element is written as <lineargradient>
 - `Broiler.Dom.Html.IHtmlTokenizerFeedback` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5, `A9AD55`, PENDING
   - Falsified if: The two feedback decisions are treated as interchangeable at an integration point where CDATA handling and the namespace of an incoming start tag require different answers.
@@ -507,11 +507,13 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: the input <!-- a --!><img src=x onerror=f()>--> becomes one comment token, so the img a spec tokenizer emits after the --!> is hidden in comment data
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.NewAttrs()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=none cited, `612222`, PENDING
   - Falsified if: the map treats href and HREF as different keys, so a repeated attribute differing only in case replaces the first value
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.NameFrom(StringBuilder)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=none cited, `DDCA67`, PENDING
+  - Falsified if: a tag or attribute name comes back as another name than the one that was read
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.Reset(bool)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=none cited, `062746`, PENDING
   - Falsified if: an attribute or the self-closing flag of one tag appears on the next tag token
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.Flush()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5, `5A793B`, PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.Flush()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5, `4AD908`, PENDING
   - Falsified if: a repeated attribute replaces the first value, so <a href=x href=y> yields an href of y
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.TagTok()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=none cited, `D0868D`, PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.TagTok()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=none cited, `8EE585`, PENDING
   - Falsified if: an end tag such as </textarea> switches the tokenizer into RCDATA, so the markup after it is read as text
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.AtAppropriateEndTag()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=none cited, `3979A0`, PENDING
   - Falsified if: a script run ends at </scriptx> or at </script followed by U+00A0
@@ -607,5 +609,5 @@ An assessment is a comment, so changing one moves no fingerprint anywhere, and n
 mechanical checks that it is right; the check holds its values to their vocabularies and no
 further.
 
-623 of the 655 assessed units declare `Origin=AI`. Reading a declaration is the only thing
+625 of the 657 assessed units declare `Origin=AI`. Reading a declaration is the only thing
 that makes it read.
