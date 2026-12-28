@@ -47,10 +47,10 @@ internal static class HtmlElementNames
     // Hairs-Human:        PENDING
     internal static bool DropsLeadingNewLine(string tag) => tag is "pre" or "listing" or "textarea";
 
-    /// <summary>Whether the qualified name of <paramref name="element"/> is <paramref name="tag"/> in any case, whatever its namespace.</summary>
-    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=ADFDC2
+    /// <summary>Whether the qualified name of <paramref name="element"/> is <paramref name="tag"/> in any ASCII case, whatever its namespace.</summary>
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=BF25B9
     // Hairs-Falsified-If: an element whose name was given in upper case, such as INPUT, does not have the tag input
     // Hairs-Human:        PENDING
     internal static bool HasTag(this DomElement element, string tag) =>
-        string.Equals(element.TagName, tag, StringComparison.OrdinalIgnoreCase);
+        DomNameComparer.AsciiIgnoreCase.Equals(element.TagName, tag);
 }

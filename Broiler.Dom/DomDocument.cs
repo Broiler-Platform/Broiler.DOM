@@ -200,7 +200,7 @@ public sealed class DomDocument : DomNode
 
     /// <summary>
     /// Creates an HTML-namespace element whose local name is <paramref name="localName"/>
-    /// lowercased. Per DOM, <c>createElement</c> takes a local name, so the whole name is
+    /// in ASCII lowercase. Per DOM, <c>createElement</c> takes a local name, so the whole name is
     /// kept verbatim — a ':' in it is an ordinary character, not a prefix separator, and
     /// never an error. That is also what the HTML parser needs: its tokeniser accepts any
     /// character but whitespace, '/' and '&gt;' in a tag name, so markup as unremarkable as
@@ -208,10 +208,10 @@ public sealed class DomDocument : DomNode
     /// otherwise throw here and take down the whole page. Prefix splitting and
     /// namespace validation belong to <see cref="CreateElementNS"/>.
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=2; Fingerprint=003701
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=2; Fingerprint=6EECA9
     // Hairs-Falsified-If: a name containing U+212A KELVIN SIGN is folded to ASCII k, so LIN followed by that sign yields an element whose local name is link
     // Hairs-Human:        PENDING
-    public DomElement CreateElement(string localName) => new(this, DomName.CreateLocal(DomNamespaces.Html, localName.ToLowerInvariant()));
+    public DomElement CreateElement(string localName) => new(this, DomName.CreateLocal(DomNamespaces.Html, DomNameComparer.ToAsciiLower(localName)));
 
     // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=8C8E1C
     // Hairs-Falsified-If: a prefixed qualified name with no namespace yields an element instead of a DomException named NamespaceError
@@ -356,7 +356,7 @@ public sealed class DomDocument : DomNode
     /// <c>getElementsByTagName</c>). The special value <c>"*"</c> matches every
     /// element; matching is otherwise ASCII case-insensitive.
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=CC3DAF
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=469C29
     // Hairs-Falsified-If: a lowercase query matches an SVG element whose qualified name differs in case, such as foreignObject
     // Hairs-Human:        PENDING
     public IReadOnlyList<DomElement> GetElementsByTagName(string qualifiedName)
@@ -368,7 +368,7 @@ public sealed class DomDocument : DomNode
         for (var node = NextInTree(this); node is not null; node = node.NextInTree(this))
         {
             if (node is DomElement element &&
-                (matchAll || string.Equals(element.TagName, qualifiedName, StringComparison.OrdinalIgnoreCase)))
+                (matchAll || DomNameComparer.AsciiIgnoreCase.Equals(element.TagName, qualifiedName)))
                 result.Add(element);
         }
 

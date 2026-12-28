@@ -128,7 +128,7 @@ public sealed class HtmlFormState
     /// Resolves the current effective value of <paramref name="element"/>: the dirty value when set,
     /// or the default value according to its element type and markup content.
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=E67B65
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=9F1154
     // Hairs-Falsified-If: a select's effective value ignores a dirty selected index and reports the option marked selected in markup
     // Hairs-Human:        PENDING
     public string GetEffectiveValue(DomElement element)
@@ -138,7 +138,7 @@ public sealed class HtmlFormState
         if (TryGetDirtyValue(element, out var dirty))
             return dirty ?? string.Empty;
 
-        var tag = element.TagName.ToLowerInvariant();
+        var tag = DomNameComparer.ToAsciiLower(element.TagName);
         if (tag == "textarea")
             return HtmlFormQueries.GetDefaultValue(element);
 

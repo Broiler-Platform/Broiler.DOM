@@ -124,7 +124,7 @@ public static class HtmlTableOperations
     /// <summary>
     /// Returns the table's first child element matching <paramref name="sectionTag"/>, or creates a new one.
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=71A4FB
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=CE4E4F
     // Hairs-Falsified-If: a second section is created when the table already has a child whose tag name matches sectionTag in another ASCII case
     // Hairs-Human:        PENDING
     public static DomElement CreateSection(DomElement table, string sectionTag)
@@ -135,7 +135,7 @@ public static class HtmlTableOperations
         if (existing != null)
             return existing;
 
-        var section = table.OwnerDocument.CreateElement(sectionTag.ToLowerInvariant());
+        var section = table.OwnerDocument.CreateElement(sectionTag);
         table.AppendChild(section);
         return section;
     }

@@ -352,7 +352,7 @@ public sealed partial class HtmlDocumentParser
         /// outside them, where a browser ignores the tag.
         /// </para>
         /// </remarks>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=69D068
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=4FDA45
         // Hairs-Falsified-If: an end tag closes the context of a fragment, so a div whose innerHTML is set to 'a</div>b' loses its b
         // Hairs-Human:        PENDING
         private EndTagPlan PlanEndTag(string tag)
@@ -379,7 +379,7 @@ public sealed partial class HtmlDocumentParser
                 var open = _openElements[index];
                 var name = open.LocalName;
                 var html = HtmlForeignContent.IsHtml(open);
-                if (html && (heading ? Headings.Contains(name) : name.Equals(tag, StringComparison.OrdinalIgnoreCase)))
+                if (html && (heading ? Headings.Contains(name) : name == tag))
                 {
                     if (blocker is null)
                         return new EndTagPlan(EndTagOutcome.Close, index, name, StillOpen: stillOpen);
@@ -429,7 +429,7 @@ public sealed partial class HtmlDocumentParser
         /// builder ignores or stands in for. Elements with an optional end tag are closed without a
         /// report, as the Standard's implied end tags close them.
         /// </summary>
-        // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=74BE2F
+        // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=A8B4F8
         // Hairs-Falsified-If: an end tag that closes exactly its own element with nothing else open inside it is reported as a parse error
         // Hairs-Human:        PENDING
         private static void ReportEndTag(HtmlParseErrorSink errors, EndTagPlan plan, string tag, int offset)
@@ -441,7 +441,7 @@ public sealed partial class HtmlDocumentParser
                         $"</{tag}> also closes {ListElements(stillOpen)}, still open inside it.",
                         offset);
                     break;
-                case EndTagOutcome.Close when !string.Equals(plan.Target, tag, StringComparison.OrdinalIgnoreCase):
+                case EndTagOutcome.Close when plan.Target != tag:
                     errors.Report("unexpected-end-tag", $"</{tag}> closes the open <{plan.Target}>, as a browser does.", offset);
                     break;
                 case EndTagOutcome.NoMatch:
