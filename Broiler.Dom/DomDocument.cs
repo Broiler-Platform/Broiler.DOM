@@ -3,21 +3,22 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   29
-// Annotated:        29/29
-// Exempt:           3
-// Human-reviewed:   0/29
+// Relevant units:   30
+// Annotated:        30/30
+// Exempt:           6
+// Human-reviewed:   0/30
 // IP risk:          Low
 // Security risk:    Medium
-// Criteria:         19/0
+// Criteria:         20/0
 // Resource impact:  6/10 max
-// Unverified:       29
+// Unverified:       30
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 
 namespace Broiler.Dom;
 
@@ -26,7 +27,11 @@ namespace Broiler.Dom;
 // Hairs-Human:        PENDING
 public sealed class DomDocument : DomNode
 {
-    private readonly Dictionary<string, HashSet<DomElement>> _elementsById = new(StringComparer.Ordinal);
+    // The element with an id, or a HashSet of them where several have the same one, which is rare.
+    private readonly Dictionary<string, object> _elementsById = new(StringComparer.Ordinal);
+
+    private readonly Lock _countingChanges = new();
+    private DomNode? _lastChangedNode;
 
     // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=D270C2
     // Hairs-Human:        PENDING
@@ -37,6 +42,34 @@ public sealed class DomDocument : DomNode
     public override DomDocument OwnerDocument => this;
 
     public ulong Version { get; private set; }
+
+    // The node that changed last, while it or an ancestor has changes to count (see DomNode.MarkChanged).
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=C55794
+    // Hairs-Human:        PENDING
+    internal DomNode? LastChangedNode
+    {
+        get => _lastChangedNode;
+        set => _lastChangedNode = value;
+    }
+
+    /// <summary>
+    /// Brings the <see cref="DomNode.TreeVersion"/> of every node up to date. Threads may read versions at
+    /// the same time, and the first one then counts for the others.
+    /// </summary>
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=54DAA7
+    // Hairs-Falsified-If: two threads that read TreeVersion at once after a change count that change twice
+    // Hairs-Human:        PENDING
+    internal void CountChanges()
+    {
+        if (Volatile.Read(ref _lastChangedNode) is null)
+            return;
+
+        lock (_countingChanges)
+        {
+            _lastChangedNode?.CountPendingChanges();
+            Volatile.Write(ref _lastChangedNode, null);
+        }
+    }
 
     // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=44F544
     // Hairs-Falsified-If: a document whose doctype follows a comment child returns null from DocumentType
@@ -114,7 +147,7 @@ public sealed class DomDocument : DomNode
     // Hairs-Human:        PENDING
     public DomElement? Body => DocumentElement?.ChildNodes.OfType<DomElement>().FirstOrDefault(static element => string.Equals(element.LocalName, "body", StringComparison.OrdinalIgnoreCase));
 
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=0B9C25
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=17E0BF
     // Hairs-Falsified-If: adopting a shadow root moves it to another document while its host stays in the old one, where the DOM throws HierarchyRequestError
     // Hairs-Human:        PENDING
     public DomNode AdoptNode(DomNode node)
@@ -129,6 +162,7 @@ public sealed class DomDocument : DomNode
         if (ReferenceEquals(oldDocument, this))
             return node;
 
+        oldDocument.CountChanges();
         node.SetOwnerDocument(this);
         RecordMutation()?.Invoke(new DomMutationRecord(
             DomMutationType.Adoption,
@@ -211,7 +245,7 @@ public sealed class DomDocument : DomNode
         IndexId(newId, element);
     }
 
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=2; Fingerprint=40EBDB
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=2; Fingerprint=31D1F6
     // Hairs-Falsified-If: an element with an empty id attribute is found by GetElementById with the empty string
     // Hairs-Human:        PENDING
     private void IndexId(string? id, DomElement element)
@@ -220,11 +254,14 @@ public sealed class DomDocument : DomNode
             return;
 
         if (!_elementsById.TryGetValue(id, out var elements))
-            _elementsById.Add(id, elements = []);
-        elements.Add(element);
+            _elementsById.Add(id, element);
+        else if (elements is HashSet<DomElement> several)
+            several.Add(element);
+        else if (!ReferenceEquals(elements, element))
+            _elementsById[id] = new HashSet<DomElement> { (DomElement)elements, element };
     }
 
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=0CF9C8
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=16A774
     // Hairs-Falsified-If: taking one of two elements with the same id out of the index takes the other out with it
     // Hairs-Human:        PENDING
     private void UnindexId(string? id, DomElement element)
@@ -232,32 +269,41 @@ public sealed class DomDocument : DomNode
         if (string.IsNullOrEmpty(id) || !_elementsById.TryGetValue(id, out var elements))
             return;
 
-        elements.Remove(element);
-        if (elements.Count == 0)
+        if (elements is HashSet<DomElement> several)
+        {
+            several.Remove(element);
+            if (several.Count == 1)
+                _elementsById[id] = several.First();
+        }
+        else if (ReferenceEquals(elements, element))
+        {
             _elementsById.Remove(id);
+        }
     }
 
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=E08A09
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=309ABA
     // Hairs-Falsified-If: an element inside a subtree that enters the document tree as a whole is not found by GetElementById afterwards
     // Hairs-Human:        PENDING
     internal void IndexSubtree(DomNode root)
     {
         for (DomNode? node = root; node is not null; node = node.NextInTree(root))
         {
+            node.IsInDocumentTree = true;
             if (node is DomElement element)
-                IndexId(element.Id, element);
+                IndexId(element.IndexedId, element);
         }
     }
 
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=B6282F
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=F3B28C
     // Hairs-Falsified-If: an element removed from the document, or one in the shadow tree of a removed host, is kept in memory by the index
     // Hairs-Human:        PENDING
     internal void UnindexSubtree(DomNode root)
     {
         for (DomNode? node = root; node is not null; node = node.NextInTree(root))
         {
+            node.IsInDocumentTree = false;
             if (node is DomElement element)
-                UnindexId(element.Id, element);
+                UnindexId(element.IndexedId, element);
         }
     }
 
@@ -270,17 +316,24 @@ public sealed class DomDocument : DomNode
     /// tree are not. The index behind it therefore holds the elements in the document tree and no
     /// others: a shadow tree leaves with its host, without passing through here.
     /// </remarks>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=6624CB
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=9BB882
     // Hairs-Falsified-If: an element inside a shadow tree is returned, or the first of two elements with the id in tree order is not
     // Hairs-Human:        PENDING
     public DomElement? GetElementById(string id)
     {
-        if (!_elementsById.TryGetValue(id, out var candidates) || candidates.Count == 0)
+        if (!_elementsById.TryGetValue(id, out var elements))
             return null;
 
-        return candidates.Count == 1
-            ? candidates.First()
-            : Descendants().OfType<DomElement>().FirstOrDefault(candidates.Contains);
+        if (elements is not HashSet<DomElement> several)
+            return (DomElement)elements;
+
+        for (var node = NextInTree(this); node is not null; node = node.NextInTree(this))
+        {
+            if (node is DomElement element && several.Contains(element))
+                return element;
+        }
+
+        return null;
     }
 
     /// <summary>

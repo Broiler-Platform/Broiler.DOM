@@ -1,0 +1,290 @@
+// SPDX-FileCopyrightText: 2026 Broiler Platform contributors
+// SPDX-License-Identifier: Apache-2.0
+
+namespace Broiler.Dom.Tests;
+
+/// <summary>
+/// What the id index, the attribute map, the tree versions and the insertion of a fragment must still do
+/// where they take a shorter way than the obvious one.
+/// </summary>
+public sealed class DomScalingTests
+{
+    private static DomDocument CreateDocument(out DomElement root)
+    {
+        var document = new DomDocument();
+        root = document.CreateElement("html");
+        document.AppendChild(root);
+        return document;
+    }
+
+    [Theory(Timeout = 600000)]
+    [InlineData(null, "ID")]
+    [InlineData("urn:x", "id")]
+    public void Only_The_Id_Attribute_Puts_An_Element_In_The_Id_Index(string? namespaceUri, string name)
+    {
+        var document = CreateDocument(out var root);
+        foreach (var elementNamespace in new[] { DomNamespaces.Html, DomNamespaces.Svg })
+        {
+            var element = document.CreateElementNS(elementNamespace, "a");
+            element.SetAttributeNS(namespaceUri, name, "x");
+            root.AppendChild(element);
+            Assert.Null(document.GetElementById("x"));
+
+            element.SetAttributeNS(namespaceUri, name, "y");
+            Assert.Null(document.GetElementById("y"));
+
+            element.SetAttribute(DomName.CreateLocal("id"), "z");
+            element.RemoveAttributeNS(namespaceUri, name);
+            Assert.Same(element, document.GetElementById("z"));
+
+            element.SetAttributeNS(namespaceUri, name, "x");
+            element.Remove();
+            Assert.Null(document.GetElementById("x"));
+            Assert.Null(document.GetElementById("y"));
+            Assert.Null(document.GetElementById("z"));
+        }
+    }
+
+    [Fact(Timeout = 600000)]
+    public void Elements_That_Share_An_Id_Are_Found_In_Tree_Order_As_They_Come_And_Go()
+    {
+        var document = CreateDocument(out var root);
+        var elements = Enumerable.Range(0, 3).Select(_ => document.CreateElement("i")).ToArray();
+        foreach (var element in elements)
+        {
+            element.Id = "x";
+            root.InsertBefore(element, root.FirstChild);
+            Assert.Same(element, document.GetElementById("x"));
+        }
+
+        elements[2].Remove();
+        Assert.Same(elements[1], document.GetElementById("x"));
+        elements[1].Id = "y";
+        Assert.Same(elements[0], document.GetElementById("x"));
+        root.AppendChild(elements[2]);
+        Assert.Same(elements[0], document.GetElementById("x"));
+        elements[0].Remove();
+        Assert.Same(elements[2], document.GetElementById("x"));
+        elements[2].Remove();
+        Assert.Null(document.GetElementById("x"));
+    }
+
+    [Fact(Timeout = 600000)]
+    public void Many_Attributes_Behave_Like_Few()
+    {
+        // Crosses the count from which the map has an index, both ways and with removals anywhere.
+        var element = new DomDocument().CreateElement("p");
+        var expected = new List<(string Name, string Value)>();
+        var random = new Random(1);
+        for (var step = 0; step < 4000; step++)
+        {
+            var name = "a" + random.Next(40);
+            var at = expected.FindIndex(attribute => attribute.Name == name);
+            if (random.Next(1000) < (step / 500 % 2 == 0 ? 750 : 250))
+            {
+                element.SetAttribute(name, "v" + step);
+                if (at < 0)
+                    expected.Add((name, "v" + step));
+                else
+                    expected[at] = (name, "v" + step);
+            }
+            else
+            {
+                Assert.Equal(at >= 0, element.RemoveAttribute(name));
+                if (at >= 0)
+                    expected.RemoveAt(at);
+            }
+
+            Assert.Equal(expected.Count, element.Attributes.Count);
+            foreach (var attribute in expected)
+                Assert.Equal(attribute.Value, element.GetAttribute(attribute.Name));
+            if (step % 10 == 0)
+            {
+                Assert.Equal(expected, element.Attributes.Values.Select(attribute => (attribute.QualifiedName, attribute.Value)));
+                Assert.True(element.IsEqualNode(element.CloneNode()));
+            }
+        }
+    }
+
+    [Fact(Timeout = 600000)]
+    public void Attributes_Of_A_Copy_Are_Its_Own()
+    {
+        var element = new DomDocument().CreateElement("p");
+        element.SetAttribute("a", "1");
+        var copy = (DomElement)element.CloneNode();
+        copy.SetAttribute("a", "2");
+        element.SetAttribute("b", "1");
+
+        Assert.Equal("1", element.GetAttribute("a"));
+        Assert.Equal(["a"], copy.AttributeQualifiedNames);
+    }
+
+    [Theory(Timeout = 600000)]
+    [InlineData(1)]
+    [InlineData(5)]
+    [InlineData(1000)]
+    public void Tree_Versions_Count_Every_Change_Once_However_Rarely_They_Are_Read(int readEvery)
+    {
+        // Compared with counting each change at once in the node and all its ancestors.
+        var random = new Random(readEvery);
+        var documents = new[] { new DomDocument(), new DomDocument() };
+        var nodes = new List<DomNode>();
+        var expected = new Dictionary<DomNode, ulong>();
+        foreach (var document in documents)
+        {
+            expected[document] = 0;
+            for (var i = 0; i < 25; i++)
+            {
+                DomNode node = i % 8 == 7 ? document.CreateDocumentFragment() : document.CreateElement(i % 8 == 3 ? "template" : "i");
+                nodes.Add(node);
+                if (node is DomElement { TemplateContents: { } contents })
+                    nodes.Add(contents);
+            }
+        }
+
+        foreach (var node in nodes)
+            expected[node] = 0;
+
+        void Count(DomNode? changed)
+        {
+            foreach (var node in changed?.InclusiveAncestors() ?? [])
+                expected[node]++;
+        }
+
+
+        for (var step = 1; step <= 6000; step++)
+        {
+            var node = nodes[random.Next(nodes.Count)];
+            var other = random.Next(20) == 0 ? documents[random.Next(2)] : nodes[random.Next(nodes.Count)];
+            switch (random.Next(6))
+            {
+                case 0 when node is DomElement element:
+                    element.SetAttribute("a", step.ToString());
+                    Count(element);
+                    break;
+                case 1 when node.ParentNode is { } parent:
+                    node.Remove();
+                    Count(parent);
+                    break;
+                case 2 when node.ParentNode is { } from && node is DomElement && other is not DomDocument &&
+                    !node.Contains(other) && ReferenceEquals(node.GetRootNode(), other.GetRootNode()) &&
+                    !(ReferenceEquals(from, other) && node.NextSibling is null):
+                    Count(from);
+                    if (!ReferenceEquals(from, other))
+                    {
+                        // The two parents each count the move, whichever tree position they have.
+                        other.MoveBefore(node, null);
+                        Count(other);
+                    }
+                    else
+                    {
+                        other.MoveBefore(node, null);
+                    }
+
+                    break;
+                case 3 when node is DomDocumentFragment && node.ParentNode is null && other is not DomDocument:
+                    var children = node.ChildNodes.ToArray();
+                    try
+                    {
+                        other.AppendChild(node);
+                    }
+                    catch (DomException)
+                    {
+                        break;
+                    }
+
+                    foreach (var _ in children)
+                    {
+                        Count(node);
+                        Count(other);
+                    }
+
+                    break;
+                case 4 when node.FirstChild is not null && random.Next(10) == 0:
+                    node.ReplaceChildren();
+                    Count(node);
+                    break;
+                default:
+                    if (node is not DomElement || other is DomDocument { DocumentElement: not null } || ReferenceEquals(node.ParentNode, other))
+                        break;
+                    var before = node.ParentNode;
+                    try
+                    {
+                        other.AppendChild(node);
+                    }
+                    catch (DomException)
+                    {
+                        break;
+                    }
+
+                    // The removal was counted before the node had its new parent.
+                    var now = node.ParentNode;
+                    Count(before);
+                    Count(now);
+                    break;
+            }
+
+            if (step % readEvery == 0)
+            {
+                foreach (var (counted, version) in expected.OrderBy(_ => random.Next()))
+                    Assert.Equal(version, counted.TreeVersion);
+            }
+        }
+    }
+
+    [Fact(Timeout = 600000)]
+    public void Threads_That_Read_Tree_Versions_At_Once_Count_A_Change_Once()
+    {
+        var document = CreateDocument(out var root);
+        DomNode deepest = root;
+        for (var i = 0; i < 200; i++)
+            deepest = deepest.AppendChild(document.CreateElement("i"));
+        var version = document.TreeVersion;
+
+        for (var round = 1UL; round <= 200; round++)
+        {
+            ((DomElement)deepest).SetAttribute("a", round.ToString());
+            Parallel.For(0, 4, _ => Assert.Equal(version + round, document.TreeVersion));
+        }
+    }
+
+    [Fact(Timeout = 600000)]
+    public void A_Fragments_Children_Keep_Their_Order_And_Each_Report_Leaving_And_Arriving()
+    {
+        var document = CreateDocument(out var root);
+        var last = root.AppendChild(document.CreateElement("last"));
+        var fragment = document.CreateDocumentFragment();
+        var children = Enumerable.Range(0, 4).Select(i => fragment.AppendChild(document.CreateElement("c" + i))).ToArray();
+        var records = new List<DomMutationRecord>();
+        document.Mutated += records.Add;
+
+        root.InsertBefore(fragment, last);
+
+        Assert.Equal([.. children, last], root.ChildNodes);
+        Assert.Empty(fragment.ChildNodes);
+        Assert.Equal(children.Reverse(), records.Take(4).Select(record => record.RemovedNodes!.Single()));
+        Assert.Equal(children, records.Skip(4).Select(record => record.AddedNodes!.Single()));
+        Assert.All(records.Take(4), record => Assert.Same(fragment, record.Target));
+    }
+
+    [Fact(Timeout = 600000)]
+    public void A_Fragments_Child_That_A_Handler_Moves_Away_Still_Ends_Up_In_Place()
+    {
+        var document = CreateDocument(out var root);
+        var fragment = document.CreateDocumentFragment();
+        var first = fragment.AppendChild(document.CreateElement("a"));
+        var second = fragment.AppendChild(document.CreateElement("b"));
+        var elsewhere = document.CreateElement("div");
+        void MoveFirst(DomMutationRecord record)
+        {
+            document.Mutated -= MoveFirst;
+            elsewhere.AppendChild(first);
+        }
+
+        document.Mutated += MoveFirst;
+        root.AppendChild(fragment);
+
+        Assert.Equal([first, second], root.ChildNodes);
+        Assert.Empty(elsewhere.ChildNodes);
+    }
+}
