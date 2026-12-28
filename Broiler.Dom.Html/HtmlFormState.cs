@@ -442,7 +442,7 @@ public sealed class HtmlFormState
     /// <summary>
     /// Resets the dirty state of <paramref name="control"/> to default values per HTML §4.10.21.
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=EC9B42
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=733259
     // Hairs-Falsified-If: after a reset, an option of the select keeps the dirty selectedness that script gave it
     // Hairs-Human:        PENDING
     public void ResetControl(DomElement control)
@@ -461,11 +461,11 @@ public sealed class HtmlFormState
             state.DefaultSelected = false;
         }
 
-        if (string.Equals(control.TagName, "select", StringComparison.OrdinalIgnoreCase))
+        if (control.HasTag("select"))
         {
             foreach (var option in control.InclusiveDescendants().OfType<DomElement>())
             {
-                if (string.Equals(option.TagName, "option", StringComparison.OrdinalIgnoreCase))
+                if (option.HasTag("option"))
                     ClearDirtyOptionSelected(option);
             }
         }

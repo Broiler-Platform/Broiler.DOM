@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   15
-// Annotated:        15/15
+// Relevant units:   14
+// Annotated:        14/14
 // Exempt:           1
-// Human-reviewed:   0/15
+// Human-reviewed:   0/14
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         13/11
+// Criteria:         12/11
 // Resource impact:  5/10 max
-// Unverified:       15
+// Unverified:       14
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -318,19 +318,6 @@ public sealed partial class HtmlDocumentParser
             _formattingElements.Insert(old < place ? place - 1 : place, inside);
             _openElements.RemoveAt(open);
             _openElements.Insert(_openElements.LastIndexOf(blockElement) + 1, inside);
-        }
-
-        // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=4; Fingerprint=7248E5
-        // Hairs-Falsified-If: the children come out in another order
-        // Hairs-Human:        PENDING
-        private static void MoveChildren(DomElement from, DomElement to)
-        {
-            // From the end, where a removal moves no sibling up.
-            DomNode[] children = [.. from.ChildNodes];
-            for (var i = children.Length - 1; i >= 0; i--)
-                from.RemoveChild(children[i]);
-            foreach (var child in children)
-                to.AppendChild(child);
         }
     }
 }

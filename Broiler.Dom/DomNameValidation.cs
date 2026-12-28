@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   10
-// Annotated:        10/10
+// Relevant units:   8
+// Annotated:        8/8
 // Exempt:           0
-// Human-reviewed:   0/10
+// Human-reviewed:   0/8
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         10/10
+// Criteria:         8/8
 // Resource impact:  3/10 max
-// Unverified:       10
+// Unverified:       8
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -59,25 +59,16 @@ public static partial class DomNameValidation
     [GeneratedRegex(@"^[\p{L}_][\p{L}\p{N}_.\-]*(?::[\p{L}_][\p{L}\p{N}_.\-]*)?$")]
     private static partial Regex ValidXmlQualifiedNamePatternRegex();
 
-    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=3; Fingerprint=5D58B4
-    // Hairs-Falsified-If: ValidateElementName tests names against an instance other than the pattern ValidXmlNamePatternRegex declares, so it accepts a name that pattern refuses
-    // Hairs-Human:        PENDING
-    private static readonly Regex ValidXmlNamePattern = ValidXmlNamePatternRegex();
-    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=3; Fingerprint=7348DA
-    // Hairs-Falsified-If: ValidateQualifiedName tests names against an instance other than the pattern ValidXmlQualifiedNamePatternRegex declares, so it accepts a name that pattern refuses
-    // Hairs-Human:        PENDING
-    private static readonly Regex ValidXmlQualifiedNamePattern = ValidXmlQualifiedNamePatternRegex();
-
     /// <summary>
     /// Validates an element/doctype name per the XML spec.
     /// Throws a <see cref="DomException"/> with <c>InvalidCharacterError</c> for invalid names.
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=C65367
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=5E63C6
     // Hairs-Falsified-If: a name with an interior space, such as img src, returns without InvalidCharacterError
     // Hairs-Human:        PENDING
     public static void ValidateElementName(string name)
     {
-        if (string.IsNullOrEmpty(name) || name.Contains('\0') || !ValidXmlNamePattern.IsMatch(name))
+        if (string.IsNullOrEmpty(name) || name.Contains('\0') || !ValidXmlNamePatternRegex().IsMatch(name))
             throw DomException.InvalidCharacter($"Failed to execute 'createElement': The tag name provided ('{name}') is not a valid name.");
     }
 
@@ -86,7 +77,7 @@ public static partial class DomNameValidation
     /// Throws a <see cref="DomException"/> with <c>NamespaceError</c> for namespace
     /// violations, or <c>InvalidCharacterError</c> for invalid name characters.
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=BD75EF
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=F0BCEA
     // Hairs-Falsified-If: an unprefixed name such as foo passes in the XMLNS namespace without NamespaceError, because the method returns before its xmlns checks when the name has no colon
     // Hairs-Human:        PENDING
     public static void ValidateQualifiedName(string qualifiedName, string? ns)
@@ -100,7 +91,7 @@ public static partial class DomNameValidation
             throw DomException.Namespace($"Failed to execute 'createElementNS': The qualified name provided ('{qualifiedName}') has an empty local name.");
 
         // Validate the name characters (allows one optional colon for prefix:localName).
-        if (string.IsNullOrEmpty(qualifiedName) || !ValidXmlQualifiedNamePattern.IsMatch(qualifiedName))
+        if (string.IsNullOrEmpty(qualifiedName) || !ValidXmlQualifiedNamePatternRegex().IsMatch(qualifiedName))
             throw DomException.InvalidCharacter($"Failed to execute 'createElementNS': The qualified name provided ('{qualifiedName}') is not a valid name.");
 
         var colonIndex = qualifiedName.IndexOf(':');

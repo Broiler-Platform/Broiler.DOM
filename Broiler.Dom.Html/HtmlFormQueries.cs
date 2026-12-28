@@ -93,26 +93,26 @@ public static class HtmlFormQueries
     /// <summary>
     /// Checks whether <paramref name="element"/> is an <c>&lt;input type="radio"&gt;</c>.
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=0E7DB8
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=2B0F51
     // Hairs-Falsified-If: an input whose type attribute is 'RADIO' in upper case is not reported as a radio
     // Hairs-Human:        PENDING
     public static bool IsRadioInput(DomElement element)
     {
         ArgumentNullException.ThrowIfNull(element);
-        return string.Equals(element.TagName, "input", StringComparison.OrdinalIgnoreCase) &&
+        return element.HasTag("input") &&
                string.Equals(element.GetAttributeByQualifiedName("type"), "radio", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
     /// Checks whether <paramref name="element"/> is an <c>&lt;input type="checkbox"&gt;</c>.
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=7A1FF9
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=1; Fingerprint=6C8EFA
     // Hairs-Falsified-If: an input whose type attribute is 'CHECKBOX' in upper case is not reported as a checkbox
     // Hairs-Human:        PENDING
     public static bool IsCheckboxInput(DomElement element)
     {
         ArgumentNullException.ThrowIfNull(element);
-        return string.Equals(element.TagName, "input", StringComparison.OrdinalIgnoreCase) &&
+        return element.HasTag("input") &&
                string.Equals(element.GetAttributeByQualifiedName("type"), "checkbox", StringComparison.OrdinalIgnoreCase);
     }
 
@@ -150,14 +150,14 @@ public static class HtmlFormQueries
         FormsWithOutsideControls.AddOrUpdate(form, form);
     }
 
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=F94C0E
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=E5ECE9
     // Hairs-Falsified-If: a form that the control is in, but not as a child, is not found
     // Hairs-Human:        PENDING
     private static DomElement? GetFormAround(DomElement control)
     {
         for (var ancestor = control.ParentElement; ancestor != null; ancestor = ancestor.ParentElement)
         {
-            if (string.Equals(ancestor.TagName, "form", StringComparison.OrdinalIgnoreCase))
+            if (ancestor.HasTag("form"))
                 return ancestor;
         }
 
@@ -175,7 +175,7 @@ public static class HtmlFormQueries
     /// the one that was there then: one that a script moves into another form belongs to that. The
     /// Standard gives up the parser's form as soon as a control is moved at all, which is not seen here.
     /// </remarks>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=9A7D7E
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=1DAB8C
     // Hairs-Falsified-If: a disconnected control that carries a form attribute and sits inside a form gets no owner instead of that ancestor form
     // Hairs-Human:        PENDING
     public static DomElement? GetFormOwner(DomElement control)
@@ -189,14 +189,14 @@ public static class HtmlFormQueries
             if (root is DomDocument doc)
             {
                 var candidate = doc.GetElementById(formId);
-                return candidate is not null && string.Equals(candidate.TagName, "form", StringComparison.OrdinalIgnoreCase)
+                return candidate is not null && candidate.HasTag("form")
                     ? candidate
                     : null;
             }
 
             foreach (var el in root.InclusiveDescendants().OfType<DomElement>())
             {
-                if (string.Equals(el.TagName, "form", StringComparison.OrdinalIgnoreCase) &&
+                if (el.HasTag("form") &&
                     string.Equals(el.Id, formId, StringComparison.Ordinal))
                 {
                     return el;
@@ -281,7 +281,7 @@ public static class HtmlFormQueries
     /// Checks whether <paramref name="control"/> is disabled by its own <c>disabled</c> attribute
     /// or by an ancestor <c>&lt;fieldset disabled&gt;</c> (HTML §4.10.15).
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=124E11
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=561180
     // Hairs-Falsified-If: an input inside a span within the first legend of a disabled fieldset is reported disabled
     // Hairs-Human:        PENDING
     public static bool IsFormControlDisabled(DomElement control)
@@ -292,12 +292,12 @@ public static class HtmlFormQueries
 
         for (var ancestor = control.ParentElement; ancestor != null; ancestor = ancestor.ParentElement)
         {
-            if (string.Equals(ancestor.TagName, "fieldset", StringComparison.OrdinalIgnoreCase) &&
+            if (ancestor.HasTag("fieldset") &&
                 ancestor.HasAttributeByQualifiedName("disabled"))
             {
                 // Elements inside the first <legend> child of a fieldset are not disabled by that fieldset.
                 if (control.ParentElement is DomElement parent &&
-                    string.Equals(parent.TagName, "legend", StringComparison.OrdinalIgnoreCase) &&
+                    parent.HasTag("legend") &&
                     ReferenceEquals(parent.ParentElement, ancestor) &&
                     ReferenceEquals(ancestor.FirstElementChild, parent))
                 {
@@ -315,13 +315,13 @@ public static class HtmlFormQueries
     /// Gets the default value of <paramref name="control"/>: child text content for <c>&lt;textarea&gt;</c>,
     /// or the <c>value</c> content attribute for other controls (HTML §4.10.11, §4.10.5.1.1).
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=AD3643
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=276C24
     // Hairs-Falsified-If: a textarea's default value includes text from a nested element or a comment rather than only its direct text children
     // Hairs-Human:        PENDING
     public static string GetDefaultValue(DomElement control)
     {
         ArgumentNullException.ThrowIfNull(control);
-        if (string.Equals(control.TagName, "textarea", StringComparison.OrdinalIgnoreCase))
+        if (control.HasTag("textarea"))
         {
             var sb = new System.Text.StringBuilder();
             foreach (var child in control.ChildNodes)

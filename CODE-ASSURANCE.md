@@ -19,12 +19,12 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 | Files scanned | 46 |
 | Files not covered | 0 |
 | Files carrying an annotation | 46 |
-| Code units | 902 |
-| Relevant | 671 |
+| Code units | 904 |
+| Relevant | 673 |
 | Exempt by predicate | 231 |
-| Annotated | 671 of 671 (100%) |
-| Human reviewed | 0 of 671 (0%) |
-| Unverified | 671 |
+| Annotated | 673 of 673 (100%) |
+| Human reviewed | 0 of 673 (0%) |
+| Unverified | 673 |
 
 ## Review states
 
@@ -32,7 +32,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 671 |
+| HUMAN_PENDING | 673 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
@@ -42,8 +42,8 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 
 | Value | Units |
 |---|---:|
-| None | 259 |
-| Low | 420 |
+| None | 262 |
+| Low | 419 |
 | Medium | 0 |
 | High | 0 |
 | Unknown | 0 |
@@ -54,9 +54,9 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 | Value | Units |
 |---|---:|
 | None | 13 |
-| Low | 85 |
-| Medium | 357 |
-| High | 224 |
+| Low | 84 |
+| Medium | 362 |
+| High | 222 |
 | Critical | 0 |
 | *not annotated* | 0 |
 
@@ -66,7 +66,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | Maximum | 6 / 10 |
 | Average over annotated units | 2.5 / 10 |
-| Units scored | 671 |
+| Units scored | 673 |
 
 ## High-security review areas
 
@@ -182,7 +182,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 - `Broiler.Dom.Html.HtmlDocumentParser.ParseFragment(string, DomElement)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.ParseFragment(string, DomElement, HtmlParseOptions?)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.IsOpenedAsElement(DomElement)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
-- `Broiler.Dom.Html.HtmlDocumentParser.MoveFragmentChildren(DomNode, DomDocumentFragment)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.MoveChildren(DomNode, DomNode)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.DefaultOptions` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.StaysInInitialInsertionMode(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.IsWhitespace(string?)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
@@ -277,8 +277,6 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 - `Broiler.Dom.DomNameValidation` in `Broiler.Dom/DomNameValidation.cs` - Security=High, human line PENDING
 - `Broiler.Dom.DomNameValidation.ValidXmlNamePatternRegex()` in `Broiler.Dom/DomNameValidation.cs` - Security=High, human line PENDING
 - `Broiler.Dom.DomNameValidation.ValidXmlQualifiedNamePatternRegex()` in `Broiler.Dom/DomNameValidation.cs` - Security=High, human line PENDING
-- `Broiler.Dom.DomNameValidation.ValidXmlNamePattern` in `Broiler.Dom/DomNameValidation.cs` - Security=High, human line PENDING
-- `Broiler.Dom.DomNameValidation.ValidXmlQualifiedNamePattern` in `Broiler.Dom/DomNameValidation.cs` - Security=High, human line PENDING
 - `Broiler.Dom.DomNameValidation.ValidateElementName(string)` in `Broiler.Dom/DomNameValidation.cs` - Security=High, human line PENDING
 - `Broiler.Dom.DomNameValidation.ValidateQualifiedName(string, string?)` in `Broiler.Dom/DomNameValidation.cs` - Security=High, human line PENDING
 - `Broiler.Dom.DomNameValidation.ValidCustomElementNamePatternRegex()` in `Broiler.Dom/DomNameValidation.cs` - Security=High, human line PENDING
@@ -299,8 +297,8 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 
 | Metric | Value |
 |---|---:|
-| Units carrying a criterion | 534 |
-| Units required to carry one | 224 |
+| Units carrying a criterion | 536 |
+| Units required to carry one | 222 |
 | Required and missing | 0 |
 
 A `// Hairs-Falsified-If:` line states, at the declaration, the observation that would make
@@ -351,7 +349,7 @@ through a `<Compile Include>` it states, is left out of the record.
 ## Change detection
 
 `assurance.manifest.json` lists **every** code unit in the 2 covered assemblies -
-902 of them, exempt and relevant alike - with the fingerprint of its declaration.
+904 of them, exempt and relevant alike - with the fingerprint of its declaration.
 This manifest is a change-detection record, not a review. A unit listed there is watched, not reviewed:
 the entry records what the declaration's tokens hashed to when the generator last ran, and
 nothing else. What the manifest adds is that a unit the exemption predicate treats as

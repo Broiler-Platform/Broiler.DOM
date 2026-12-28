@@ -47,7 +47,7 @@ public static class HtmlDocumentQueries
     /// the tree, so a descendant walk never reaches one. The token overload cannot rely on that —
     /// it never builds a tree — which is why it counts template depth itself.
     /// </remarks>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.2.3; IP=Low; Security=Medium; Resources=6; Fingerprint=D24DA9
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.2.3; IP=Low; Security=Medium; Resources=6; Fingerprint=230132
     // Hairs-Falsified-If: a <base> with a non-blank href is passed over in favour of one later in tree order
     // Hairs-Human:        PENDING
     public static string? GetEffectiveBaseHref(DomNode root)
@@ -56,7 +56,7 @@ public static class HtmlDocumentQueries
 
         foreach (var element in root.InclusiveDescendants().OfType<DomElement>())
         {
-            if (string.Equals(element.TagName, "base", StringComparison.OrdinalIgnoreCase) &&
+            if (element.HasTag("base") &&
                 element.GetAttributeByQualifiedName("href") is { } href &&
                 !string.IsNullOrWhiteSpace(href))
             {

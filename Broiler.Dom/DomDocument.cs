@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   30
-// Annotated:        30/30
+// Relevant units:   31
+// Annotated:        31/31
 // Exempt:           6
-// Human-reviewed:   0/30
+// Human-reviewed:   0/31
 // IP risk:          Low
 // Security risk:    Medium
-// Criteria:         20/0
+// Criteria:         21/0
 // Resource impact:  6/10 max
-// Unverified:       30
+// Unverified:       31
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -137,15 +137,29 @@ public sealed class DomDocument : DomNode
     // Hairs-Human:        PENDING
     public DomElement? DocumentElement => FirstElementChild;
 
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=E40AE3
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=B1420D
     // Hairs-Falsified-If: Head returns an element outside the HTML namespace, such as an SVG element named head placed before the HTML head
     // Hairs-Human:        PENDING
-    public DomElement? Head => DocumentElement?.ChildNodes.OfType<DomElement>().FirstOrDefault(static element => string.Equals(element.LocalName, "head", StringComparison.OrdinalIgnoreCase));
+    public DomElement? Head => ChildOfDocumentElement("head");
 
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=C3D22D
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=E4DC09
     // Hairs-Falsified-If: a document element whose first body-or-frameset child is a frameset makes Body return null instead of that frameset
     // Hairs-Human:        PENDING
-    public DomElement? Body => DocumentElement?.ChildNodes.OfType<DomElement>().FirstOrDefault(static element => string.Equals(element.LocalName, "body", StringComparison.OrdinalIgnoreCase));
+    public DomElement? Body => ChildOfDocumentElement("body");
+
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=C80B5C
+    // Hairs-Falsified-If: a second body element is returned instead of the first
+    // Hairs-Human:        PENDING
+    private DomElement? ChildOfDocumentElement(string localName)
+    {
+        for (var child = DocumentElement?.FirstElementChild; child is not null; child = child.NextElementSibling)
+        {
+            if (string.Equals(child.LocalName, localName, StringComparison.OrdinalIgnoreCase))
+                return child;
+        }
+
+        return null;
+    }
 
     // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=17E0BF
     // Hairs-Falsified-If: adopting a shadow root moves it to another document while its host stays in the old one, where the DOM throws HierarchyRequestError

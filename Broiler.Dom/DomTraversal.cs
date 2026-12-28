@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   28
-// Annotated:        28/28
+// Relevant units:   29
+// Annotated:        29/29
 // Exempt:           20
-// Human-reviewed:   0/28
+// Human-reviewed:   0/29
 // IP risk:          Low
 // Security risk:    Medium
-// Criteria:         25/0
+// Criteria:         26/0
 // Resource impact:  6/10 max
-// Unverified:       28
+// Unverified:       29
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -97,21 +97,27 @@ public sealed class DomTreeWalker
         return null;
     }
 
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6; IP=Low; Security=Medium; Resources=1; Fingerprint=05F278
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6; IP=Low; Security=Medium; Resources=1; Fingerprint=4B3EEB
     // Hairs-Falsified-If: a filter that calls this walker's nextNode() re-entrantly is run to completion instead of being refused with InvalidStateError, so the nested call moves CurrentNode mid-traversal
     // Hairs-Human:        PENDING
-    private DomFilterResult Evaluate(DomNode node)
+    private DomFilterResult Evaluate(DomNode node) => Evaluate(node, WhatToShow, _filter);
+
+    /// <summary>What a walker or an iterator does with <paramref name="node"/> (DOM §6 "filter").</summary>
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=2FEDDB
+    // Hairs-Falsified-If: the filter is called for a node that whatToShow leaves out
+    // Hairs-Human:        PENDING
+    internal static DomFilterResult Evaluate(DomNode node, DomWhatToShow whatToShow, Func<DomNode, DomFilterResult>? filter)
     {
-        if ((WhatToShow & ShowFlag(node.NodeType)) == 0)
+        if ((whatToShow & ShowFlag(node.NodeType)) == 0)
             return DomFilterResult.Skip;
 
-        return _filter?.Invoke(node) ?? DomFilterResult.Accept;
+        return filter?.Invoke(node) ?? DomFilterResult.Accept;
     }
 
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6; IP=Low; Security=Low; Resources=0; Fingerprint=8CB959
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6; IP=Low; Security=Low; Resources=0; Fingerprint=BEF340
     // Hairs-Falsified-If: a DocumentType node maps to no flag, so a traversal with DomWhatToShow.All never returns the doctype although node type 10 corresponds to bit 0x200
     // Hairs-Human:        PENDING
-    internal static DomWhatToShow ShowFlag(DomNodeType nodeType) => nodeType switch
+    private static DomWhatToShow ShowFlag(DomNodeType nodeType) => nodeType switch
     {
         DomNodeType.Element => DomWhatToShow.Element,
         DomNodeType.Text => DomWhatToShow.Text,
@@ -462,14 +468,8 @@ public sealed class DomNodeIterator : IDisposable
         }
     }
 
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6; IP=Low; Security=Medium; Resources=1; Fingerprint=435CCE
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6; IP=Low; Security=Medium; Resources=1; Fingerprint=87531D
     // Hairs-Falsified-If: a filter that calls this iterator's nextNode() re-entrantly is run to completion instead of being refused with InvalidStateError, so the nested call moves ReferenceNode mid-traversal
     // Hairs-Human:        PENDING
-    private DomFilterResult Evaluate(DomNode node)
-    {
-        if ((WhatToShow & DomTreeWalker.ShowFlag(node.NodeType)) == 0)
-            return DomFilterResult.Skip;
-
-        return _filter?.Invoke(node) ?? DomFilterResult.Accept;
-    }
+    private DomFilterResult Evaluate(DomNode node) => DomTreeWalker.Evaluate(node, WhatToShow, _filter);
 }

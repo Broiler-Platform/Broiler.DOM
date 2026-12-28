@@ -38,7 +38,7 @@ public static class HtmlSelectQueries
     /// Collects all descendant &lt;option&gt; elements of <paramref name="select"/> in tree order,
     /// recursing into containers such as &lt;optgroup&gt;.
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=667571
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=E3E6B7
     // Hairs-Falsified-If: an option inside an optgroup is missing from the returned list, or an option nested inside another option is in it
     // Hairs-Human:        PENDING
     public static IReadOnlyList<DomElement> GetOptions(DomElement select)
@@ -48,7 +48,7 @@ public static class HtmlSelectQueries
         var options = new List<DomElement>();
         for (var node = select.FirstChild; node is not null;)
         {
-            if (node is DomElement element && string.Equals(element.TagName, "option", StringComparison.OrdinalIgnoreCase))
+            if (node is DomElement element && element.HasTag("option"))
             {
                 // Not looked into: an option inside this one is part of it, not an option of the select.
                 options.Add(element);
