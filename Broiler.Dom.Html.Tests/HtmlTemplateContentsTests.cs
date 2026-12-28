@@ -155,6 +155,13 @@ public sealed class HtmlTemplateContentsTests
         Assert.Equal(["id"], document.Body!.AttributeQualifiedNames);
     }
 
+    /// <summary>They do reach it after the end tag, and in an SVG element that is only called template.</summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("<template></template><body class=x>")]
+    [InlineData("<svg><template><foreignObject><body class=x>")]
+    public void A_Body_Tag_Outside_Of_A_Template_Reaches_The_Document(string markup) =>
+        Assert.Equal("x", HtmlDocumentParser.ParseDocument("<!DOCTYPE html><body>" + markup).Document.Body!.GetAttribute("class"));
+
     [Fact(Timeout = 600000)]
     public void Serializing_A_Template_Emits_Its_Contents()
     {

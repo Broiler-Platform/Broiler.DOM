@@ -150,6 +150,33 @@ public sealed class DocumentTitleTests
         Assert.Equal(first.TextContent, result.Title);
     }
 
+    /// <summary>
+    /// Each title used to be compared with the first one so far, which collects the ancestors of both: 2 GB and
+    /// many seconds for a page of 500 KB. Four times the page takes four times the memory, and not sixteen times.
+    /// </summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("", "<div><title>a</title>", "a")]
+    // Nor does it when something was moved out of a table, so that the first title need not be the first one parsed.
+    [InlineData("<table>x</table>", "<div><title>a</title>", "a")]
+    [InlineData("<table><tr><td><title>a</title></td></tr><title>b</title></table>", "<div><title>a</title>", "b")]
+    [InlineData("", "<table><tr><td><title>a</title></td></tr><title>b</title><tr><td>", "b")]
+    public void Nested_Titles_Do_Not_Cost_The_Square_Of_The_Page(string start, string nested, string title)
+    {
+        Allocated(10);
+        Assert.InRange(Allocated(4000), 0, 6 * Allocated(1000));
+
+        long Allocated(int count)
+        {
+            var html = start + string.Concat(Enumerable.Repeat(nested, count));
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            var result = HtmlDocumentParser.ParseDocument(html);
+            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+            Assert.Equal(title, result.Title);
+            return allocated;
+        }
+    }
+
     [Theory(Timeout = 600000)]
     [InlineData("div")]
     [InlineData("body")]

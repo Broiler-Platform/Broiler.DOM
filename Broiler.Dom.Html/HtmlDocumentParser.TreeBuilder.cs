@@ -9,7 +9,7 @@
 // Human-reviewed:   0/42
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         41/39
+// Criteria:         41/40
 // Resource impact:  6/10 max
 // Unverified:       42
 //
@@ -116,11 +116,9 @@ public sealed partial class HtmlDocumentParser
         // TemplateContents.
         private readonly Dictionary<DomElement, DomDocumentFragment> _contents = [];
 
-        // The HTML title elements the parse inserts into the document — not into a template's contents
-        // or a declarative shadow root — in the order it meets them. The document's title element is
-        // the first of them in tree order (HTML §4.2.2, "the title element"; document.title reads
-        // it), settled once the tree is built, and the result's Title is its text.
-        private List<DomElement>? _titleElements;
+        // Whether the markup has an HTML title anywhere, if only in a template. Without one, the tree is
+        // not searched for the document's.
+        private bool _hasTitle;
 
         // The form that the controls in the markup belong to, wherever they go (HTML §13.2.4.4, "the form
         // element pointer"): from its start tag to the next </form>. In a fragment for a form it is that one
@@ -224,7 +222,7 @@ public sealed partial class HtmlDocumentParser
         // Hairs-Human:        PENDING
         bool IHtmlTokenizerFeedback.IsHtmlContent(HtmlToken startTag) => !UsesForeignContentRules(startTag) || HtmlForeignContent.IsBreakout(startTag);
 
-        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=24597A
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=C2C7D6
         // Hairs-Falsified-If: markup between a <template>'s tags changes the live document, as a <body onload> start tag inside a template copies onload onto the document's body
         // Hairs-Human:        PENDING
         public HtmlDocumentParseResult BuildDocument(string html)
@@ -234,7 +232,7 @@ public sealed partial class HtmlDocumentParser
 
             // Only the first HTML title element counts. The text of every title used to be appended, so
             // two titles in a head gave both, and an icon's SVG title joined the page's.
-            var documentTitle = FirstInTreeOrder(_titleElements);
+            var documentTitle = FindTitle();
             return new HtmlDocumentParseResult(_document, documentTitle?.TextContent.Trim() ?? string.Empty, _diagnostics)
             {
                 IsQuirksMode = _quirksMode,
@@ -467,14 +465,13 @@ public sealed partial class HtmlDocumentParser
         // it was parsed in, and a <title> in the body moved into the head. The
         // title is always opened, a <title/> too: the flag is not acknowledged on a
         // non-void HTML element, and its text follows in RCDATA.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=9DFB35
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=F22C3E
         // Hairs-Falsified-If: a <title> in the body is moved into the head, or one in a template becomes the document's title
         // Hairs-Human:        PENDING
         private void InsertTitle(HtmlToken token)
         {
             var title = CreateElement(_document, token);
-            var inTemplate = IsInTemplate();
-            if (!_bodyOpened && !inTemplate)
+            if (!_bodyOpened && !IsInTemplate())
             {
                 _headOpened = true;
                 _head.AppendChild(title);
@@ -485,8 +482,7 @@ public sealed partial class HtmlDocumentParser
             }
 
             Open(title, token);
-            if (!inTemplate)
-                (_titleElements ??= []).Add(title);
+            _hasTitle = true;
         }
 
         // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.4; IP=Low; Security=High; Resources=3; Fingerprint=2436C3
@@ -578,7 +574,7 @@ public sealed partial class HtmlDocumentParser
         }
 
         // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=548EEB
-        // Hairs-Falsified-If: the <title> after "<template></template>" is not the document's, as if the template were still open
+        // Hairs-Falsified-If: the <body class=x> after "<template></template>" is ignored, as if the template were still open
         // Hairs-Human:        PENDING
         private void RemoveOpen(int index)
         {
@@ -587,7 +583,7 @@ public sealed partial class HtmlDocumentParser
         }
 
         // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=E25938
-        // Hairs-Falsified-If: an SVG element called template counts as one, so the title of "<svg><template><foreignObject><title>t" is not the document's
+        // Hairs-Falsified-If: an SVG element called template counts as one, so the <body class=x> in "<svg><template><foreignObject><body class=x>" is ignored
         // Hairs-Human:        PENDING
         private void CountOpen(DomElement element, int change)
         {
@@ -872,29 +868,21 @@ public sealed partial class HtmlDocumentParser
             }
         }
 
-        /// <summary>The element of <paramref name="elements"/> that comes first in tree order.</summary>
+        /// <summary>
+        /// The document's title element (HTML §4.2.2): the first HTML title in tree order, once the tree is
+        /// built. What is in a template's contents or in a shadow tree is not in the document.
+        /// </summary>
         /// <remarks>
-        /// The first one the parse met is usually first in the tree too — a head title before any body
-        /// title, and each title in the body after everything inserted ahead of it — but not a fostered
-        /// one: content fostered out of a table is placed outside it, while a title the parse meets later,
-        /// in a cell, is inside it.
+        /// That is mostly the first one the parse met, but not when a later one is fostered out of a table: it
+        /// goes in front of the table, and so of a title in one of the cells. Each title used to be compared
+        /// with the first one so far, climbing from both to the root, so a page of 500 KB with titles nested
+        /// deeply in it took many seconds.
         /// </remarks>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.2.2; IP=Low; Security=Low; Resources=1; Fingerprint=671369
-        // Hairs-Falsified-If: a document whose first title in tree order is not the first one parsed, as in a table whose cell holds a title after one fostered out of it, reports the fostered title's text
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.2.2; IP=Low; Security=High; Resources=5; Fingerprint=6485E4
+        // Hairs-Falsified-If: the title of "<table><tr><td><title>a</title></td></tr><title>b</title></table>" is a, or finding it takes four times as long when a page of nested titles is twice as long
         // Hairs-Human:        PENDING
-        private static DomElement? FirstInTreeOrder(List<DomElement>? elements)
-        {
-            if (elements is null)
-                return null;
-
-            var first = elements[0];
-            for (var i = 1; i < elements.Count; i++)
-            {
-                if ((elements[i].CompareDocumentPosition(first) & DomDocumentPosition.Following) != 0)
-                    first = elements[i];
-            }
-
-            return first;
-        }
+        private DomElement? FindTitle() => _hasTitle
+            ? _document.Descendants().OfType<DomElement>().FirstOrDefault(static element => HtmlForeignContent.IsHtml(element, "title"))
+            : null;
     }
 }
