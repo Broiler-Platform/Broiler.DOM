@@ -168,10 +168,17 @@ public sealed class HtmlTokenizer
     /// builder consumes each token before the next is read, so every answer reflects the tokens
     /// before it.
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=BF9A67
+    /// <param name="html">The input.</param>
+    /// <param name="errors">Where to report parse errors, if anywhere.</param>
+    /// <param name="treeBuilder">The tree builder, if there is one.</param>
+    /// <param name="contextTagName">
+    /// The name of the HTML element that a fragment is parsed for. It sets the state that the input begins in,
+    /// as the element's start tag would (HTML §13.4). Empty for a document, and for an SVG or MathML element.
+    /// </param>
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=8EA517
     // Hairs-Falsified-If: with a tree builder that reports foreign content, <svg><style><b>x</b></style> yields one character token holding <b>x</b> instead of a b start tag
     // Hairs-Human:        PENDING
-    internal static IEnumerable<HtmlToken> TokenizeWith(string html, HtmlParseErrorSink? errors, IHtmlTokenizerFeedback? treeBuilder)
+    internal static IEnumerable<HtmlToken> TokenizeWith(string html, HtmlParseErrorSink? errors, IHtmlTokenizerFeedback? treeBuilder, string contextTagName = "")
     {
         ArgumentNullException.ThrowIfNull(html);
         // Construct inside the iterator so repeated or interleaved enumerations never share state.
@@ -179,7 +186,7 @@ public sealed class HtmlTokenizer
         var input = NormalizeNewlines(html);
         errors?.Attach(input);
 
-        foreach (var token in new Scanner(input, errors, treeBuilder).Read())
+        foreach (var token in new Scanner(input, errors, treeBuilder, contextTagName).Read())
             yield return token;
     }
 
@@ -201,10 +208,10 @@ public sealed class HtmlTokenizer
     /// The states of HTML §13.2.5 are methods here: each reads a tag, a comment or a DOCTYPE to its end, or to
     /// the end of the input. Only what ends a text lasts from one token to the next (<see cref="TextState"/>).
     /// </remarks>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=A5D524
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=573DE8
     // Hairs-Falsified-If: a tag or attribute name spelled with U+212A KELVIN SIGN is lowercased to an ASCII k, so a name a spec tokenizer keeps as unknown arrives as onclick or link
     // Hairs-Human:        PENDING
-    private sealed class Scanner(string input, HtmlParseErrorSink? errors, IHtmlTokenizerFeedback? treeBuilder)
+    private sealed class Scanner(string input, HtmlParseErrorSink? errors, IHtmlTokenizerFeedback? treeBuilder, string contextTagName)
     {
         // Hairs-AI:           Origin=AI; IP=None; Security=None; Resources=0; Fingerprint=6F52F8
         // Hairs-Human:        PENDING
@@ -267,13 +274,14 @@ public sealed class HtmlTokenizer
         };
 
         private int _pos;
-        private TextState _state;
+        private TextState _state = TextStateFor(contextTagName);
         private int _textStart;     // where the text begins that no token holds yet
         private int _tokenStart;    // the '<' of the tag, comment or DOCTYPE being read
         private int _rawTextStart;  // where the start tag of an RCDATA or RAWTEXT run began, for eof-in-text
 
-        // The tag read last. In an RCDATA or RAWTEXT run that is its start tag, whose name ends it.
-        private string _tagName = string.Empty;
+        // The tag read last, or the context of a fragment at first. In an RCDATA or RAWTEXT run that is its
+        // start tag, whose name ends it.
+        private string _tagName = contextTagName;
         private bool _isEndTag;
         private Dictionary<string, string>? _attributes; // null until the tag's first attribute
 

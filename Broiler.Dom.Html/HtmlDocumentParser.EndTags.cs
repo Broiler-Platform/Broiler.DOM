@@ -175,11 +175,11 @@ public sealed partial class HtmlDocumentParser
         List<string>? StillOpen = null);
 
     // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=5DFCC0
-    // Hairs-Falsified-If: an end tag closes the body, or an element a fragment's wrapper opened
+    // Hairs-Falsified-If: an end tag closes the body, or the element that a fragment is parsed for
     // Hairs-Human:        PENDING
     private sealed partial class TreeBuilder
     {
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=871202
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=00F79D
         // Hairs-Falsified-If: a </p> before the body starts inserts an empty paragraph
         // Hairs-Human:        PENDING
         private void ProcessEndTag(HtmlToken token)
@@ -187,7 +187,7 @@ public sealed partial class HtmlDocumentParser
             var tag = token.Name ?? string.Empty;
             if (tag is "title")
             {
-                if (HtmlForeignContent.IsHtml(CurrentNode, "title"))
+                if (_openElements.Count > 1 && HtmlForeignContent.IsHtml(CurrentNode, "title"))
                     CloseFrom(_openElements.Count - 1);
                 return;
             }
@@ -265,7 +265,7 @@ public sealed partial class HtmlDocumentParser
         /// Handles a <c>&lt;/form&gt;</c> outside of a template (HTML §13.2.6.4.7). It ends the form, but not
         /// a block that is still open in it, which goes on inside.
         /// </summary>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=D83A6F
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=EE272E
         // Hairs-Falsified-If: the b of "<form><div>a</form>b</div>c" is outside of the div, or the c is in the form
         // Hairs-Human:        PENDING
         private void CloseForm(HtmlToken token)
@@ -273,7 +273,7 @@ public sealed partial class HtmlDocumentParser
             var form = _form;
             _form = null;
             var index = form is null ? -1 : _openElements.LastIndexOf(form);
-            if (index < _endTagFloor || FindScopeBoundaryIn(index) >= 0)
+            if (index < 1 || FindScopeBoundaryIn(index) >= 0)
             {
                 _errors?.Report("unexpected-end-tag", "</form> matches no open element and is ignored.", token.SourceOffset);
                 return;
@@ -336,7 +336,7 @@ public sealed partial class HtmlDocumentParser
         /// </summary>
         /// <remarks>
         /// <para>
-        /// The stack is searched innermost first, and never at or below the floor. What
+        /// The stack is searched innermost first, and never down to the first element. What
         /// stops the search depends on the end tag: the block elements', <c>&lt;/dd&gt;</c>'s,
         /// <c>&lt;/dt&gt;</c>'s and the headings' look for their element in scope, <c>&lt;/li&gt;</c>'s in
         /// list item scope, <c>&lt;/p&gt;</c>'s in button scope and the table parts' in table scope; an end
@@ -352,8 +352,8 @@ public sealed partial class HtmlDocumentParser
         /// outside them, where a browser ignores the tag.
         /// </para>
         /// </remarks>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=B48B97
-        // Hairs-Falsified-If: an end tag closes an element at or below the floor, so a div whose innerHTML is set to 'a</div>b' loses its b to the wrapper
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=69D068
+        // Hairs-Falsified-If: an end tag closes the context of a fragment, so a div whose innerHTML is set to 'a</div>b' loses its b
         // Hairs-Human:        PENDING
         private EndTagPlan PlanEndTag(string tag)
         {
@@ -372,7 +372,7 @@ public sealed partial class HtmlDocumentParser
             var foreignBoundaries = !ReferenceEquals(boundaries, TableScopeBoundaries);
             string? blocker = null;
             List<string>? stillOpen = null;
-            for (var index = _openElements.Count - 1; index >= _endTagFloor; index--)
+            for (var index = _openElements.Count - 1; index > 0; index--)
             {
                 // Only an HTML element answers an end tag here: the rules for HTML content look for "an
                 // HTML element with the same tag name", so </title> does not close an SVG title.

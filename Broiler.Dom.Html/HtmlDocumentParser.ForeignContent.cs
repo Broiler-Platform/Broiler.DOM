@@ -39,9 +39,7 @@ public sealed partial class HtmlDocumentParser
         /// <para>
         /// The adjusted current node is the current node here. The Standard substitutes the context
         /// element when a fragment's stack holds only the html element; this builder opens the context
-        /// element itself — through the string wrapper, or, for an SVG or MathML context, as a copy in
-        /// its own namespace (<see cref="ParseFragment(string, DomElement, HtmlParseOptions)"/>) — so it
-        /// is already the current node.
+        /// element itself, so it is already the current node.
         /// </para>
         /// <para>
         /// This used to be decided from the open elements' names: an <c>svg</c> or <c>math</c> open
@@ -79,7 +77,7 @@ public sealed partial class HtmlDocumentParser
         // breaks out of foreign content (after the foreign elements are popped), an end tag that
         // reaches an HTML element before an element of its name, and a DOCTYPE, which the HTML rules
         // already ignore and report.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=6537DB
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=35BB1B
         // Hairs-Falsified-If: a DOCTYPE inside an <svg> is swallowed without the report the HTML rules make
         // Hairs-Human:        PENDING
         private bool ProcessForeignContent(HtmlToken token)
@@ -88,10 +86,10 @@ public sealed partial class HtmlDocumentParser
             {
                 case TokenType.Character:
                     if (!string.IsNullOrEmpty(token.Data))
-                        InsertText(CurrentNode, null, token.Data.Replace('\0', '\uFFFD'));
+                        InsertText(InsertionPoint(CurrentNode), null, token.Data.Replace('\0', '\uFFFD'));
                     return true;
                 case TokenType.Comment:
-                    CurrentNode.AppendChild(_document.CreateComment(token.Data ?? string.Empty));
+                    InsertionPoint(CurrentNode).AppendChild(_document.CreateComment(token.Data ?? string.Empty));
                     return true;
                 case TokenType.StartTag:
                     return ProcessForeignStartTag(token);
@@ -102,7 +100,7 @@ public sealed partial class HtmlDocumentParser
             }
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=32236D
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=44EEEC
         // Hairs-Falsified-If: a self-closing SVG element takes what follows it as children
         // Hairs-Human:        PENDING
         private bool ProcessForeignStartTag(HtmlToken token)
@@ -121,13 +119,13 @@ public sealed partial class HtmlDocumentParser
             // an SVG <script/> included, which this builder does not run.
             var current = CurrentNode;
             var element = HtmlForeignContent.CreateElement(_document, token, current.NamespaceUri!);
-            current.AppendChild(element);
+            InsertionPoint(current).AppendChild(element);
             if (!token.SelfClosing)
                 Open(element, token);
             return true;
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=527983
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=C91C6C
         // Hairs-Falsified-If: a </p> inside an <svg> leaves the svg open
         // Hairs-Human:        PENDING
         private bool ProcessForeignEndTag(HtmlToken token)
@@ -151,7 +149,7 @@ public sealed partial class HtmlDocumentParser
                 var open = _openElements[index];
                 if (index < _openElements.Count - 1 && HtmlForeignContent.IsHtml(open))
                     return false;
-                if (index < _endTagFloor)
+                if (index == 0)
                     return true;
 
                 if (string.Equals(open.TagName, tag, StringComparison.OrdinalIgnoreCase))
@@ -175,14 +173,14 @@ public sealed partial class HtmlDocumentParser
         }
 
         // Pops the open SVG and MathML elements a breakout token leaves (HTML §13.2.6.5): down to an
-        // HTML element, an HTML integration point or a MathML text integration point. Never below the
-        // floor — in a fragment whose context is an SVG or MathML element, that context element.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=D2A0D4
+        // HTML element, an HTML integration point or a MathML text integration point. Never the first
+        // one — in a fragment whose context is an SVG or MathML element, that context element.
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=85EE43
         // Hairs-Falsified-If: a <p> in an <svg> inside a <foreignObject> closes the foreignObject too
         // Hairs-Human:        PENDING
         private void PopToHtmlContent()
         {
-            while (_openElements.Count > _endTagFloor &&
+            while (_openElements.Count > 1 &&
                 !HtmlForeignContent.IsHtml(CurrentNode) &&
                 !HtmlForeignContent.IsHtmlIntegrationPoint(CurrentNode) &&
                 !HtmlForeignContent.IsMathMlTextIntegrationPoint(CurrentNode))

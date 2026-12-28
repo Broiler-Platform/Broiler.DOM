@@ -325,8 +325,8 @@ fix once the package is bumped.
 - A fragment is parsed for its context element by namespace as well as name (HTML §13.4):
   `HtmlDocumentParser.ParseFragment(string, DomElement[, HtmlParseOptions])`. An SVG or
   MathML context is opened ahead of the markup as a copy in its namespace, with its
-  attributes, instead of through a string wrapper, so it is the adjusted current node and
-  the rules for foreign content apply: `g.innerHTML = '<rect/>'` gives an SVG `rect`, with
+  attributes, so it is the adjusted current node and the rules for foreign content apply:
+  `g.innerHTML = '<rect/>'` gives an SVG `rect`, with
   the SVG name adjustments. A `foreignObject`, `desc`, `title`, HTML-encoded
   `annotation-xml`, `mi`, `mo`, `mn`, `ms` or `mtext` context holds HTML; a tag that breaks
   out of foreign content (`<p>`, `</p>`, `<font color>`, …) is an HTML child of the
@@ -334,9 +334,9 @@ fix once the package is bumped.
   `script` context starts the tokenizer in the data state. `HtmlFragmentParsing.TryBuildFragment(DomElement, …)`
   now routes SVG and MathML elements there; it used to pass `TagName`, so every such
   context but `svg` parsed as HTML. The string overloads still take an HTML element of the
-  name (`svg` and `math` start foreign content through their wrapper), and so does a
-  context in another namespace or none, which the Standard would also treat as foreign
-  content. HtmlBridge's `innerHTML`, `outerHTML`, `insertAdjacentHTML`, shadow-root
+  name (but `svg` and `math` are the SVG and the MathML one), and so does a context in
+  another namespace or none, which the Standard would also treat as foreign content.
+  HtmlBridge's `innerHTML`, `outerHTML`, `insertAdjacentHTML`, shadow-root
   `innerHTML` and `createContextualFragment` all reach `TryBuildFragment(DomElement)`, so
   they change with the pin bump and need no code of their own; its `document.write` passes
   `TagName.ToLowerInvariant()` and needs the element overload. The serializer opt-in
@@ -363,13 +363,14 @@ fix once the package is bumped.
   empty fragment where it used to give an `img` with junk attributes, and `<a href=x` in a
   `div` no longer gives `href="x</div"`. This reaches `innerHTML`, `outerHTML`,
   `insertAdjacentHTML`, and each `document.write` call the bridge parses on its own. The
-  fragment context sets the text state (`textarea.innerHTML` reads RCDATA). Input that
-  contains the context element's own end tag still closes the string wrapper early and
-  loses what follows. §13.4 has no appropriate end tag in the fragment case, so this needs
-  a fragment parser that starts the tokenizer in the context element's state with no start
-  tag ahead of the input, not a string wrapper. That is D6's fragment-context work;
-  `TryGetFragmentParsingContext`, which only resolves a context tag name, does not remove
-  it on its own.
+  fragment context sets the text state (`textarea.innerHTML` reads RCDATA).
+- Every fragment is parsed with its context open and nothing in front of the input, as an SVG
+  or MathML one was. An HTML context used to be opened by the start tag of its name, in a
+  wrapper of markup around the input, so the fragment held what that start tag gives: an
+  `img` for an `image`, and the text `<_x>` for an element of that name. The end tag of a
+  `title` closed the wrapper early and lost what follows. Open: §13.4 has no appropriate end
+  tag in the fragment case. The context's own end tag still ends its text here, so
+  `textarea.innerHTML = "a</textarea>b"` gives `ab`, where a browser keeps the end tag as text.
 - A `<template>`'s children are now its *template contents* (HTML §4.12.3): a separate
   `DomDocumentFragment`, reachable as `DomElement.TemplateContents`, that the tree builder
   inserts into per §13.2.6.1 and that is not in the element's child list. Every walk over a

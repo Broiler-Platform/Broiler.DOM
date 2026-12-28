@@ -19,12 +19,12 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 | Files scanned | 46 |
 | Files not covered | 0 |
 | Files carrying an annotation | 46 |
-| Code units | 883 |
-| Relevant | 681 |
-| Exempt by predicate | 202 |
-| Annotated | 681 of 681 (100%) |
-| Human reviewed | 0 of 681 (0%) |
-| Unverified | 681 |
+| Code units | 880 |
+| Relevant | 680 |
+| Exempt by predicate | 200 |
+| Annotated | 680 of 680 (100%) |
+| Human reviewed | 0 of 680 (0%) |
+| Unverified | 680 |
 
 ## Review states
 
@@ -32,18 +32,18 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 681 |
+| HUMAN_PENDING | 680 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
-| EXEMPT | 202 |
+| EXEMPT | 200 |
 
 ## IP risk
 
 | Value | Units |
 |---|---:|
 | None | 262 |
-| Low | 427 |
+| Low | 426 |
 | Medium | 0 |
 | High | 0 |
 | Unknown | 0 |
@@ -56,7 +56,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 | None | 13 |
 | Low | 83 |
 | Medium | 362 |
-| High | 231 |
+| High | 230 |
 | Critical | 0 |
 | *not annotated* | 0 |
 
@@ -66,7 +66,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | Maximum | 6 / 10 |
 | Average over annotated units | 2.5 / 10 |
-| Units scored | 681 |
+| Units scored | 680 |
 
 ## High-security review areas
 
@@ -142,10 +142,11 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 - `Broiler.Dom.Html.HtmlDocumentParser.TableElements` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.TableChildElements` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.TreeBuilder(DomDocument, HtmlParseOptions, int, bool, DomElement?)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.TreeBuilder(DomDocument, HtmlParseOptions, DomElement?)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IHtmlTokenizerFeedback.AdjustedCurrentNodeIsForeign` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IHtmlTokenizerFeedback.IsHtmlContent(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.Build(string)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.BuildDocument(string)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.BuildFragment(string)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.Process(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsForColumnGroup(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.LeaveInitialInsertionMode(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
@@ -180,18 +181,16 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 - `Broiler.Dom.Html.HtmlDocumentParser.AsciiWhitespace` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.ParseDocument(string, DomDocument?)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.ParseDocument(string, DomDocument?, HtmlParseOptions?)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
-- `Broiler.Dom.Html.HtmlDocumentParser.ParseDocument(string, DomDocument?, HtmlParseOptions?, int, bool, DomElement?)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.ParseFragment(string, string)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.ParseFragment(string, string, HtmlParseOptions?)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.ParseFragment(string, DomElement)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.ParseFragment(string, DomElement, HtmlParseOptions?)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.ParseFragment(string, DomElement, DomDocument, HtmlParseOptions?)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.IsOpenedAsElement(DomElement)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.MoveChildren(DomNode, DomNode)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.DefaultOptions` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.StaysInInitialInsertionMode(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.IsWhitespace(string?)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
-- `Broiler.Dom.Html.HtmlDocumentParser.FindContextElement(DomDocument, string)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
-- `Broiler.Dom.Html.HtmlDocumentParser.BuildFragmentDocument(string, string)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentQueries` in `Broiler.Dom.Html/HtmlDocumentQueries.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentQueries.AsciiWhitespace` in `Broiler.Dom.Html/HtmlDocumentQueries.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentQueries.GetEffectiveBaseHref(string)` in `Broiler.Dom.Html/HtmlDocumentQueries.cs` - Security=High, human line PENDING
@@ -249,7 +248,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 - `Broiler.Dom.Html.HtmlTokenizer.Tokenize(string)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlTokenizer.Tokenize(string, ICollection<HtmlParseDiagnostic>?)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlTokenizer.TokenizeWith(string, HtmlParseErrorSink?)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
-- `Broiler.Dom.Html.HtmlTokenizer.TokenizeWith(string, HtmlParseErrorSink?, IHtmlTokenizerFeedback?)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.TokenizeWith(string, HtmlParseErrorSink?, IHtmlTokenizerFeedback?, string)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlTokenizer.NormalizeNewlines(string)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.TextStateFor(string)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
@@ -306,8 +305,8 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 
 | Metric | Value |
 |---|---:|
-| Units carrying a criterion | 545 |
-| Units required to carry one | 231 |
+| Units carrying a criterion | 544 |
+| Units required to carry one | 230 |
 | Required and missing | 0 |
 
 A `// Hairs-Falsified-If:` line states, at the declaration, the observation that would make
@@ -333,7 +332,7 @@ that the rule is reviewable in one place rather than in several hundred.
 | CompilerSuppliedRecordOrEnumMember | 11 |
 | DelegatingOverrideOrOperator | 0 |
 | InsideAssemblyMarker | 0 |
-| FieldDeclaringStorage | 79 |
+| FieldDeclaringStorage | 77 |
 | EnumMemberOfADeclaredVocabulary | 56 |
 | DeclaredInSource | 0 |
 
@@ -358,7 +357,7 @@ through a `<Compile Include>` it states, is left out of the record.
 ## Change detection
 
 `assurance.manifest.json` lists **every** code unit in the 2 covered assemblies -
-883 of them, exempt and relevant alike - with the fingerprint of its declaration.
+880 of them, exempt and relevant alike - with the fingerprint of its declaration.
 This manifest is a change-detection record, not a review. A unit listed there is watched, not reviewed:
 the entry records what the declaration's tokens hashed to when the generator last ran, and
 nothing else. What the manifest adds is that a unit the exemption predicate treats as

@@ -138,8 +138,8 @@ public sealed class StrayEndTagTests
 
     /// <summary>
     /// The fragment parsing algorithm (§13.4) never puts the context element on the stack, so the
-    /// context's own end tag in the input matches nothing. The string wrapper this builder parses a
-    /// fragment in does put it there; end tags must not reach it, or what follows is lost.
+    /// context's own end tag in the input matches nothing. This builder does put it there; end tags must
+    /// not reach it, or what follows is lost.
     /// </summary>
     [Theory(Timeout = 600000)]
     [InlineData("div", "a</div>b", "ab")]
