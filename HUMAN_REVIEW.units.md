@@ -5,7 +5,7 @@ GENERATED - DO NOT EDIT MANUALLY. Regenerate with
 `CODE-ASSURANCE.md`, `assurance.manifest.json` and every generated source header from the
 product tree.
 
-> **Status: PENDING.** Human-reviewed: 0 of 658 relevant units. `dotnet run --project Broiler.Code/src/Broiler.Code.Review.Cli -c Release -- assurance check --root Broiler.DOM --release`
+> **Status: PENDING.** Human-reviewed: 0 of 671 relevant units. `dotnet run --project Broiler.Code/src/Broiler.Code.Review.Cli -c Release -- assurance check --root Broiler.DOM --release`
 > fails while any relevant unit is without a decision bound to its current fingerprint.
 
 ## 1. How To Use This File
@@ -50,12 +50,12 @@ did, which is the narrower and the more useful of the two.
 | Metric | Value |
 |---|---:|
 | Files scanned | 46 |
-| Code units | 880 |
-| Relevant | 658 |
-| Exempt | 222 |
-| Assessed | 658 of 658 (100%) |
-| Human reviewed | 0 of 658 (0%) |
-| Unverified | 658 |
+| Code units | 902 |
+| Relevant | 671 |
+| Exempt | 231 |
+| Assessed | 671 of 671 (100%) |
+| Human reviewed | 0 of 671 (0%) |
+| Unverified | 671 |
 | Aliases naming a decision | 0 |
 
 ## 4. Review States
@@ -67,11 +67,11 @@ annotations and the current fingerprints; nothing stores them.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 658 |
+| HUMAN_PENDING | 671 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
-| EXEMPT | 222 |
+| EXEMPT | 231 |
 
 ## 5. Aliases In The Tree
 
@@ -109,11 +109,11 @@ relevant units in a state that blocks a release.
 | `Broiler.Dom.Html/HtmlTokenizer.cs` | 93 | 36 | 57 | 36 | Low | High | 28/26 |
 | `Broiler.Dom/DomAttribute.cs` | 4 | 1 | 3 | 1 | None | None | 0/0 |
 | `Broiler.Dom/DomCharacterData.cs` | 21 | 20 | 1 | 20 | Low | Medium | 9/0 |
-| `Broiler.Dom/DomDocument.cs` | 32 | 29 | 3 | 29 | Low | Medium | 19/0 |
+| `Broiler.Dom/DomDocument.cs` | 36 | 30 | 6 | 30 | Low | Medium | 20/0 |
 | `Broiler.Dom/DomDocumentFragment.cs` | 4 | 3 | 1 | 3 | None | Medium | 0/0 |
 | `Broiler.Dom/DomDocumentPosition.cs` | 8 | 1 | 7 | 1 | None | Low | 1/0 |
 | `Broiler.Dom/DomDocumentType.cs` | 5 | 2 | 3 | 2 | None | Medium | 0/0 |
-| `Broiler.Dom/DomElement.cs` | 51 | 41 | 10 | 41 | Low | Medium | 34/0 |
+| `Broiler.Dom/DomElement.cs` | 65 | 51 | 14 | 51 | Low | Medium | 37/0 |
 | `Broiler.Dom/DomException.cs` | 15 | 14 | 1 | 14 | Low | Low | 14/0 |
 | `Broiler.Dom/DomMutation.cs` | 6 | 2 | 4 | 2 | None | Low | 0/0 |
 | `Broiler.Dom/DomMutationObserverFilter.cs` | 12 | 5 | 7 | 5 | Low | Medium | 4/0 |
@@ -122,7 +122,7 @@ relevant units in a state that blocks a release.
 | `Broiler.Dom/DomNode.Hierarchy.cs` | 6 | 6 | 0 | 6 | Low | Medium | 4/0 |
 | `Broiler.Dom/DomNode.Position.cs` | 5 | 4 | 1 | 4 | Low | High | 4/4 |
 | `Broiler.Dom/DomNode.TreeMutations.cs` | 16 | 16 | 0 | 16 | Low | Medium | 15/0 |
-| `Broiler.Dom/DomNode.cs` | 58 | 50 | 8 | 50 | Low | High | 6/6 |
+| `Broiler.Dom/DomNode.cs` | 62 | 52 | 10 | 52 | Low | High | 8/6 |
 | `Broiler.Dom/DomNodeCollectionExtensions.cs` | 2 | 2 | 0 | 2 | None | Low | 0/0 |
 | `Broiler.Dom/DomNodeType.cs` | 7 | 1 | 6 | 1 | Low | None | 0/0 |
 | `Broiler.Dom/DomRange.cs` | 55 | 43 | 12 | 43 | Low | Medium | 42/0 |
@@ -583,15 +583,15 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: two threads asking at once for the key of the same new root receive different keys
 - `Broiler.Dom.DomNode.CompareDocumentPosition(DomNode)` in `Broiler.Dom/DomNode.Position.cs` - Security=High, Spec=WHATWG-DOM s4.4, `718A32`, PENDING
   - Falsified if: for nodes of two different trees, a.CompareDocumentPosition(b) and b.CompareDocumentPosition(a) both carry Following, or both carry Preceding
-- `Broiler.Dom.DomNode.InsertBefore(DomNode, DomNode?)` in `Broiler.Dom/DomNode.cs` - Security=High, Spec=none cited, `583A5E`, PENDING
+- `Broiler.Dom.DomNode.InsertBefore(DomNode, DomNode?)` in `Broiler.Dom/DomNode.cs` - Security=High, Spec=none cited, `A6A607`, PENDING
   - Falsified if: Inserting an ancestor under one of its descendants changes the tree instead of rejecting the operation before mutation.
-- `Broiler.Dom.DomNode.MoveBefore(DomNode, DomNode?)` in `Broiler.Dom/DomNode.cs` - Security=High, Spec=none cited, `86F5AD`, PENDING
+- `Broiler.Dom.DomNode.MoveBefore(DomNode, DomNode?)` in `Broiler.Dom/DomNode.cs` - Security=High, Spec=none cited, `F32AF6`, PENDING
   - Falsified if: Moving a node before a reference in its own parent loses the node or uses the reference index from before detachment.
 - `Broiler.Dom.DomNode.EnsurePreMoveValidity(DomNode, DomNode?)` in `Broiler.Dom/DomNode.cs` - Security=High, Spec=none cited, `BCC591`, PENDING
   - Falsified if: A proposed move between different ordinary roots is accepted even though the node and destination must share a root.
-- `Broiler.Dom.DomNode.RemoveChild(DomNode)` in `Broiler.Dom/DomNode.cs` - Security=High, Spec=none cited, `39EEEC`, PENDING
+- `Broiler.Dom.DomNode.RemoveChild(DomNode)` in `Broiler.Dom/DomNode.cs` - Security=High, Spec=none cited, `9A7760`, PENDING
   - Falsified if: After a removal callback reparents the target, removal proceeds against the original parent child list.
-- `Broiler.Dom.DomNode.ReplaceAllChildren(DomNode?)` in `Broiler.Dom/DomNode.cs` - Security=High, Spec=none cited, `A7372C`, PENDING
+- `Broiler.Dom.DomNode.ReplaceAllChildren(DomNode?)` in `Broiler.Dom/DomNode.cs` - Security=High, Spec=none cited, `429600`, PENDING
   - Falsified if: Replacing all children removes them from the child list but leaves a removed node pointing to this parent or indexed in its document.
 - `Broiler.Dom.DomNode.SetOwnerDocument(DomDocument)` in `Broiler.Dom/DomNode.cs` - Security=High, Spec=none cited, `B7BBCC`, PENDING
   - Falsified if: Adopting an element changes its owner document while a descendant in its template contents or shadow root retains the old owner document.
@@ -611,5 +611,5 @@ An assessment is a comment, so changing one moves no fingerprint anywhere, and n
 mechanical checks that it is right; the check holds its values to their vocabularies and no
 further.
 
-626 of the 658 assessed units declare `Origin=AI`. Reading a declaration is the only thing
+640 of the 671 assessed units declare `Origin=AI`. Reading a declaration is the only thing
 that makes it read.
