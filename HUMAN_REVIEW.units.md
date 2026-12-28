@@ -5,7 +5,7 @@ GENERATED - DO NOT EDIT MANUALLY. Regenerate with
 `CODE-ASSURANCE.md`, `assurance.manifest.json` and every generated source header from the
 product tree.
 
-> **Status: PENDING.** Human-reviewed: 0 of 680 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
+> **Status: PENDING.** Human-reviewed: 0 of 677 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
 > fails while any relevant unit is without a decision bound to its current fingerprint.
 
 ## 1. How To Use This File
@@ -50,12 +50,12 @@ did, which is the narrower and the more useful of the two.
 | Metric | Value |
 |---|---:|
 | Files scanned | 46 |
-| Code units | 880 |
-| Relevant | 680 |
+| Code units | 877 |
+| Relevant | 677 |
 | Exempt | 200 |
-| Assessed | 680 of 680 (100%) |
-| Human reviewed | 0 of 680 (0%) |
-| Unverified | 680 |
+| Assessed | 677 of 677 (100%) |
+| Human reviewed | 0 of 677 (0%) |
+| Unverified | 677 |
 | Aliases naming a decision | 0 |
 
 ## 4. Review States
@@ -67,7 +67,7 @@ annotations and the current fingerprints; nothing stores them.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 680 |
+| HUMAN_PENDING | 677 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
@@ -125,7 +125,7 @@ relevant units in a state that blocks a release.
 | `Broiler.Dom/DomNode.cs` | 62 | 52 | 10 | 52 | Low | High | 8/6 |
 | `Broiler.Dom/DomNodeCollectionExtensions.cs` | 2 | 2 | 0 | 2 | None | Low | 0/0 |
 | `Broiler.Dom/DomNodeType.cs` | 7 | 1 | 6 | 1 | Low | None | 0/0 |
-| `Broiler.Dom/DomRange.cs` | 55 | 43 | 12 | 43 | Low | Medium | 42/0 |
+| `Broiler.Dom/DomRange.cs` | 52 | 40 | 12 | 40 | Low | Medium | 38/0 |
 | `Broiler.Dom/DomRemoval.cs` | 2 | 2 | 0 | 2 | Low | Medium | 2/0 |
 | `Broiler.Dom/DomShadowRoot.cs` | 15 | 6 | 9 | 6 | Low | Medium | 3/0 |
 | `Broiler.Dom/DomSlotting.cs` | 5 | 5 | 0 | 5 | Low | Medium | 5/0 |
@@ -623,5 +623,5 @@ An assessment is a comment, so changing one moves no fingerprint anywhere, and n
 mechanical checks that it is right; the check holds its values to their vocabularies and no
 further.
 
-649 of the 680 assessed units declare `Origin=AI`. Reading a declaration is the only thing
+646 of the 677 assessed units declare `Origin=AI`. Reading a declaration is the only thing
 that makes it read.

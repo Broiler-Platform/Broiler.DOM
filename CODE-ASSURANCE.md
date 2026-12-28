@@ -19,12 +19,12 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 | Files scanned | 46 |
 | Files not covered | 0 |
 | Files carrying an annotation | 46 |
-| Code units | 880 |
-| Relevant | 680 |
+| Code units | 877 |
+| Relevant | 677 |
 | Exempt by predicate | 200 |
-| Annotated | 680 of 680 (100%) |
-| Human reviewed | 0 of 680 (0%) |
-| Unverified | 680 |
+| Annotated | 677 of 677 (100%) |
+| Human reviewed | 0 of 677 (0%) |
+| Unverified | 677 |
 
 ## Review states
 
@@ -32,7 +32,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 680 |
+| HUMAN_PENDING | 677 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
@@ -43,7 +43,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 | Value | Units |
 |---|---:|
 | None | 262 |
-| Low | 426 |
+| Low | 423 |
 | Medium | 0 |
 | High | 0 |
 | Unknown | 0 |
@@ -55,7 +55,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | None | 13 |
 | Low | 83 |
-| Medium | 362 |
+| Medium | 359 |
 | High | 230 |
 | Critical | 0 |
 | *not annotated* | 0 |
@@ -66,7 +66,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | Maximum | 6 / 10 |
 | Average over annotated units | 2.5 / 10 |
-| Units scored | 680 |
+| Units scored | 677 |
 
 ## High-security review areas
 
@@ -305,7 +305,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 
 | Metric | Value |
 |---|---:|
-| Units carrying a criterion | 544 |
+| Units carrying a criterion | 540 |
 | Units required to carry one | 230 |
 | Required and missing | 0 |
 
@@ -357,7 +357,7 @@ through a `<Compile Include>` it states, is left out of the record.
 ## Change detection
 
 `assurance.manifest.json` lists **every** code unit in the 2 covered assemblies -
-880 of them, exempt and relevant alike - with the fingerprint of its declaration.
+877 of them, exempt and relevant alike - with the fingerprint of its declaration.
 This manifest is a change-detection record, not a review. A unit listed there is watched, not reviewed:
 the entry records what the declaration's tokens hashed to when the generator last ran, and
 nothing else. What the manifest adds is that a unit the exemption predicate treats as

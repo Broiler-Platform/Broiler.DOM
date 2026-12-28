@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   43
-// Annotated:        43/43
+// Relevant units:   40
+// Annotated:        40/40
 // Exempt:           12
-// Human-reviewed:   0/43
+// Human-reviewed:   0/40
 // IP risk:          Low
 // Security risk:    Medium
-// Criteria:         42/0
+// Criteria:         38/0
 // Resource impact:  6/10 max
-// Unverified:       43
+// Unverified:       40
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -147,40 +147,32 @@ public class DomRange : IDisposable
         !ReferenceEquals(container.GetRootNode(), other.GetRootNode()) ||
         CompareBoundaryPoints(container, offset, other, otherOffset) < 0;
 
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s5.2; IP=Low; Security=Medium; Resources=3; Fingerprint=572537
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s5.2; IP=Low; Security=Medium; Resources=3; Fingerprint=301993
     // Hairs-Falsified-If: a point (A, i) compared with a point inside the child of A at index i returns 1 instead of -1
     // Hairs-Human:        PENDING
     public static int CompareBoundaryPoints(DomNode containerA, int offsetA, DomNode containerB, int offsetB)
     {
-        if (!ReferenceEquals(containerA.GetRootNode(), containerB.GetRootNode()))
-            throw DomException.WrongDocument("Boundary points belong to different trees.");
-
         if (ReferenceEquals(containerA, containerB))
             return offsetA.CompareTo(offsetB);
 
-        if (containerB.IsDescendantOf(containerA))
-        {
-            var child = containerB;
-            while (!ReferenceEquals(child.ParentNode, containerA))
-                child = child.ParentNode!;
-            return offsetA <= containerA.ChildNodes.IndexOfReference(child) ? -1 : 1;
-        }
-
-        if (containerA.IsDescendantOf(containerB))
-            return -CompareBoundaryPoints(containerB, offsetB, containerA, offsetA);
-
+        // A point of an ancestor lies in front of the child at its offset, and of all that is in there.
         var common = ResolveCommonAncestor(containerA, containerB);
-        var childA = containerA;
-        var childB = containerB;
+        if (ReferenceEquals(containerA, common))
+            return offsetA <= ChildAround(containerB, common).IndexInParent ? -1 : 1;
+        if (ReferenceEquals(containerB, common))
+            return offsetB <= ChildAround(containerA, common).IndexInParent ? 1 : -1;
 
-        while (!ReferenceEquals(childA.ParentNode, common))
-            childA = childA.ParentNode!;
+        return ChildAround(containerA, common).IndexInParent.CompareTo(ChildAround(containerB, common).IndexInParent);
+    }
 
-        while (!ReferenceEquals(childB.ParentNode, common))
-            childB = childB.ParentNode!;
-
-        return common.ChildNodes.IndexOfReference(childA)
-            .CompareTo(common.ChildNodes.IndexOfReference(childB));
+    // The child of an ancestor that the node is, or that it is in.
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=3; Fingerprint=5C06B0
+    // Hairs-Human:        PENDING
+    private static DomNode ChildAround(DomNode node, DomNode ancestor)
+    {
+        while (!ReferenceEquals(node.ParentNode, ancestor))
+            node = node.ParentNode!;
+        return node;
     }
 
     // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=7B6152
@@ -275,7 +267,7 @@ public class DomRange : IDisposable
     }
 
     /// <summary>Selects <paramref name="node"/> — its boundaries become the points around it (DOM Standard §4.5 "select").</summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s5.5; IP=Low; Security=Medium; Resources=3; Fingerprint=119E18
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s5.5; IP=Low; Security=Medium; Resources=3; Fingerprint=5F8A6F
     // Hairs-Falsified-If: selecting a node leaves boundaries other than (parent, index) and (parent, index + 1), or a parentless node is selected instead of raising InvalidNodeTypeError
     // Hairs-Human:        PENDING
     public void SelectNode(DomNode node)
@@ -283,7 +275,7 @@ public class DomRange : IDisposable
         ArgumentNullException.ThrowIfNull(node);
 
         var parent = node.ParentNode ?? throw DomException.InvalidNodeType("The node to select has no parent.");
-        var index = IndexOf(node);
+        var index = node.IndexInParent;
 
         SetStart(parent, index);
         SetEnd(parent, index + 1);
@@ -408,7 +400,7 @@ public class DomRange : IDisposable
     /// The two operations above in one: they build the same fragment, and differ in whether what goes
     /// into it is taken out of the tree or copied.
     /// </summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s5.5; IP=Low; Security=Medium; Resources=6; Fingerprint=650B55
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s5.5; IP=Low; Security=Medium; Resources=6; Fingerprint=D94C91
     // Hairs-Falsified-If: for the same boundaries, extracting and cloning return fragments that are not equal nodes
     // Hairs-Human:        PENDING
     private DomNode TakeContents(bool extract)
@@ -434,7 +426,7 @@ public class DomRange : IDisposable
             return fragment;
         }
 
-        var (firstPartial, lastPartial, containedChildren) = ClassifyContents(startNode, endNode);
+        var (firstPartial, lastPartial, containedChildren) = ClassifyContents(startNode, startOffset, endNode, endOffset);
         var (newNode, newOffset) = CollapsePointAfterRemoval(startNode, startOffset, endNode);
 
         if (firstPartial is not null)
@@ -487,7 +479,7 @@ public class DomRange : IDisposable
     }
 
     /// <summary>Removes the range's contents from the tree (DOM Standard §4.5 "delete the contents").</summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s5.5; IP=Low; Security=Medium; Resources=6; Fingerprint=2C6B40
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s5.5; IP=Low; Security=Medium; Resources=6; Fingerprint=A900E9
     // Hairs-Falsified-If: a partially contained end Text node is detached from the tree when its data has been shortened below the end offset
     // Hairs-Human:        PENDING
     public void DeleteContents()
@@ -508,12 +500,21 @@ public class DomRange : IDisposable
             return;
         }
 
-        // Nodes to remove: those contained in the range whose parent is not itself contained.
+        // Nodes to remove: those contained in the range whose parent is not itself contained. That is each node
+        // from the start to the end. An ancestor of the end stays, and only what it has in front of the end goes.
+        // A host-managed range can have reordered boundaries after a tree mutation, and then contains nothing.
         var nodesToRemove = new List<DomNode>();
-        foreach (var node in ResolveCommonAncestor(originalStartNode, originalEndNode).InclusiveDescendants())
+        if (CompareBoundaryPoints(originalStartNode, originalStartOffset, originalEndNode, originalEndOffset) < 0)
         {
-            if (IsContained(node) && !(node.ParentNode is { } parent && IsContained(parent)))
-                nodesToRemove.Add(node);
+            var root = ResolveCommonAncestor(originalStartNode, originalEndNode);
+            var end = NodeAfterBoundary(originalEndNode, originalEndOffset, root);
+            for (var node = NodeAfterBoundary(originalStartNode, originalStartOffset, root); node is not null && !ReferenceEquals(node, end);)
+            {
+                var isContained = !IsInclusiveAncestor(node, originalEndNode);
+                if (isContained)
+                    nodesToRemove.Add(node);
+                node = node.NextInTree(root, skipChildren: isContained);
+            }
         }
 
         var (newNode, newOffset) = CollapsePointAfterRemoval(originalStartNode, originalStartOffset, originalEndNode);
@@ -537,7 +538,7 @@ public class DomRange : IDisposable
     /// Inserts <paramref name="node"/> at the range's start boundary (DOM Standard §4.5
     /// "insert"). A text start boundary is split so the node lands at the offset.
     /// </summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s5.5; IP=Low; Security=Medium; Resources=5; Fingerprint=DA96A3
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s5.5; IP=Low; Security=Medium; Resources=5; Fingerprint=C0F2E3
     // Hairs-Falsified-If: inserting into a non-collapsed range whose end is (parent, k) with k above the insertion index leaves the end at k, so the range no longer covers its last selected child
     // Hairs-Human:        PENDING
     public void InsertNode(DomNode node)
@@ -565,7 +566,7 @@ public class DomRange : IDisposable
 
         node.ParentNode?.RemoveChild(node);
 
-        var newOffset = referenceNode is null ? NodeLength(parent) : IndexOf(referenceNode);
+        var newOffset = referenceNode?.IndexInParent ?? NodeLength(parent);
         newOffset += node is DomDocumentFragment ? NodeLength(node) : 1;
 
         parent.InsertBefore(node, referenceNode);
@@ -582,7 +583,7 @@ public class DomRange : IDisposable
     /// re-inserts them (DOM Standard §4.5 "surround contents"). Throws if the range
     /// partially selects a non-text node.
     /// </summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s5.5; IP=Low; Security=Medium; Resources=6; Fingerprint=D56FA1
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s5.5; IP=Low; Security=Medium; Resources=6; Fingerprint=F05E22
     // Hairs-Falsified-If: a range that partially contains a Comment or an element is surrounded instead of raising InvalidStateError, or newParent keeps a child it had before the call
     // Hairs-Human:        PENDING
     public void SurroundContents(DomNode newParent)
@@ -592,11 +593,10 @@ public class DomRange : IDisposable
         // A range that partially contains a non-Text node cannot be surrounded. Only Text is
         // exempt (DOM Standard "Text node") — a Comment is a non-Text node, so a partially
         // contained comment boundary throws (e.g. Acid3 test 11).
-        foreach (var node in CommonAncestorContainer.InclusiveDescendants())
-        {
-            if (node is not DomText && IsPartiallyContained(node))
-                throw DomException.InvalidState("The range partially selects a non-text node.");
-        }
+        // Partially contained is what holds one boundary and not the other.
+        var common = CommonAncestorContainer;
+        if (IsBelowInOtherThanText(_startContainer) || IsBelowInOtherThanText(_endContainer))
+            throw DomException.InvalidState("The range partially selects a non-text node.");
 
         if (newParent is DomDocument or DomDocumentType or DomDocumentFragment)
             throw DomException.InvalidNodeType("The surrounding node must not be a document, doctype, or fragment.");
@@ -609,6 +609,17 @@ public class DomRange : IDisposable
         InsertNode(newParent);
         MoveChildrenInto(newParent, fragment);
         SelectNode(newParent);
+
+        bool IsBelowInOtherThanText(DomNode container)
+        {
+            for (var node = container; !ReferenceEquals(node, common); node = node.ParentNode!)
+            {
+                if (node is not DomText)
+                    return true;
+            }
+
+            return false;
+        }
     }
 
     // ---- Node-creation seams ---------------------------------------------------
@@ -661,11 +672,6 @@ public class DomRange : IDisposable
     // Hairs-Human:        PENDING
     private static bool IsInclusiveAncestor(DomNode ancestor, DomNode node) => ReferenceEquals(ancestor, node) || node.IsDescendantOf(ancestor);
 
-    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=3; Fingerprint=3EF614
-    // Hairs-Falsified-If: the index of a different earlier child is returned because children are matched by value rather than by reference
-    // Hairs-Human:        PENDING
-    private static int IndexOf(DomNode node) => node.ParentNode!.ChildNodes.IndexOfReference(node);
-
     // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=3; Fingerprint=92D9D9
     // Hairs-Falsified-If: an offset past the Text node's current data, left there by an earlier data change, throws ArgumentOutOfRangeException from string.Substring rather than a DomException
     // Hairs-Human:        PENDING
@@ -691,78 +697,41 @@ public class DomRange : IDisposable
             throw DomException.IndexSize("Range offset must be within the container's length.");
     }
 
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s5.5; IP=Low; Security=Medium; Resources=5; Fingerprint=9C8D41
-    // Hairs-Falsified-If: when the start container is an inclusive ancestor of the end container a first partially contained child is still returned
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s5.5; IP=Low; Security=Medium; Resources=5; Fingerprint=4C57D0
+    // Hairs-Falsified-If: when the start container is an inclusive ancestor of the end container a first partially contained child is still returned, or a doctype in the range does not raise HierarchyRequestError
     // Hairs-Human:        PENDING
-    private (DomNode? FirstPartial, DomNode? LastPartial, List<DomNode> ContainedChildren) ClassifyContents(DomNode start, DomNode end)
+    private static (DomNode? FirstPartial, DomNode? LastPartial, List<DomNode> ContainedChildren) ClassifyContents(
+        DomNode start, int startOffset, DomNode end, int endOffset)
     {
-        var commonAncestor = ResolveCommonAncestor(start, end);
-        var firstPartial = IsInclusiveAncestor(start, end)
-            ? null
-            : commonAncestor.ChildNodes.FirstOrDefault(IsPartiallyContained);
-        var lastPartial = IsInclusiveAncestor(end, start)
-            ? null
-            : commonAncestor.ChildNodes.LastOrDefault(IsPartiallyContained);
+        var common = ResolveCommonAncestor(start, end);
+        var firstPartial = ReferenceEquals(start, common) ? null : ChildAround(start, common);
+        var lastPartial = ReferenceEquals(end, common) ? null : ChildAround(end, common);
 
-        return (firstPartial, lastPartial, CollectContainedChildren(commonAncestor));
-    }
+        // With reordered boundaries (see DeleteContents) the child around the end comes first, and there is
+        // nothing between the two.
+        if (firstPartial?.IndexInParent > lastPartial?.IndexInParent)
+            return (lastPartial, firstPartial, []);
 
-    /// <summary>True when <paramref name="node"/> is fully contained by the range (DOM Standard "contained").</summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s5.5; IP=Low; Security=Medium; Resources=3; Fingerprint=3034D7
-    // Hairs-Falsified-If: the start container with a start offset of 0 is reported contained
-    // Hairs-Human:        PENDING
-    private bool IsContained(DomNode node)
-    {
-        if (!ReferenceEquals(node.GetRootNode(), _startContainer.GetRootNode()))
-            return false;
+        // The children between those two, or between the offsets of the common ancestor's own points.
+        var from = firstPartial is null ? startOffset : firstPartial.IndexInParent + 1;
+        var to = lastPartial?.IndexInParent ?? endOffset;
+        var containedChildren = common.ChildNodes.Skip(from).Take(to - from).ToList();
+        if (containedChildren.Exists(static child => child is DomDocumentType))
+            throw DomException.HierarchyRequest("A doctype cannot be extracted from a range.");
 
-        return CompareBoundaryPoints(node, 0, _startContainer, _startOffset) > 0
-            && CompareBoundaryPoints(node, NodeLength(node), _endContainer, _endOffset) < 0;
-    }
-
-    /// <summary>True when <paramref name="node"/> is partially contained (DOM Standard "partially contained").</summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s5.5; IP=Low; Security=Medium; Resources=3; Fingerprint=EEDA0A
-    // Hairs-Falsified-If: the common ancestor container, an inclusive ancestor of both boundaries, is reported partially contained
-    // Hairs-Human:        PENDING
-    private bool IsPartiallyContained(DomNode node) => IsInclusiveAncestor(node, _startContainer) != IsInclusiveAncestor(node, _endContainer);
-
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=3E2AFE
-    // Hairs-Falsified-If: a doctype child fully inside the range is returned instead of raising HierarchyRequestError before any node is moved
-    // Hairs-Human:        PENDING
-    private List<DomNode> CollectContainedChildren(DomNode commonAncestor)
-    {
-        var children = new List<DomNode>();
-        
-        foreach (var child in commonAncestor.ChildNodes)
-        {
-            if (!IsContained(child))
-                continue;
-        
-            if (child is DomDocumentType)
-                throw DomException.HierarchyRequest("A doctype cannot be extracted from a range.");
-            
-            children.Add(child);
-        }
-        
-        return children;
+        return (firstPartial, lastPartial, containedChildren);
     }
 
     // The point the range collapses onto after its contents are removed (extract/delete).
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s5.5; IP=Low; Security=Medium; Resources=5; Fingerprint=5A3539
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s5.5; IP=Low; Security=Medium; Resources=5; Fingerprint=3C2760
     // Hairs-Falsified-If: after removing contents that start inside one child of the common ancestor, the range collapses somewhere other than just after that child in the common ancestor
     // Hairs-Human:        PENDING
     private static (DomNode Node, int Offset) CollapsePointAfterRemoval(DomNode startNode, int startOffset, DomNode endNode)
     {
-        if (IsInclusiveAncestor(startNode, endNode))
-            return (startNode, startOffset);
-
-        var commonAncestor = ResolveCommonAncestor(startNode, endNode);
-        var reference = startNode;
-        
-        while (!ReferenceEquals(reference.ParentNode, commonAncestor))
-            reference = reference.ParentNode!;
-        
-        return (commonAncestor, IndexOf(reference) + 1);
+        var common = ResolveCommonAncestor(startNode, endNode);
+        return ReferenceEquals(startNode, common)
+            ? (startNode, startOffset)
+            : (common, ChildAround(startNode, common).IndexInParent + 1);
     }
 
     // Moves the children of a content-operation result fragment into <paramref name="target"/>.
@@ -781,13 +750,13 @@ public class DomRange : IDisposable
     // DOM Standard §4.9 "split" of a text node at an offset, returning the new trailing node.
     // Uses the text seam so a host registers the split-off node in its registry, and applies the
     // spec's live-range "split" steps to THIS range so its boundaries follow the split.
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.11; IP=Low; Security=Medium; Resources=3; Fingerprint=2DF64B
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.11; IP=Low; Security=Medium; Resources=3; Fingerprint=9CC8D7
     // Hairs-Falsified-If: after a split at offset k, a boundary in the split node at an offset above k stays on the original node instead of moving into the new node at offset minus k
     // Hairs-Human:        PENDING
     private DomText SplitText(DomText node, int offset)
     {
         var parent = node.ParentNode;
-        var nodeIndex = parent is null ? -1 : IndexOf(node);
+        var nodeIndex = parent is null ? -1 : node.IndexInParent;
         var newNode = CreateTextForRange(node.Data[offset..]);
         
         parent?.InsertBefore(newNode, node.NextSibling);
