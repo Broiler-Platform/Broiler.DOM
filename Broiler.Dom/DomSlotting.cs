@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   4
-// Annotated:        4/4
+// Relevant units:   5
+// Annotated:        5/5
 // Exempt:           0
-// Human-reviewed:   0/4
+// Human-reviewed:   0/5
 // IP risk:          Low
 // Security risk:    Medium
-// Criteria:         4/0
+// Criteria:         5/0
 // Resource impact:  6/10 max
-// Unverified:       4
+// Unverified:       5
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -50,7 +50,7 @@ public static class DomSlotting
     /// <summary>
     /// Finds the slot in the host's shadow root assigned to <paramref name="node"/>, or <c>null</c>.
     /// </summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.2.3; IP=Low; Security=Medium; Resources=5; Fingerprint=8C3C0C
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.2.3; IP=Low; Security=Medium; Resources=5; Fingerprint=D5A3C0
     // Hairs-Falsified-If: in a shadow root created with Manual slot assignment, a host child whose slot attribute matches a slot's name is returned as assigned without any manual assignment
     // Hairs-Human:        PENDING
     public static DomElement? FindAssignedSlot(DomNode node)
@@ -63,7 +63,7 @@ public static class DomSlotting
         var shadowRoot = host.InternalShadowRoot;
         foreach (var element in shadowRoot.Descendants().OfType<DomElement>())
         {
-            if (string.Equals(element.LocalName, "slot", StringComparison.OrdinalIgnoreCase) && SlotAcceptsNode(element, node))
+            if (IsSlot(element) && SlotAcceptsNode(element, node))
                 return element;
         }
 
@@ -74,14 +74,14 @@ public static class DomSlotting
     /// Returns the nodes assigned to <paramref name="slot"/>, optionally flattening nested slots
     /// and falling back to slot children if no nodes are assigned.
     /// </summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.2.3; IP=Low; Security=Medium; Resources=6; Fingerprint=B0DC07
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.2.3; IP=Low; Security=Medium; Resources=6; Fingerprint=F675FA
     // Hairs-Falsified-If: the default slot's assigned nodes include a Comment child of the host, which is not slottable
     // Hairs-Human:        PENDING
     public static IReadOnlyList<DomNode> GetAssignedNodes(DomElement slot, bool flatten = false)
     {
         ArgumentNullException.ThrowIfNull(slot);
         
-        if (!string.Equals(slot.LocalName, "slot", StringComparison.OrdinalIgnoreCase))
+        if (!IsSlot(slot))
             return [];
 
         if (slot.GetRootNode(composed: false) is not DomShadowRoot shadowRoot)
@@ -97,34 +97,29 @@ public static class DomSlotting
         foreach (var child in host.ChildNodes)
         {
             if (SlotAcceptsNode(slot, child) && (isAssignedSlot ??= ReferenceEquals(FindAssignedSlot(child), slot)))
-            {
-                if (flatten && child is DomElement childSlot &&
-                    string.Equals(childSlot.LocalName, "slot", StringComparison.OrdinalIgnoreCase))
-                {
-                    assigned.AddRange(GetAssignedNodes(childSlot, flatten: true));
-                }
-                else
-                {
-                    assigned.Add(child);
-                }
-            }
+                Add(child);
         }
 
         if (assigned.Count == 0 && flatten)
         {
             foreach (var fallbackChild in slot.ChildNodes)
-            {
-                if (fallbackChild is DomElement childSlot && string.Equals(childSlot.LocalName, "slot", StringComparison.OrdinalIgnoreCase))
-                {
-                    assigned.AddRange(GetAssignedNodes(childSlot, flatten: true));
-                }
-                else
-                {
-                    assigned.Add(fallbackChild);
-                }
-            }
+                Add(fallbackChild);
         }
 
         return assigned;
+
+        void Add(DomNode node)
+        {
+            if (flatten && node is DomElement nested && IsSlot(nested))
+                assigned.AddRange(GetAssignedNodes(nested, flatten: true));
+            else
+                assigned.Add(node);
+        }
     }
+
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=7C8C00
+    // Hairs-Falsified-If: a slot element of another namespace, such as an SVG one, is told apart from an HTML one
+    // Hairs-Human:        PENDING
+    private static bool IsSlot(DomElement element) =>
+        string.Equals(element.LocalName, "slot", StringComparison.OrdinalIgnoreCase);
 }

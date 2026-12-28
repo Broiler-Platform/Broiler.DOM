@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   24
-// Annotated:        24/24
+// Relevant units:   25
+// Annotated:        25/25
 // Exempt:           0
-// Human-reviewed:   0/24
+// Human-reviewed:   0/25
 // IP risk:          Low
 // Security risk:    Medium
-// Criteria:         24/0
+// Criteria:         25/0
 // Resource impact:  4/10 max
-// Unverified:       24
+// Unverified:       25
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -110,7 +110,7 @@ public static class HtmlTableOperations
     public static void DeleteTFoot(DomElement table) => DeleteSection(table, "tfoot");
 
     /// <summary>Returns the table's first child element matching <paramref name="sectionTag"/>, or null.</summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=E0C415
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=E7370F
     // Hairs-Falsified-If: an element matching sectionTag that is a grandchild rather than a child of the table is returned
     // Hairs-Human:        PENDING
     public static DomElement? GetSection(DomElement table, string sectionTag)
@@ -118,7 +118,7 @@ public static class HtmlTableOperations
         ArgumentNullException.ThrowIfNull(table);
         ArgumentNullException.ThrowIfNull(sectionTag);
         return table.ChildNodes.OfType<DomElement>()
-            .FirstOrDefault(c => string.Equals(c.TagName, sectionTag, StringComparison.OrdinalIgnoreCase));
+            .FirstOrDefault(c => c.HasTag(sectionTag));
     }
 
     /// <summary>
@@ -152,14 +152,14 @@ public static class HtmlTableOperations
     }
 
     /// <summary>Returns all direct child &lt;tbody&gt; elements of the table.</summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.9.1; IP=Low; Security=Medium; Resources=3; Fingerprint=AB4107
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.9.1; IP=Low; Security=Medium; Resources=3; Fingerprint=EDF465
     // Hairs-Falsified-If: a tbody nested inside a thead or another tbody is included in the table's bodies
     // Hairs-Human:        PENDING
     public static IReadOnlyList<DomElement> GetTableBodies(DomElement table)
     {
         ArgumentNullException.ThrowIfNull(table);
         return table.ChildNodes.OfType<DomElement>()
-            .Where(c => string.Equals(c.TagName, "tbody", StringComparison.OrdinalIgnoreCase))
+            .Where(c => c.HasTag("tbody"))
             .ToList();
     }
 
@@ -169,7 +169,7 @@ public static class HtmlTableOperations
     /// Inserts a new &lt;tr&gt; into the table per HTMLTableElement.insertRow().
     /// When index is -1 or equal to rows.Count, appends to the last section (or creates a tbody).
     /// </summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.9.1; IP=Low; Security=Medium; Resources=4; Fingerprint=31F77E
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.9.1; IP=Low; Security=Medium; Resources=4; Fingerprint=85DC05
     // Hairs-Falsified-If: insertRow() on a table whose only child is an empty thead puts the new row inside that thead instead of in a new tbody
     // Hairs-Human:        PENDING
     public static DomElement InsertRow(DomElement table, int index = -1)
@@ -186,12 +186,9 @@ public static class HtmlTableOperations
             DomElement? lastSection = null;
             for (var i = table.ChildNodes.Count - 1; i >= 0; i--)
             {
-                if (table.ChildNodes[i] is not DomElement childElement)
-                    continue;
-                var ctag = childElement.TagName.ToLowerInvariant();
-                if (ctag is "thead" or "tbody" or "tfoot")
+                if (table.ChildNodes[i] is DomElement child && IsTableSection(child))
                 {
-                    lastSection = childElement;
+                    lastSection = child;
                     break;
                 }
             }
@@ -241,14 +238,14 @@ public static class HtmlTableOperations
     // -------- Section Row Operations --------
 
     /// <summary>Returns direct child &lt;tr&gt; elements of a section (or table).</summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.9.5; IP=Low; Security=Medium; Resources=3; Fingerprint=F166A0
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.9.5; IP=Low; Security=Medium; Resources=3; Fingerprint=3B3021
     // Hairs-Falsified-If: a tr nested inside a cell of the section is included in the section's rows
     // Hairs-Human:        PENDING
     public static IReadOnlyList<DomElement> GetSectionRows(DomElement section)
     {
         ArgumentNullException.ThrowIfNull(section);
         return section.ChildNodes.OfType<DomElement>()
-            .Where(c => string.Equals(c.TagName, "tr", StringComparison.OrdinalIgnoreCase))
+            .Where(c => c.HasTag("tr"))
             .ToList();
     }
 
@@ -280,21 +277,17 @@ public static class HtmlTableOperations
     /// Resolves the 0-based index of <paramref name="row"/> in its enclosing table's rows collection,
     /// or -1 if the row is not in a table.
     /// </summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.9.8; IP=Low; Security=Medium; Resources=4; Fingerprint=139246
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.9.8; IP=Low; Security=Medium; Resources=4; Fingerprint=254625
     // Hairs-Falsified-If: a tr whose parent tbody sits in a div rather than a table returns an index other than -1
     // Hairs-Human:        PENDING
     public static int GetRowIndex(DomElement row)
     {
         ArgumentNullException.ThrowIfNull(row);
         var tableEl = row.ParentElement;
-        if (tableEl != null && (string.Equals(tableEl.TagName, "thead", StringComparison.OrdinalIgnoreCase) ||
-                                string.Equals(tableEl.TagName, "tbody", StringComparison.OrdinalIgnoreCase) ||
-                                string.Equals(tableEl.TagName, "tfoot", StringComparison.OrdinalIgnoreCase)))
-        {
+        if (tableEl != null && IsTableSection(tableEl))
             tableEl = tableEl.ParentElement;
-        }
 
-        if (tableEl == null || !string.Equals(tableEl.TagName, "table", StringComparison.OrdinalIgnoreCase))
+        if (tableEl == null || !tableEl.HasTag("table"))
             return -1;
 
         var rows = HtmlElementQueries.CollectTableRows(tableEl);
@@ -305,7 +298,7 @@ public static class HtmlTableOperations
     /// Resolves the 0-based index of <paramref name="row"/> among &lt;tr&gt; siblings in its parent
     /// section or table, or -1 if unparented.
     /// </summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.9.8; IP=Low; Security=Medium; Resources=3; Fingerprint=0F1669
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.9.8; IP=Low; Security=Medium; Resources=3; Fingerprint=5B03F7
     // Hairs-Falsified-If: a tr whose parent is a div, not a table or a table section, returns 0 instead of -1
     // Hairs-Human:        PENDING
     public static int GetSectionRowIndex(DomElement row)
@@ -320,7 +313,7 @@ public static class HtmlTableOperations
         {
             if (ReferenceEquals(c, row))
                 return idx;
-            if (string.Equals(c.TagName, "tr", StringComparison.OrdinalIgnoreCase))
+            if (c.HasTag("tr"))
                 idx++;
         }
 
@@ -328,15 +321,13 @@ public static class HtmlTableOperations
     }
 
     /// <summary>Returns whether <paramref name="element"/> is a table cell (&lt;td&gt; or &lt;th&gt;).</summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=D4FD6E
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=0; Fingerprint=446E87
     // Hairs-Falsified-If: an element named tr or caption is reported as a table cell
     // Hairs-Human:        PENDING
     public static bool IsTableCell(DomElement element)
     {
         ArgumentNullException.ThrowIfNull(element);
-        var tag = element.TagName;
-        return string.Equals(tag, "td", StringComparison.OrdinalIgnoreCase) ||
-               string.Equals(tag, "th", StringComparison.OrdinalIgnoreCase);
+        return element.HasTag("td") || element.HasTag("th");
     }
 
     /// <summary>Returns direct child cell elements (&lt;td&gt; and &lt;th&gt;) of <paramref name="row"/>.</summary>
@@ -390,4 +381,10 @@ public static class HtmlTableOperations
 
         cells[index].Remove();
     }
+
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=83CC16
+    // Hairs-Falsified-If: a tfoot is no section, so a row added at the end of a table that has only a tfoot lands beside it
+    // Hairs-Human:        PENDING
+    private static bool IsTableSection(DomElement element) =>
+        element.HasTag("thead") || element.HasTag("tbody") || element.HasTag("tfoot");
 }

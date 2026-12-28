@@ -108,7 +108,7 @@ public static class HtmlMetaScanner
     /// <c>&lt;meta name="color-scheme" content="..."&gt;</c> element in the document tree.
     /// Ignores elements inside shadow trees per HTML §4.2.5.3.
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=5; Fingerprint=36244A
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=5; Fingerprint=D8C583
     // Hairs-Falsified-If: a color-scheme meta whose content fails validation, such as 'dark;color:red', is returned for the root's style
     // Hairs-Human:        PENDING
     public static string? FindMetaColorScheme(DomNode root)
@@ -117,7 +117,7 @@ public static class HtmlMetaScanner
 
         foreach (var element in root.InclusiveDescendants().OfType<DomElement>())
         {
-            if (!string.Equals(element.TagName, "meta", StringComparison.OrdinalIgnoreCase))
+            if (!element.HasTag("meta"))
                 continue;
 
             var name = element.GetAttributeByQualifiedName("name");

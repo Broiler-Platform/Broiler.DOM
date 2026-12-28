@@ -226,7 +226,7 @@ public sealed partial class HtmlDocumentParser
     /// <c>setHTMLUnsafe</c> on this path and not to <c>innerHTML</c>, so a caller implementing the
     /// former passes them in and a caller implementing the latter does not.
     /// </param>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=1C31BE
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=F2876D
     // Hairs-Falsified-If: markup that closes the synthetic context element returns an empty fragment, as a p whose innerHTML is set to '<div>x</div>' gets no div
     // Hairs-Human:        PENDING
     public static HtmlFragmentParseResult ParseFragment(string html, string contextTagName, HtmlParseOptions? options)
@@ -252,7 +252,7 @@ public sealed partial class HtmlDocumentParser
         // child list, so that is where the fragment's nodes are.
         var parsed = context.TemplateContents ?? (DomNode)context;
 
-        MoveFragmentChildren(parsed, fragment);
+        MoveChildren(parsed, fragment);
 
         return new HtmlFragmentParseResult(fragment, result.Diagnostics);
     }
@@ -301,7 +301,7 @@ public sealed partial class HtmlDocumentParser
     /// <c>setHTMLUnsafe</c> on this path and not to <c>innerHTML</c>, so a caller implementing the
     /// former passes them in and a caller implementing the latter does not.
     /// </param>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.4; IP=Low; Security=High; Resources=6; Fingerprint=4EC2C7
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.4; IP=Low; Security=High; Resources=6; Fingerprint=F5B516
     // Hairs-Falsified-If: a fragment parsed for an SVG g holds an HTML rect for '<rect/>', or one parsed for an SVG foreignObject holds an SVG div for '<div>'
     // Hairs-Human:        PENDING
     public static HtmlFragmentParseResult ParseFragment(string html, DomElement context, HtmlParseOptions? options)
@@ -322,7 +322,7 @@ public sealed partial class HtmlDocumentParser
         // template directly in the markup does not attach a shadow root to the context.
         var result = ParseDocument(html, document, options, declarativeShadowRootFloor: 2, reportParseErrors: false, contextCopy);
         var fragment = document.CreateDocumentFragment();
-        MoveFragmentChildren(contextCopy, fragment);
+        MoveChildren(contextCopy, fragment);
         return new HtmlFragmentParseResult(fragment, result.Diagnostics);
     }
 
@@ -339,19 +339,19 @@ public sealed partial class HtmlDocumentParser
         HtmlForeignContent.IsHtml(context, "svg") ||
         HtmlForeignContent.IsHtml(context, "math");
 
-    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=3; Fingerprint=B79FD2
-    // Hairs-Falsified-If: Children reach the result in reverse order, or one remains under the temporary parse context.
+    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=3; Fingerprint=4244EF
+    // Hairs-Falsified-If: Children reach the result in reverse order, or one remains under the source.
     // Hairs-Human:        PENDING
-    private static void MoveFragmentChildren(DomNode source, DomDocumentFragment fragment)
+    private static void MoveChildren(DomNode source, DomNode target)
     {
-        // Both belong to the parser's private document. Detach from the end so each
+        // Both belong to the document being parsed. Detach from the end so each
         // removal leaves the remaining siblings in place, then append in tree order.
         var children = source.ChildNodes.ToArray();
         for (var index = children.Length - 1; index >= 0; index--)
             source.RemoveChild(children[index]);
 
         foreach (var child in children)
-            fragment.AppendChild(child);
+            target.AppendChild(child);
     }
 
     // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=98626E

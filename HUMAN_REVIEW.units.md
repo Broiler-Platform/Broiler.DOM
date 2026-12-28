@@ -5,7 +5,7 @@ GENERATED - DO NOT EDIT MANUALLY. Regenerate with
 `CODE-ASSURANCE.md`, `assurance.manifest.json` and every generated source header from the
 product tree.
 
-> **Status: PENDING.** Human-reviewed: 0 of 671 relevant units. `dotnet run --project Broiler.Code/src/Broiler.Code.Review.Cli -c Release -- assurance check --root Broiler.DOM --release`
+> **Status: PENDING.** Human-reviewed: 0 of 673 relevant units. `dotnet run --project Broiler.Code/src/Broiler.Code.Review.Cli -c Release -- assurance check --root Broiler.DOM --release`
 > fails while any relevant unit is without a decision bound to its current fingerprint.
 
 ## 1. How To Use This File
@@ -50,12 +50,12 @@ did, which is the narrower and the more useful of the two.
 | Metric | Value |
 |---|---:|
 | Files scanned | 46 |
-| Code units | 902 |
-| Relevant | 671 |
+| Code units | 904 |
+| Relevant | 673 |
 | Exempt | 231 |
-| Assessed | 671 of 671 (100%) |
-| Human reviewed | 0 of 671 (0%) |
-| Unverified | 671 |
+| Assessed | 673 of 673 (100%) |
+| Human reviewed | 0 of 673 (0%) |
+| Unverified | 673 |
 | Aliases naming a decision | 0 |
 
 ## 4. Review States
@@ -67,7 +67,7 @@ annotations and the current fingerprints; nothing stores them.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 671 |
+| HUMAN_PENDING | 673 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
@@ -89,12 +89,12 @@ relevant units in a state that blocks a release.
 | `Broiler.Dom.Html/HtmlCharacterReferences.cs` | 11 | 11 | 0 | 11 | Low | High | 8/6 |
 | `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` | 32 | 28 | 4 | 28 | Low | High | 22/18 |
 | `Broiler.Dom.Html/HtmlDocumentParser.ForeignContent.cs` | 8 | 8 | 0 | 8 | Low | High | 7/7 |
-| `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` | 16 | 15 | 1 | 15 | Low | High | 13/11 |
+| `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` | 15 | 14 | 1 | 14 | Low | High | 12/11 |
 | `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` | 19 | 19 | 0 | 19 | Low | High | 18/18 |
 | `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` | 59 | 37 | 22 | 37 | Low | High | 36/34 |
 | `Broiler.Dom.Html/HtmlDocumentParser.cs` | 26 | 21 | 5 | 21 | Low | High | 19/18 |
 | `Broiler.Dom.Html/HtmlDocumentQueries.cs` | 13 | 13 | 0 | 13 | Low | High | 8/6 |
-| `Broiler.Dom.Html/HtmlElementNames.cs` | 3 | 3 | 0 | 3 | Low | High | 3/2 |
+| `Broiler.Dom.Html/HtmlElementNames.cs` | 4 | 4 | 0 | 4 | Low | High | 4/2 |
 | `Broiler.Dom.Html/HtmlElementQueries.cs` | 6 | 6 | 0 | 6 | Low | Medium | 5/0 |
 | `Broiler.Dom.Html/HtmlForeignContent.cs` | 14 | 14 | 0 | 14 | Low | High | 14/11 |
 | `Broiler.Dom.Html/HtmlFormQueries.cs` | 18 | 18 | 0 | 18 | Low | Medium | 16/0 |
@@ -105,11 +105,11 @@ relevant units in a state that blocks a release.
 | `Broiler.Dom.Html/HtmlScriptScanner.cs` | 3 | 3 | 0 | 3 | Low | High | 2/2 |
 | `Broiler.Dom.Html/HtmlSelectQueries.cs` | 13 | 13 | 0 | 13 | Low | Medium | 12/0 |
 | `Broiler.Dom.Html/HtmlSerializer.cs` | 31 | 19 | 12 | 19 | Low | High | 20/15 |
-| `Broiler.Dom.Html/HtmlTableOperations.cs` | 24 | 24 | 0 | 24 | Low | Medium | 24/0 |
+| `Broiler.Dom.Html/HtmlTableOperations.cs` | 25 | 25 | 0 | 25 | Low | Medium | 25/0 |
 | `Broiler.Dom.Html/HtmlTokenizer.cs` | 93 | 36 | 57 | 36 | Low | High | 28/26 |
 | `Broiler.Dom/DomAttribute.cs` | 4 | 1 | 3 | 1 | None | None | 0/0 |
 | `Broiler.Dom/DomCharacterData.cs` | 21 | 20 | 1 | 20 | Low | Medium | 9/0 |
-| `Broiler.Dom/DomDocument.cs` | 36 | 30 | 6 | 30 | Low | Medium | 20/0 |
+| `Broiler.Dom/DomDocument.cs` | 37 | 31 | 6 | 31 | Low | Medium | 21/0 |
 | `Broiler.Dom/DomDocumentFragment.cs` | 4 | 3 | 1 | 3 | None | Medium | 0/0 |
 | `Broiler.Dom/DomDocumentPosition.cs` | 8 | 1 | 7 | 1 | None | Low | 1/0 |
 | `Broiler.Dom/DomDocumentType.cs` | 5 | 2 | 3 | 2 | None | Medium | 0/0 |
@@ -118,7 +118,7 @@ relevant units in a state that blocks a release.
 | `Broiler.Dom/DomMutation.cs` | 6 | 2 | 4 | 2 | None | Low | 0/0 |
 | `Broiler.Dom/DomMutationObserverFilter.cs` | 12 | 5 | 7 | 5 | Low | Medium | 4/0 |
 | `Broiler.Dom/DomName.cs` | 18 | 13 | 5 | 13 | Low | High | 12/9 |
-| `Broiler.Dom/DomNameValidation.cs` | 10 | 10 | 0 | 10 | Low | High | 10/10 |
+| `Broiler.Dom/DomNameValidation.cs` | 8 | 8 | 0 | 8 | Low | High | 8/8 |
 | `Broiler.Dom/DomNode.Hierarchy.cs` | 6 | 6 | 0 | 6 | Low | Medium | 4/0 |
 | `Broiler.Dom/DomNode.Position.cs` | 5 | 4 | 1 | 4 | Low | High | 4/4 |
 | `Broiler.Dom/DomNode.TreeMutations.cs` | 16 | 16 | 0 | 16 | Low | Medium | 15/0 |
@@ -128,9 +128,9 @@ relevant units in a state that blocks a release.
 | `Broiler.Dom/DomRange.cs` | 55 | 43 | 12 | 43 | Low | Medium | 42/0 |
 | `Broiler.Dom/DomRemoval.cs` | 2 | 2 | 0 | 2 | Low | Medium | 2/0 |
 | `Broiler.Dom/DomShadowRoot.cs` | 15 | 6 | 9 | 6 | Low | Medium | 3/0 |
-| `Broiler.Dom/DomSlotting.cs` | 4 | 4 | 0 | 4 | Low | Medium | 4/0 |
+| `Broiler.Dom/DomSlotting.cs` | 5 | 5 | 0 | 5 | Low | Medium | 5/0 |
 | `Broiler.Dom/DomTokenList.cs` | 17 | 14 | 3 | 14 | Low | Medium | 14/0 |
-| `Broiler.Dom/DomTraversal.cs` | 48 | 28 | 20 | 28 | Low | Medium | 25/0 |
+| `Broiler.Dom/DomTraversal.cs` | 49 | 29 | 20 | 29 | Low | Medium | 26/0 |
 
 ## 7. Decisions Recorded
 
@@ -363,16 +363,16 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: markup between a <template>'s tags changes the live document, as a <body onload> start tag inside a template copies onload onto the document's body
 - `Broiler.Dom.Html.HtmlDocumentParser.ParseFragment(string, string)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `9ABB0E`, PENDING
   - Falsified if: an innerHTML-style parse through this overload attaches a shadow root for a template in the markup whose shadowrootmode is open
-- `Broiler.Dom.Html.HtmlDocumentParser.ParseFragment(string, string, HtmlParseOptions?)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `1C31BE`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.ParseFragment(string, string, HtmlParseOptions?)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `F2876D`, PENDING
   - Falsified if: markup that closes the synthetic context element returns an empty fragment, as a p whose innerHTML is set to '<div>x</div>' gets no div
 - `Broiler.Dom.Html.HtmlDocumentParser.ParseFragment(string, DomElement)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `EBB72D`, PENDING
   - Falsified if: an innerHTML-style parse through this overload attaches a shadow root for a template in the markup whose shadowrootmode is open
-- `Broiler.Dom.Html.HtmlDocumentParser.ParseFragment(string, DomElement, HtmlParseOptions?)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=WHATWG-HTML s13.4, `4EC2C7`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.ParseFragment(string, DomElement, HtmlParseOptions?)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=WHATWG-HTML s13.4, `F5B516`, PENDING
   - Falsified if: a fragment parsed for an SVG g holds an HTML rect for '<rect/>', or one parsed for an SVG foreignObject holds an SVG div for '<div>'
 - `Broiler.Dom.Html.HtmlDocumentParser.IsOpenedAsElement(DomElement)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=WHATWG-HTML s13.4, `5ABC12`, PENDING
   - Falsified if: markup set on an HTML element named svg is parsed into SVG elements
-- `Broiler.Dom.Html.HtmlDocumentParser.MoveFragmentChildren(DomNode, DomDocumentFragment)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `B79FD2`, PENDING
-  - Falsified if: Children reach the result in reverse order, or one remains under the temporary parse context.
+- `Broiler.Dom.Html.HtmlDocumentParser.MoveChildren(DomNode, DomNode)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `4244EF`, PENDING
+  - Falsified if: Children reach the result in reverse order, or one remains under the source.
 - `Broiler.Dom.Html.HtmlDocumentParser.DefaultOptions` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `98626E`, PENDING
   - Falsified if: DefaultOptions allows declarative shadow roots, so a parse given null options attaches one for a template whose shadowrootmode is open
 - `Broiler.Dom.Html.HtmlDocumentParser.StaysInInitialInsertionMode(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.1, `025F54`, PENDING
@@ -445,7 +445,7 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: when a document carries two Content-Security-Policy meta tags only the first policy is returned, so the second is never enforced
 - `Broiler.Dom.Html.HtmlMetaScanner.FindMetaRefreshContent(string)` in `Broiler.Dom.Html/HtmlMetaScanner.cs` - Security=High, Spec=none cited, `D23C11`, PENDING
   - Falsified if: a refresh meta spelled inside a noscript, textarea or comment is returned as the page's refresh
-- `Broiler.Dom.Html.HtmlMetaScanner.FindMetaColorScheme(DomNode)` in `Broiler.Dom.Html/HtmlMetaScanner.cs` - Security=High, Spec=none cited, `36244A`, PENDING
+- `Broiler.Dom.Html.HtmlMetaScanner.FindMetaColorScheme(DomNode)` in `Broiler.Dom.Html/HtmlMetaScanner.cs` - Security=High, Spec=none cited, `D8C583`, PENDING
   - Falsified if: a color-scheme meta whose content fails validation, such as 'dark;color:red', is returned for the root's style
 - `Broiler.Dom.Html.HtmlMetaScanner.IsValidColorSchemeValue(string?)` in `Broiler.Dom.Html/HtmlMetaScanner.cs` - Security=High, Spec=none cited, `08BDE9`, PENDING
   - Falsified if: a content value holding a semicolon, colon or brace, such as 'dark;color:red', is accepted
@@ -561,13 +561,9 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a name that ends in one line feed, such as div followed by a line feed, matches, because $ also matches before a final newline where \z would not
 - `Broiler.Dom.DomNameValidation.ValidXmlQualifiedNamePatternRegex()` in `Broiler.Dom/DomNameValidation.cs` - Security=High, Spec=none cited, `8FACEF`, PENDING
   - Falsified if: a qualified name that ends in one line feed, such as a:b followed by a line feed, matches, because $ also matches before a final newline where \z would not
-- `Broiler.Dom.DomNameValidation.ValidXmlNamePattern` in `Broiler.Dom/DomNameValidation.cs` - Security=High, Spec=none cited, `5D58B4`, PENDING
-  - Falsified if: ValidateElementName tests names against an instance other than the pattern ValidXmlNamePatternRegex declares, so it accepts a name that pattern refuses
-- `Broiler.Dom.DomNameValidation.ValidXmlQualifiedNamePattern` in `Broiler.Dom/DomNameValidation.cs` - Security=High, Spec=none cited, `7348DA`, PENDING
-  - Falsified if: ValidateQualifiedName tests names against an instance other than the pattern ValidXmlQualifiedNamePatternRegex declares, so it accepts a name that pattern refuses
-- `Broiler.Dom.DomNameValidation.ValidateElementName(string)` in `Broiler.Dom/DomNameValidation.cs` - Security=High, Spec=none cited, `C65367`, PENDING
+- `Broiler.Dom.DomNameValidation.ValidateElementName(string)` in `Broiler.Dom/DomNameValidation.cs` - Security=High, Spec=none cited, `5E63C6`, PENDING
   - Falsified if: a name with an interior space, such as img src, returns without InvalidCharacterError
-- `Broiler.Dom.DomNameValidation.ValidateQualifiedName(string, string?)` in `Broiler.Dom/DomNameValidation.cs` - Security=High, Spec=none cited, `BD75EF`, PENDING
+- `Broiler.Dom.DomNameValidation.ValidateQualifiedName(string, string?)` in `Broiler.Dom/DomNameValidation.cs` - Security=High, Spec=none cited, `F0BCEA`, PENDING
   - Falsified if: an unprefixed name such as foo passes in the XMLNS namespace without NamespaceError, because the method returns before its xmlns checks when the name has no colon
 - `Broiler.Dom.DomNameValidation.ValidCustomElementNamePatternRegex()` in `Broiler.Dom/DomNameValidation.cs` - Security=High, Spec=none cited, `0F558F`, PENDING
   - Falsified if: a name that ends in one line feed, such as my-element followed by a line feed, matches, because $ also matches before a final newline where \z would not
@@ -611,5 +607,5 @@ An assessment is a comment, so changing one moves no fingerprint anywhere, and n
 mechanical checks that it is right; the check holds its values to their vocabularies and no
 further.
 
-640 of the 671 assessed units declare `Origin=AI`. Reading a declaration is the only thing
+642 of the 673 assessed units declare `Origin=AI`. Reading a declaration is the only thing
 that makes it read.

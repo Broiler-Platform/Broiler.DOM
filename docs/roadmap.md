@@ -7,10 +7,10 @@ specification-defined algorithms that HtmlBridge still implements because this c
 exposes no equivalent API. Each one is engine-neutral — independent of JavaScript
 identity, computed style, layout, and host policy — so it belongs here.
 
-`Broiler.Dom` is 2,473 lines and `Broiler.Dom.Html` is 1,180 lines; the bridge assembly
-that adapts them is 36,080 lines. That gap is not a size target: closing the items below
-moves roughly 2,000 lines of neutral algorithm into this component and lets the bridge
-delete roughly 500 lines of compatibility shims outright.
+The bridge assembly that adapts `Broiler.Dom` and `Broiler.Dom.Html` is much larger than both
+together. That gap is not a size target: closing the items below moves roughly 2,000 lines of
+neutral algorithm into this component and lets the bridge delete roughly 500 lines of
+compatibility shims outright.
 
 This file owns the API design, unit tests, and component exit gates. The consumer-side
 cutover order, deletions, and guard changes are sequenced by the aggregate Broiler

@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   3
-// Annotated:        3/3
+// Relevant units:   4
+// Annotated:        4/4
 // Exempt:           0
-// Human-reviewed:   0/3
+// Human-reviewed:   0/4
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         3/2
+// Criteria:         4/2
 // Resource impact:  1/10 max
-// Unverified:       3
+// Unverified:       4
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -46,4 +46,11 @@ internal static class HtmlElementNames
     // Hairs-Falsified-If: it is true for a <div> or an <xmp>, whose text keeps the line feed
     // Hairs-Human:        PENDING
     internal static bool DropsLeadingNewLine(string tag) => tag is "pre" or "listing" or "textarea";
+
+    /// <summary>Whether the qualified name of <paramref name="element"/> is <paramref name="tag"/> in any case, whatever its namespace.</summary>
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=ADFDC2
+    // Hairs-Falsified-If: an element whose name was given in upper case, such as INPUT, does not have the tag input
+    // Hairs-Human:        PENDING
+    internal static bool HasTag(this DomElement element, string tag) =>
+        string.Equals(element.TagName, tag, StringComparison.OrdinalIgnoreCase);
 }

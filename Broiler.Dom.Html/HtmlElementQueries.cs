@@ -47,7 +47,7 @@ public static class HtmlElementQueries
     /// (1) rows inside <c>&lt;thead&gt;</c>, (2) direct <c>&lt;tr&gt;</c> children and rows
     /// inside <c>&lt;tbody&gt;</c> in tree order, then (3) rows inside <c>&lt;tfoot&gt;</c>.
     /// </summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.9.1; IP=Low; Security=Medium; Resources=3; Fingerprint=5D2459
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.9.1; IP=Low; Security=Medium; Resources=3; Fingerprint=32305C
     // Hairs-Falsified-If: a <tr> inside a <tfoot> that precedes the <tbody> is listed ahead of the tbody's rows
     // Hairs-Human:        PENDING
     public static List<DomElement> CollectTableRows(DomElement table)
@@ -62,15 +62,12 @@ public static class HtmlElementQueries
         {
             foreach (var child in ChildElements(table))
             {
-                if (HasTag(child, section))
-                    rows.AddRange(ChildElements(child).Where(static row => HasTag(row, "tr")));
-                else if (withDirectRows && HasTag(child, "tr"))
+                if (child.HasTag(section))
+                    rows.AddRange(ChildElements(child).Where(static row => row.HasTag("tr")));
+                else if (withDirectRows && child.HasTag("tr"))
                     rows.Add(child);
             }
         }
-
-        static bool HasTag(DomElement element, string tag) =>
-            string.Equals(element.TagName, tag, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
