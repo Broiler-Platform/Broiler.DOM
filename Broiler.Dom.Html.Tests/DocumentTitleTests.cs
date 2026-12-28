@@ -73,6 +73,8 @@ public sealed class DocumentTitleTests
     // An HTML integration point is HTML content again: a title there is an HTML title element.
     [InlineData("<svg><foreignObject><title>Inside</title></foreignObject></svg>", "Inside")]
     [InlineData("<svg><desc><title>Described</title></desc></svg>", "Described")]
+    // An SVG element that is only called template does not make what is in it inert.
+    [InlineData("<svg><template><foreignObject><title>Drawn</title></foreignObject></template></svg>", "Drawn")]
     // A template's title is inert, as before.
     [InlineData("<template><title>Inert</title></template><title>Real</title>", "Real")]
     public void The_Title_Is_The_First_Html_Title_Elements_Text(string html, string title) =>

@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   37
-// Annotated:        37/37
+// Relevant units:   41
+// Annotated:        41/41
 // Exempt:           22
-// Human-reviewed:   0/37
+// Human-reviewed:   0/41
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         36/34
+// Criteria:         40/38
 // Resource impact:  6/10 max
-// Unverified:       37
+// Unverified:       41
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -19,6 +19,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using System.Runtime.InteropServices;
 
 namespace Broiler.Dom.Html;
 
@@ -85,11 +86,16 @@ public sealed partial class HtmlDocumentParser
         private readonly List<HtmlParseDiagnostic> _diagnostics = [];
 
         // The stack of open elements, the current node last. The body stays first for the whole parse,
-        // so there is always a current node.
+        // so there is always a current node. An element comes and goes through Push and RemoveOpen, which
+        // count it below. Only the copy of a formatting element takes the place of the original without
+        // them: it has the same name.
         private readonly List<DomElement> _openElements = [];
 
-        // How many of them are paragraphs. Most blocks begin with none open, and need not look for one.
-        private int _openParagraphs;
+        // How many HTML elements of each name are open, in any case, as the searches compare names. Most
+        // tags look for one that is not open: an end tag that matches nothing, or an <li> without a list
+        // item before it. Going through all open elements for each made a page of 300 KB, whose elements
+        // are nested deeply, take many seconds.
+        private readonly Dictionary<string, int> _openNames = new(StringComparer.OrdinalIgnoreCase);
 
         // Parse errors, when they are asked for, and where each element opened by a start tag began,
         // so that one still open at end of input is reported at its start tag rather than at the end.
@@ -149,7 +155,7 @@ public sealed partial class HtmlDocumentParser
         // quirks mode, which is why this starts true.
         private bool _quirksMode = true;
 
-        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=2C009E
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=BFA718
         // Hairs-Falsified-If: a node the document held before the parse is still in it afterwards
         // Hairs-Human:        PENDING
         public TreeBuilder(DomDocument document, HtmlParseOptions options, int declarativeShadowRootFloor,
@@ -178,7 +184,7 @@ public sealed partial class HtmlDocumentParser
             _root.AppendChild(_head);
             _root.AppendChild(_body);
 
-            _openElements.Add(_body);
+            Push(_body);
 
             // A fragment in a context that markup would not open starts with that context open, where the string
             // wrapper's markup would have opened an HTML element of its name. Nothing is tokenized ahead
@@ -190,7 +196,7 @@ public sealed partial class HtmlDocumentParser
             if (fragmentContext is not null)
             {
                 _body.AppendChild(fragmentContext);
-                _openElements.Add(fragmentContext);
+                Push(fragmentContext);
                 _bodyOpened = true;
                 _initialInsertionMode = false;
             }
@@ -516,23 +522,54 @@ public sealed partial class HtmlDocumentParser
         }
 
         // Makes an element the current node, and remembers where its start tag was for the error report.
-        // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=1CE9B4
+        // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=273DBE
         // Hairs-Falsified-If: an element still open at the end of the input is reported there although its start tag was written
         // Hairs-Human:        PENDING
         private void Open(DomElement element, HtmlToken token)
         {
-            _openElements.Add(element);
+            Push(element);
             _startTags?.TryAdd(element, token.SourceOffset);
             if (!HtmlForeignContent.IsHtml(element))
                 return;
 
-            if (element.LocalName is "p")
-                _openParagraphs++;
-            else if (IsMarked(element))
+            if (IsMarked(element))
                 _formattingElements.Add(null);
             else if (FormattingElements.Contains(element.LocalName) && _openElements.Count > _endTagFloor)
                 RememberFormattingElement(element);
         }
+
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=4458E4
+        // Hairs-Falsified-If: the second <nobr> of "<div><nobr>a</div><nobr>b" goes into the one that was opened again in front of it
+        // Hairs-Human:        PENDING
+        private void Push(DomElement element)
+        {
+            _openElements.Add(element);
+            CountOpen(element, 1);
+        }
+
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=548EEB
+        // Hairs-Falsified-If: the <title> after "<template></template>" is not the document's, as if the template were still open
+        // Hairs-Human:        PENDING
+        private void RemoveOpen(int index)
+        {
+            CountOpen(_openElements[index], -1);
+            _openElements.RemoveAt(index);
+        }
+
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=E25938
+        // Hairs-Falsified-If: an SVG element called template counts as one, so the title of "<svg><template><foreignObject><title>t" is not the document's
+        // Hairs-Human:        PENDING
+        private void CountOpen(DomElement element, int change)
+        {
+            if (HtmlForeignContent.IsHtml(element))
+                CollectionsMarshal.GetValueRefOrAddDefault(_openNames, element.LocalName, out _) += change;
+        }
+
+        /// <summary>Whether any HTML element of the name is open, the context of a fragment included.</summary>
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=0; Fingerprint=A33EAD
+        // Hairs-Falsified-If: an end tag that is written in another case than the start tag leaves the element open
+        // Hairs-Human:        PENDING
+        private bool IsOpen(string name) => _openNames.GetValueOrDefault(name) > 0;
 
         // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=8D889D
         // Hairs-Falsified-If: text before an implied body, such as "a<p>b", is left out of the body
@@ -710,19 +747,10 @@ public sealed partial class HtmlDocumentParser
         /// inert fragment the Standard just put it in — and, for a <c>&lt;title&gt;</c>, make markup
         /// that renders nothing the document's title.
         /// </remarks>
-        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=0144B4
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=0; Fingerprint=8DD371
         // Hairs-Falsified-If: a <title> inside a <template> that is not the current node, as in <template><div><title>, is moved into the document head
         // Hairs-Human:        PENDING
-        private bool IsInTemplate()
-        {
-            foreach (var element in _openElements)
-            {
-                if (HtmlForeignContent.IsHtml(element, "template"))
-                    return true;
-            }
-
-            return false;
-        }
+        private bool IsInTemplate() => IsOpen("template");
 
         // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=2C8DD0
         // Hairs-Falsified-If: a tag name holding U+212A KELVIN SIGN, such as lin followed by that sign, yields an element whose local name is the ASCII link

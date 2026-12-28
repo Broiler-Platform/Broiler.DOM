@@ -84,7 +84,7 @@ public sealed partial class HtmlDocumentParser
         /// outside of a table, a form in a form — is ignored, and a <c>&lt;select&gt;</c> in a select only
         /// closes that one.
         /// </returns>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=FC921F
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=CFA15C
         // Hairs-Falsified-If: in "<ul><li><p>a<li>b</ul>" the second <li> goes into the first, or in "<table><tr><td>a<tr><td>b</table>" the second <tr> into the first
         // Hairs-Human:        PENDING
         private bool MakeWayFor(string tag, HtmlToken token)
@@ -145,7 +145,7 @@ public sealed partial class HtmlDocumentParser
 
             if (ParagraphClosers.Contains(tag))
             {
-                if (_openParagraphs > 0 && !(tag is "table" && _quirksMode && !_isFragment) &&
+                if (!(tag is "table" && _quirksMode && !_isFragment) &&
                     FindInScope("p", ButtonScopeBoundaries) is var paragraph and >= 0)
                 {
                     CloseEnded(paragraph, token);
@@ -235,14 +235,14 @@ public sealed partial class HtmlDocumentParser
             return -1;
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.9; IP=None; Security=High; Resources=1; Fingerprint=15CC59
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.9; IP=None; Security=High; Resources=1; Fingerprint=1DD622
         // Hairs-Falsified-If: the tbody of "<table><tr>" stays closed, so the row goes into the table itself
         // Hairs-Human:        PENDING
         private void OpenImplied(string name)
         {
             var element = _document.CreateElement(name);
             CurrentNode.AppendChild(element);
-            _openElements.Add(element);
+            Push(element);
         }
 
         // Whether the markup is between the parts of a table: the nearest part or table that is open is not
@@ -301,11 +301,14 @@ public sealed partial class HtmlDocumentParser
 
         // Closes the last list item, or the last term or description, that is still open. A block between
         // it and the new one, such as a list of its own, keeps it open, but not a <div>, <address> or <p>.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=407115
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=B4BD33
         // Hairs-Falsified-If: the first <li> of a nested list closes the item of the outer list that it is in, or an <li> after "<li><div>" goes into that div
         // Hairs-Human:        PENDING
         private void CloseItem(string name, string otherName, HtmlToken token)
         {
+            if (!IsOpen(name) && !IsOpen(otherName))
+                return;
+
             for (var i = _openElements.Count - 1; i >= _endTagFloor; i--)
             {
                 var open = _openElements[i];
@@ -338,7 +341,7 @@ public sealed partial class HtmlDocumentParser
         }
 
         // A link in a link ends the outer one, wherever that began.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=3CF0E8
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=82A2F9
         // Hairs-Falsified-If: the second link of "<a href=1>x<a href=2>y" goes into the first
         // Hairs-Human:        PENDING
         private void CloseLink(HtmlToken token)
@@ -351,18 +354,22 @@ public sealed partial class HtmlDocumentParser
             var link = _formattingElements[entry]!;
             CloseFormattingElement("a", token, errors: null);
             _formattingElements.Remove(link);
-            _openElements.Remove(link);
+            if (_openElements.LastIndexOf(link) is var open and >= 0)
+                RemoveOpen(open);
         }
 
         /// <summary>
         /// Where the nearest open HTML element of the name is, or -1 when an element that bounds the scope
         /// is open inside it, or none is open at all (HTML §13.2.4.2, "has an element in the specific scope").
         /// </summary>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=3; Fingerprint=EFBD0B
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=3; Fingerprint=FF07AC
         // Hairs-Falsified-If: the context element of a fragment is found, so a <div> in the innerHTML of a p closes that p
         // Hairs-Human:        PENDING
         private int FindInScope(string name, HashSet<string> boundaries)
         {
+            if (!IsOpen(name))
+                return -1;
+
             var foreignBoundaries = !ReferenceEquals(boundaries, TableScopeBoundaries);
             for (var i = _openElements.Count - 1; i >= _endTagFloor; i--)
             {

@@ -245,20 +245,18 @@ public sealed partial class HtmlDocumentParser
         /// Closes the element at <paramref name="index"/> of the open ones, and what is still open in it. The
         /// formatting elements that began in a cell, caption, object or template end with it.
         /// </summary>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=3; Fingerprint=51B8A9
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=3; Fingerprint=AB49EF
         // Hairs-Falsified-If: a <b> that is not closed in one cell makes the text of the next cell bold
         // Hairs-Human:        PENDING
         private void CloseFrom(int index)
         {
             var marked = false;
-            for (var i = index; i < _openElements.Count; i++)
+            for (var i = _openElements.Count - 1; i >= index; i--)
             {
                 marked |= IsMarked(_openElements[i]);
-                if (HtmlForeignContent.IsHtml(_openElements[i], "p"))
-                    _openParagraphs--;
+                RemoveOpen(i);
             }
 
-            _openElements.RemoveRange(index, _openElements.Count - index);
             if (marked)
                 ForgetFormattingElementsOfScope();
         }
@@ -267,7 +265,7 @@ public sealed partial class HtmlDocumentParser
         /// Handles a <c>&lt;/form&gt;</c> outside of a template (HTML §13.2.6.4.7). It ends the form, but not
         /// a block that is still open in it, which goes on inside.
         /// </summary>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=DA7639
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=D83A6F
         // Hairs-Falsified-If: the b of "<form><div>a</form>b</div>c" is outside of the div, or the c is in the form
         // Hairs-Human:        PENDING
         private void CloseForm(HtmlToken token)
@@ -289,7 +287,7 @@ public sealed partial class HtmlDocumentParser
                     token.SourceOffset);
             }
 
-            _openElements.RemoveAt(index);
+            RemoveOpen(index);
         }
 
         /// <summary>
@@ -354,12 +352,15 @@ public sealed partial class HtmlDocumentParser
         /// outside them, where a browser ignores the tag.
         /// </para>
         /// </remarks>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=09DAAA
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=B48B97
         // Hairs-Falsified-If: an end tag closes an element at or below the floor, so a div whose innerHTML is set to 'a</div>b' loses its b to the wrapper
         // Hairs-Human:        PENDING
         private EndTagPlan PlanEndTag(string tag)
         {
             var heading = Headings.Contains(tag);
+            if (!(heading ? Headings.Any(IsOpen) : IsOpen(tag)))
+                return new EndTagPlan(tag is "p" ? EndTagOutcome.InsertParagraph : EndTagOutcome.NoMatch);
+
             var boundaries =
                 tag is "p" ? ButtonScopeBoundaries
                 : tag is "li" ? ListItemScopeBoundaries
@@ -390,8 +391,18 @@ public sealed partial class HtmlDocumentParser
 
                 if (blocker is null && boundaries is not null && IsBoundary(open, boundaries, foreignBoundaries))
                     blocker = name;
-                if (blocker is null && !(html && OptionalEndTagElements.Contains(name)))
+
+                // Past a blocker it closes nothing. What lies out of its reach, and what it closes besides its
+                // element, matters only to the report of an error.
+                if (_errors is null)
+                {
+                    if (blocker is not null)
+                        break;
+                }
+                else if (blocker is null && !(html && OptionalEndTagElements.Contains(name)))
+                {
                     (stillOpen ??= []).Add(name);
+                }
             }
 
             return tag is "p"

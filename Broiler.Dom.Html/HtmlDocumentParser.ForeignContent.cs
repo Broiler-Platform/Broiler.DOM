@@ -127,7 +127,7 @@ public sealed partial class HtmlDocumentParser
             return true;
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=F419C3
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=527983
         // Hairs-Falsified-If: a </p> inside an <svg> leaves the svg open
         // Hairs-Human:        PENDING
         private bool ProcessForeignEndTag(HtmlToken token)
@@ -167,7 +167,8 @@ public sealed partial class HtmlDocumentParser
                     return true;
                 }
 
-                (stillOpen ??= []).Add(open.LocalName);
+                if (_errors is not null)
+                    (stillOpen ??= []).Add(open.LocalName);
             }
 
             return true;
