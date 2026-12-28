@@ -3,20 +3,21 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   42
-// Annotated:        42/42
+// Relevant units:   43
+// Annotated:        43/43
 // Exempt:           28
-// Human-reviewed:   0/42
+// Human-reviewed:   0/43
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         34/32
+// Criteria:         35/33
 // Resource impact:  6/10 max
-// Unverified:       42
+// Unverified:       43
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace Broiler.Dom.Html;
@@ -349,8 +350,8 @@ public sealed class HtmlTokenizer
         /// Its token, or <see langword="null"/> when there is none: a processing instruction and a tag that the
         /// input ends in are dropped, and a <c>&lt;</c> that begins nothing is the first character of the next text.
         /// </returns>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.6; IP=Low; Security=High; Resources=3; Fingerprint=1AC728
-        // Hairs-Falsified-If: the '<' of "a < b" or of "a </" is lost, or the text after "</ x>" or "<?x>" begins with what they are made of
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.6; IP=Low; Security=High; Resources=3; Fingerprint=E8E47A
+        // Hairs-Falsified-If: the '<' of "a < b" or of "a </" is lost, or the text after "</ x>" or "<?x>" begins with what they are made of, or a letter outside ASCII begins a tag
         // Hairs-Human:        PENDING
         private HtmlToken? ReadMarkup()
         {
@@ -359,7 +360,7 @@ public sealed class HtmlTokenizer
                 _pos++;
 
             HtmlToken? token = null;
-            if (char.IsLetter(Current))
+            if (char.IsAsciiLetter(Current))
             {
                 token = ReadTag(isEndTag);
             }
@@ -404,13 +405,13 @@ public sealed class HtmlTokenizer
         /// (HTML §13.2.5.8, §13.2.5.32 and §13.2.5.40). Gives nothing for one that the input ends in
         /// (eof-in-tag): that tag is never emitted.
         /// </summary>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.8; IP=Low; Security=High; Resources=3; Fingerprint=E4D7E7
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.8; IP=Low; Security=High; Resources=3; Fingerprint=FA4D24
         // Hairs-Falsified-If: an attribute or the self-closing flag of one tag appears on the next tag token, or an attribute after a '/' inside the tag is lost
         // Hairs-Human:        PENDING
         private HtmlToken? ReadTag(bool isEndTag)
         {
             var start = _pos;
-            while (_pos < input.Length && input[_pos] is not ('/' or '>') && !char.IsWhiteSpace(input[_pos]))
+            while (_pos < input.Length && input[_pos] is not ('/' or '>') && !IsWhiteSpace(input[_pos]))
                 _pos++;
 
             _tagName = Name(input.AsSpan(start.._pos));
@@ -457,17 +458,16 @@ public sealed class HtmlTokenizer
         /// </summary>
         /// <remarks>
         /// White space between a name and its <c>=</c> belongs to neither, so <c>href = "x/"</c> gives href the
-        /// value x/. White space is what <c>char.IsWhiteSpace</c> says, in all of a tag. The Standard means
-        /// ASCII white space only, so a U+00A0 belongs to the name there.
+        /// value x/.
         /// </remarks>
         /// <returns><see langword="false"/> when the input ends right after the <c>=</c>, or inside the quotes.</returns>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.33; IP=Low; Security=High; Resources=3; Fingerprint=4FDE1E
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.33; IP=Low; Security=High; Resources=3; Fingerprint=F0E7D1
         // Hairs-Falsified-If: a greater-than sign inside a quoted value ends the tag, or the value of "<base href = x>" is lost
         // Hairs-Human:        PENDING
         private bool ReadAttribute()
         {
             var start = _pos;
-            for (; _pos < input.Length && input[_pos] is not ('/' or '>' or '=') && !char.IsWhiteSpace(input[_pos]); _pos++)
+            for (; _pos < input.Length && input[_pos] is not ('/' or '>' or '=') && !IsWhiteSpace(input[_pos]); _pos++)
             {
                 if (input[_pos] is '"' or '\'' or '<')
                     errors?.Report("unexpected-character-in-attribute-name",
@@ -497,7 +497,7 @@ public sealed class HtmlTokenizer
 
                 _pos = end + 1;
                 AddAttribute(name, start, end);
-                if (_pos < input.Length && input[_pos] is not ('/' or '>') && !char.IsWhiteSpace(input[_pos]))
+                if (_pos < input.Length && input[_pos] is not ('/' or '>') && !IsWhiteSpace(input[_pos]))
                     errors?.Report("missing-whitespace-between-attributes", $"Two attributes of <{_tagName}> with no space between them.", _pos);
                 return true;
             }
@@ -506,7 +506,7 @@ public sealed class HtmlTokenizer
                 errors?.Report("missing-attribute-value", $"The attribute '{Name(name)}' of <{_tagName}> has an '=' and no value; it is empty.", _pos);
 
             start = _pos;
-            for (; _pos < input.Length && input[_pos] != '>' && !char.IsWhiteSpace(input[_pos]); _pos++)
+            for (; _pos < input.Length && input[_pos] != '>' && !IsWhiteSpace(input[_pos]); _pos++)
             {
                 if (input[_pos] is '"' or '\'' or '<' or '=' or '`')
                     errors?.Report("unexpected-character-in-unquoted-attribute-value",
@@ -627,7 +627,7 @@ public sealed class HtmlTokenizer
         /// once the input stream is preprocessed. Script text shares the test (the script data end tag
         /// name state, §13.2.5.17, has the same rule).
         /// </remarks>
-        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=9A3CA9
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=D37133
         // Hairs-Falsified-If: a script run ends at </scriptx> or at </script followed by U+00A0
         // Hairs-Human:        PENDING
         private bool IsAppropriateEndTag(int at)
@@ -637,7 +637,7 @@ public sealed class HtmlTokenizer
 
             return terminator < input.Length && input[at + 1] == '/' &&
                 Ascii.EqualsIgnoreCase(input.AsSpan(name, _tagName.Length), _tagName) &&
-                input[terminator] is '\t' or '\n' or '\f' or ' ' or '/' or '>';
+                (IsWhiteSpace(input[terminator]) || input[terminator] is '/' or '>');
         }
 
         // Reads the end tag of an RCDATA or RAWTEXT run, up to its '>' whatever is in front of that.
@@ -766,7 +766,7 @@ public sealed class HtmlTokenizer
         // Reads a DOCTYPE after that word: its name, plus its optional PUBLIC/SYSTEM external-identifier
         // strings (HTML Standard §13.2.5.53-70), then through the closing '>'. Anything
         // unrecognized between the identifiers and '>' is ignored.
-        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=ACE9CC
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=7F4D5F
         // Hairs-Falsified-If: <!DOCTYPE HTML> yields a doctype name other than html, so the tree builder's quirks decision sees a mismatched name
         // Hairs-Human:        PENDING
         private HtmlToken ReadDoctype()
@@ -782,7 +782,7 @@ public sealed class HtmlTokenizer
                 errors?.Report("missing-doctype-name", "'<!DOCTYPE>' names no document type, which puts the document in quirks mode.", _tokenStart);
 
             var start = _pos;
-            while (_pos < input.Length && input[_pos] != '>' && !char.IsWhiteSpace(input[_pos]))
+            while (_pos < input.Length && input[_pos] != '>' && !IsWhiteSpace(input[_pos]))
                 _pos++;
             var name = Name(input.AsSpan(start.._pos));
 
@@ -898,12 +898,25 @@ public sealed class HtmlTokenizer
         private bool Ahead(string text, StringComparison comparison = StringComparison.Ordinal) =>
             input.AsSpan(_pos).StartsWith(text, comparison);
 
-        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=523B7E
+        /// <summary>Whether a character is white space in a tag and in a DOCTYPE (HTML §13.2.5).</summary>
+        /// <remarks>
+        /// <see cref="char.IsWhiteSpace(char)"/> takes twenty more, U+00A0 NO-BREAK SPACE among them. Those belong to the
+        /// name or the value that they are in. In <c>&lt;p title=x onclick=f()&gt;</c> with one in front of
+        /// <c>onclick</c>, all of the rest is the title, and nothing in it may become a handler. A CR is an LF by
+        /// now (<see cref="NormalizeNewlines"/>).
+        /// </remarks>
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=None; Security=High; Resources=0; Fingerprint=637D3F
+        // Hairs-Falsified-If: U+00A0 or U+000B is white space here, so "<p title=x" and that character and "onclick=f()>" have an onclick attribute
+        // Hairs-Human:        PENDING
+        [MethodImpl(MethodImplOptions.AggressiveInlining)] // It is asked for every character of a name.
+        private static bool IsWhiteSpace(char c) => c is '\t' or '\n' or '\f' or ' ';
+
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=2B2717
         // Hairs-Falsified-If: SkipWhitespace moves past a greater-than sign or a quote, so a DOCTYPE's identifiers or its end are missed
         // Hairs-Human:        PENDING
         private void SkipWhitespace()
         {
-            while (_pos < input.Length && char.IsWhiteSpace(input[_pos]))
+            while (_pos < input.Length && IsWhiteSpace(input[_pos]))
                 _pos++;
         }
     }

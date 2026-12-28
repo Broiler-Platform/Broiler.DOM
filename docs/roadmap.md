@@ -452,6 +452,14 @@ fix once the package is bumped.
     this parser, and `HtmlTag` first: with `HtmlParser` alone, the copy would throw for `É` and `é` too.
   - HtmlBridge lower-cases the names of elements itself, with `ToLowerInvariant`, in about thirty places. It
     still gives the unknown element the properties of a `link` (`NodeInterfaces.cs`).
+- White space in a tag and in a DOCTYPE is tab, line feed, form feed and space, and a tag begins with one of the
+  letters A to Z (HTML §13.2.5). The tokenizer went by `char.IsWhiteSpace` and `char.IsLetter`, which take many
+  more. In `<p title=x onclick=f()>` with a no-break space (U+00A0) in front of `onclick`, a browser reads all
+  of the rest as the title, and here it was a title and a handler. `<é onclick=f()>` is text, and was an
+  element with a handler. A page that has such a space between two attributes loses the second one, as in a
+  browser: its name begins with the space now. A consumer sees names with such characters in them, and also
+  names that are one of these spaces alone, which `DomName.CreateLocal` takes. It must not go by
+  `string.IsNullOrWhiteSpace` to find out whether there is a name.
 
 **API:**
 

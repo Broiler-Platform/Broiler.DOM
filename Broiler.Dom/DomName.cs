@@ -111,12 +111,14 @@ public readonly record struct DomName
     /// rejects a colon; only <c>createElementNS</c> does namespace-aware validation
     /// (the constructor above).
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=9B02BC
-    // Hairs-Falsified-If: a local name holding a colon, such as xlink:href, is split into a prefix and a local name instead of being kept whole
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=BCFAF3
+    // Hairs-Falsified-If: a local name holding a colon, such as xlink:href, is split into a prefix and a local name instead of being kept whole, or one of U+00A0 alone raises an exception
     // Hairs-Human:        PENDING
     public static DomName CreateLocal(string? namespaceUri, string localName)
     {
-        if (string.IsNullOrWhiteSpace(localName))
+        // White space is ASCII white space in the DOM. A no-break space on its own in a tag is the name of an
+        // attribute, and the parser has to get one.
+        if (string.IsNullOrWhiteSpace(localName) && string.IsNullOrEmpty(localName?.Trim('\t', '\n', '\f', '\r', ' ')))
             throw new ArgumentException("A local name is required.", nameof(localName));
 
         return new DomName(namespaceUri, localName, Unsplit.Name);
