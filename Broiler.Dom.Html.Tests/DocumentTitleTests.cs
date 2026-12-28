@@ -151,6 +151,30 @@ public sealed class DocumentTitleTests
     }
 
     [Theory(Timeout = 600000)]
+    [InlineData("<table><tr><td><title>In a cell</title></td></tr><title>In front of the table</title></table>", "In front of the table")]
+    [InlineData("<div><template shadowrootmode=open><title>In the shadow</title></template></div>", "")]
+    [InlineData("<div><template shadowrootmode=open><title>In the shadow</title></template><title>In the page</title></div>", "In the page")]
+    public void A_Title_Counts_By_Its_Place_In_The_Finished_Page(string html, string title) =>
+        Assert.Equal(title, HtmlDocumentParser.ParseDocument(html, null, new HtmlParseOptions(AllowDeclarativeShadowRoots: true)).Title);
+
+    /// <summary>
+    /// The place of each title used to be compared with that of the first one, by way of lists of all elements
+    /// around the two. So a page of 500 KB with a title on each of its levels took seconds.
+    /// </summary>
+    [Fact(Timeout = 600000)]
+    public void A_Title_On_Each_Level_Of_A_Deep_Page_Costs_Little_Memory()
+    {
+        var html = string.Concat(Enumerable.Repeat("<div><title>a</title>", 3000));
+        Parse("<div><title>a</title>");
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var result = Parse(html);
+
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 10_000_000);
+        Assert.Equal("a", result.Title);
+    }
+
+    [Theory(Timeout = 600000)]
     [InlineData("div")]
     [InlineData("body")]
     [InlineData("p")]

@@ -297,7 +297,7 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: The feedback reports an HTML current node as foreign, allowing the tokenizer to interpret a CDATA opener as a section in HTML content.
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IHtmlTokenizerFeedback.IsHtmlContent(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `4352E4`, PENDING
   - Falsified if: A start tag that exits foreign-content processing is reported as foreign, so the tokenizer and tree builder disagree on the handling of its text.
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.BuildDocument(string)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `24597A`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.BuildDocument(string)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `F6B684`, PENDING
   - Falsified if: markup between a <template>'s tags changes the live document, as a <body onload> start tag inside a template copies onload onto the document's body
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.BuildFragment(string)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.4, `7A9841`, PENDING
   - Falsified if: the b of title.innerHTML = "a</title>b" is lost, or markup set on a textarea opens an element
@@ -313,7 +313,7 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a <meta> or <title> start tag before the body starts leaves the head without that element
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.MergeStructuralTag(string, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `AD058E`, PENDING
   - Falsified if: a second <body> or <html> start tag overwrites an attribute the element already has instead of only adding missing ones
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.InsertTitle(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `9DFB35`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.InsertTitle(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `46F323`, PENDING
   - Falsified if: a <title> in the body is moved into the head, or one in a template becomes the document's title
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.InsertMetadata(string, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.4, `2436C3`, PENDING
   - Falsified if: a <script> before the body starts goes into the body
