@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   21
-// Annotated:        21/21
+// Relevant units:   19
+// Annotated:        19/19
 // Exempt:           5
-// Human-reviewed:   0/21
+// Human-reviewed:   0/19
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         19/18
+// Criteria:         17/16
 // Resource impact:  6/10 max
-// Unverified:       21
+// Unverified:       19
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -115,8 +115,7 @@ public sealed record HtmlParseOptions(bool AllowDeclarativeShadowRoots = false)
     /// the message says what each does.
     /// </para>
     /// <para>
-    /// Fragment parsing reports none: this builder parses a fragment inside a synthetic document, whose
-    /// positions and open elements are not the caller's.
+    /// Fragment parsing reports none.
     /// </para>
     /// </remarks>
     public bool ReportParseErrors { get; init; }
@@ -174,39 +173,14 @@ public sealed partial class HtmlDocumentParser
     /// Switches the markup does not answer, such as whether declarative shadow roots are allowed.
     /// <see langword="null"/> takes the defaults.
     /// </param>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=440777
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=C9DFB8
     // Hairs-Falsified-If: a null options, or one whose AllowDeclarativeShadowRoots is false, still lets a template whose shadowrootmode is open attach a shadow root
     // Hairs-Human:        PENDING
-    public static HtmlDocumentParseResult ParseDocument(string html, DomDocument? document, HtmlParseOptions? options) =>
-        ParseDocument(html, document, options, declarativeShadowRootFloor: 0, reportParseErrors: options?.ReportParseErrors == true);
-
-    /// <param name="declarativeShadowRootFloor">
-    /// How many elements must already be open before a <c>&lt;template shadowrootmode&gt;</c> may
-    /// attach a shadow root — the open-element depth the caller's own markup starts at. HTML
-    /// §13.2.6.4.4 refuses to attach when the adjusted current node is the topmost element in the
-    /// stack of open elements, which keeps the root of a parse from acquiring a shadow root; for a
-    /// document that is the html element, and for a fragment it is the context element, which the
-    /// string wrapper opens before the caller's markup is reached.
-    /// </param>
-    /// <param name="reportParseErrors">
-    /// Whether to add the parse errors met to the diagnostics — <see cref="HtmlParseOptions.ReportParseErrors"/>
-    /// for a document, never for the synthetic document a fragment is parsed in.
-    /// </param>
-    /// <param name="fragmentContext">
-    /// For a fragment whose context markup of its name would not open (<see cref="IsOpenedAsElement"/>): an element of <paramref name="document"/>
-    /// standing in for that context, not yet in any tree. It is appended to the body and opened before
-    /// the first token, so <paramref name="html"/> must be the caller's markup alone, with no wrapper.
-    /// </param>
-    /// <inheritdoc cref="ParseDocument(string, DomDocument, HtmlParseOptions)"/>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=51A614
-    // Hairs-Falsified-If: markup between a <template>'s tags changes the live document, as a <body onload> start tag inside a template copies onload onto the document's body
-    // Hairs-Human:        PENDING
-    private static HtmlDocumentParseResult ParseDocument(string html, DomDocument? document, HtmlParseOptions? options,
-        int declarativeShadowRootFloor, bool reportParseErrors, DomElement? fragmentContext = null)
+    public static HtmlDocumentParseResult ParseDocument(string html, DomDocument? document, HtmlParseOptions? options)
     {
         ArgumentNullException.ThrowIfNull(html);
 
-        return new TreeBuilder(document ?? new DomDocument(), options ?? DefaultOptions, declarativeShadowRootFloor, reportParseErrors, fragmentContext).Build(html);
+        return new TreeBuilder(document ?? new DomDocument(), options ?? DefaultOptions).BuildDocument(html);
     }
 
     // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=9ABB0E
@@ -226,7 +200,7 @@ public sealed partial class HtmlDocumentParser
     /// <c>setHTMLUnsafe</c> on this path and not to <c>innerHTML</c>, so a caller implementing the
     /// former passes them in and a caller implementing the latter does not.
     /// </param>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=F2876D
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=1B7E99
     // Hairs-Falsified-If: markup that closes the synthetic context element returns an empty fragment, as a p whose innerHTML is set to '<div>x</div>' gets no div
     // Hairs-Human:        PENDING
     public static HtmlFragmentParseResult ParseFragment(string html, string contextTagName, HtmlParseOptions? options)
@@ -234,27 +208,15 @@ public sealed partial class HtmlDocumentParser
         ArgumentNullException.ThrowIfNull(html);
         ArgumentException.ThrowIfNullOrWhiteSpace(contextTagName);
 
-        if (VoidElements.Contains(contextTagName))
-            return new HtmlFragmentParseResult(new DomDocument().CreateDocumentFragment(), []);
-
-        // A head context is parsed "in body" (HTML §13.2.4.1, "reset the insertion mode appropriately":
-        // "in head" is only for a head that is not the context), as a body one is. A wrapper with the head
-        // open put what does not belong in a head in the body beside it, where it was lost.
-        if (contextTagName.Equals("head", StringComparison.OrdinalIgnoreCase))
-            contextTagName = "body";
-
-        var (wrapper, contextDepth) = BuildFragmentDocument(contextTagName.ToLowerInvariant(), html);
-        var result = ParseDocument(wrapper, null, options, contextDepth, reportParseErrors: false);
-        var context = FindContextElement(result.Document, contextTagName) ?? result.Document.Body ?? result.Document.DocumentElement!;
-        var fragment = result.Document.CreateDocumentFragment();
-
-        // A template context parsed the input into the wrapper template's contents, not into its
-        // child list, so that is where the fragment's nodes are.
-        var parsed = context.TemplateContents ?? (DomNode)context;
-
-        MoveChildren(parsed, fragment);
-
-        return new HtmlFragmentParseResult(fragment, result.Diagnostics);
+        var name = contextTagName.ToLowerInvariant();
+        var namespaceUri = name switch
+        {
+            "svg" => DomNamespaces.Svg,
+            "math" => DomNamespaces.MathMl,
+            _ => DomNamespaces.Html,
+        };
+        var document = new DomDocument();
+        return ParseFragment(html, document.CreateElement(DomName.CreateLocal(namespaceUri, name)), document, options);
     }
 
     // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=EBB72D
@@ -287,8 +249,8 @@ public sealed partial class HtmlDocumentParser
     /// <see cref="ParseFragment(string, string, HtmlParseOptions)"/> parses it: an HTML element, and
     /// also an element in another namespace or in none, which the Standard would treat as foreign
     /// content in that namespace. The string overloads always take an HTML element of the name they
-    /// are given (an <c>svg</c> or <c>math</c> context excepted, whose wrapper markup starts foreign
-    /// content), so a caller with the element passes the element.
+    /// are given (an <c>svg</c> or <c>math</c> context excepted, which is the SVG or MathML element),
+    /// so a caller with the element passes the element.
     /// </para>
     /// </remarks>
     /// <param name="html">The fragment's markup.</param>
@@ -301,7 +263,7 @@ public sealed partial class HtmlDocumentParser
     /// <c>setHTMLUnsafe</c> on this path and not to <c>innerHTML</c>, so a caller implementing the
     /// former passes them in and a caller implementing the latter does not.
     /// </param>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.4; IP=Low; Security=High; Resources=6; Fingerprint=F5B516
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.4; IP=Low; Security=High; Resources=6; Fingerprint=808E0E
     // Hairs-Falsified-If: a fragment parsed for an SVG g holds an HTML rect for '<rect/>', or one parsed for an SVG foreignObject holds an SVG div for '<div>'
     // Hairs-Human:        PENDING
     public static HtmlFragmentParseResult ParseFragment(string html, DomElement context, HtmlParseOptions? options)
@@ -314,22 +276,25 @@ public sealed partial class HtmlDocumentParser
         // §13.4 creates a start tag token from the context's local name and attributes, for the
         // integration point test among others; a copy carrying both answers the same questions.
         var document = new DomDocument();
-        var contextCopy = document.CreateElement(context.Name);
-        foreach (var attribute in context.Attributes.Values)
-            contextCopy.SetAttribute(attribute.Name, attribute.Value);
-
-        // The floor is the body and the context: no end tag in the markup closes either, and a
-        // template directly in the markup does not attach a shadow root to the context.
-        var result = ParseDocument(html, document, options, declarativeShadowRootFloor: 2, reportParseErrors: false, contextCopy);
-        var fragment = document.CreateDocumentFragment();
-        MoveChildren(contextCopy, fragment);
-        return new HtmlFragmentParseResult(fragment, result.Diagnostics);
+        return ParseFragment(html, (DomElement)document.ImportNode(context), document, options);
     }
 
     /// <summary>
-    /// Whether a fragment for <paramref name="context"/> has to be parsed with a copy of it open, because
-    /// markup of its name would open another element: an SVG or MathML element, and an HTML element that
-    /// is only called <c>svg</c> or <c>math</c>, as <c>document.createElement('svg')</c> makes one.
+    /// Parses <paramref name="html"/> for <paramref name="context"/>, an element of <paramref name="document"/> that
+    /// is in no tree. The fragment's nodes belong to that document.
+    /// </summary>
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.4; IP=Low; Security=High; Resources=6; Fingerprint=B951E1
+    // Hairs-Falsified-If: a fragment for a br or an img holds anything, or one for an SVG element called image or link holds nothing
+    // Hairs-Human:        PENDING
+    private static HtmlFragmentParseResult ParseFragment(string html, DomElement context, DomDocument document, HtmlParseOptions? options) =>
+        HtmlForeignContent.IsHtml(context) && VoidElements.Contains(context.LocalName)
+            ? new HtmlFragmentParseResult(document.CreateDocumentFragment(), [])
+            : new TreeBuilder(document, options ?? DefaultOptions, context).BuildFragment(html);
+
+    /// <summary>
+    /// Whether the name of <paramref name="context"/> alone does not say what a fragment is parsed for: an SVG
+    /// or MathML element, and an HTML element that is only called <c>svg</c> or <c>math</c>, as
+    /// <c>document.createElement('svg')</c> makes one.
     /// </summary>
     // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.4; IP=None; Security=High; Resources=0; Fingerprint=5ABC12
     // Hairs-Falsified-If: markup set on an HTML element named svg is parsed into SVG elements
@@ -392,69 +357,4 @@ public sealed partial class HtmlDocumentParser
     // Hairs-Falsified-If: a U+00A0 counts as white space, so "<table><tr>&nbsp;<td>" gets a text node in its row
     // Hairs-Human:        PENDING
     private static bool IsWhitespace(string? text) => !text.AsSpan().ContainsAnyExcept(AsciiWhitespace);
-
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=E8362C
-    // Hairs-Falsified-If: an element the markup created is returned ahead of the wrapper's context element of the same name
-    // Hairs-Human:        PENDING
-    private static DomElement? FindContextElement(DomDocument document, string contextTagName) =>
-        document
-            .Descendants()
-            .OfType<DomElement>()
-            .FirstOrDefault(element => element.LocalName.Equals(contextTagName, StringComparison.OrdinalIgnoreCase));
-
-    /// <remarks>
-    /// Every wrapper opens with <c>&lt;html&gt;</c>, a start tag, which takes
-    /// <see cref="ParseDocument(string, DomDocument)"/> out of the "initial" insertion mode before
-    /// the caller's markup is reached. That is what the
-    /// HTML fragment parsing algorithm does too — it resets the insertion mode from the context
-    /// element and never starts in "initial" — so a DOCTYPE in fragment input creates no node, not
-    /// even in the synthetic document. A new wrapper must keep a start tag ahead of the input.
-    /// <para>
-    /// Nothing follows the input. The HTML fragment parsing algorithm (§13.4) tokenizes the input and
-    /// nothing else, so the input's end is the end of the stream; this builder closes whatever is
-    /// still open at end of input, so closing tags after it inserted nothing. What they did do was
-    /// become part of any input left unfinished. In a div, an unterminated script, style or noscript
-    /// read <c>&lt;/div&gt;&lt;/body&gt;&lt;/html&gt;</c> as its text, and so did an unterminated
-    /// comment; <c>&lt;a href=x</c>, which end of input drops (eof-in-tag), became an element whose
-    /// href was <c>x&lt;/div</c>. Once title, textarea, xmp, iframe, noembed,
-    /// noframes and plaintext read as text too, every innerHTML or document.write with an unclosed
-    /// one would have shown the wrapper's tags in the page, and a <c>plaintext</c> context — which no
-    /// end tag leaves — always would.
-    /// </para>
-    /// <para>
-    /// An end tag in the input never closes an element the wrapper opened: the tree builder does not
-    /// search the stack below the context depth, so <c>div.innerHTML = "a&lt;/div&gt;b"</c> keeps its
-    /// <c>b</c>, as it does in a browser, whose fragment parser never puts the context element on the
-    /// stack. The tokenizer still ends a text context at its own end tag
-    /// (<c>textarea.innerHTML = "a&lt;/textarea&gt;b"</c> gives <c>ab</c>, where a browser keeps the end
-    /// tag as text): §13.4 sets the tokenizer state from the context element and has no appropriate end
-    /// tag in the fragment case, which needs a parser seeded from the context rather than a string
-    /// wrapper (roadmap D6).
-    /// </para>
-    /// </remarks>
-    /// <returns>
-    /// The wrapper document, and how many elements the prefix leaves open when the caller's markup
-    /// is reached — the body this builder pushes up front, plus each element the prefix opens.
-    /// <c>html</c>, <c>head</c> and <c>body</c> start tags open nothing: those three elements exist
-    /// from the start of every parse, so their tags only carry attributes across. The count is what
-    /// tells the tree builder where the caller's markup begins, which is the only thing that
-    /// distinguishes the context element from an element the input opened itself.
-    /// </returns>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=976F41
-    // Hairs-Falsified-If: a context name that does not tokenize as a start tag, such as _x, opens no context element, and the fragment then holds the wrapper's '<_x>' text
-    // Hairs-Human:        PENDING
-    private static (string Wrapper, int ContextDepth) BuildFragmentDocument(string contextTag, string html) => contextTag switch
-    {
-        "html" => ($"<html>{html}", 1),
-        "body" => ($"<html><head></head><body>{html}", 1),
-        "table" => ($"<html><head></head><body><table>{html}", 2),
-        "thead" or "tbody" or "tfoot" => ($"<html><head></head><body><table><{contextTag}>{html}", 3),
-        "tr" => ($"<html><head></head><body><table><tbody><tr>{html}", 4),
-        "td" or "th" => ($"<html><head></head><body><table><tbody><tr><{contextTag}>{html}", 5),
-        "colgroup" => ($"<html><head></head><body><table><colgroup>{html}", 3),
-        "caption" => ($"<html><head></head><body><table><caption>{html}", 3),
-        "select" => ($"<html><head></head><body><select>{html}", 2),
-        "template" => ($"<html><head></head><body><template>{html}", 2),
-        _ => ($"<html><head></head><body><{contextTag}>{html}", 2)
-    };
 }

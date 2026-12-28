@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   37
-// Annotated:        37/37
-// Exempt:           22
-// Human-reviewed:   0/37
+// Relevant units:   42
+// Annotated:        42/42
+// Exempt:           20
+// Human-reviewed:   0/42
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         36/34
+// Criteria:         41/39
 // Resource impact:  6/10 max
-// Unverified:       37
+// Unverified:       42
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -19,6 +19,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using System.Runtime.InteropServices;
 
 namespace Broiler.Dom.Html;
 
@@ -77,30 +78,43 @@ public sealed partial class HtmlDocumentParser
     private sealed partial class TreeBuilder : IHtmlTokenizerFeedback
     {
         private readonly DomDocument _document;
+
+        // The fragment that the markup is parsed into, or null for a document. It will go into a document
+        // whose mode is not known here.
+        private readonly DomDocumentFragment? _fragment;
+
+        // The html element, its head and its body. A fragment for an html element has them too. In any other
+        // fragment all three are its context.
         private readonly DomElement _root;
         private readonly DomElement _head;
         private readonly DomElement _body;
         private readonly HtmlParseOptions _options;
-        private readonly int _declarativeShadowRootFloor;
         private readonly List<HtmlParseDiagnostic> _diagnostics = [];
 
-        // The stack of open elements, the current node last. The body stays first for the whole parse,
-        // so there is always a current node.
+        // The stack of open elements, the current node last. The first stays for the whole parse, so there is
+        // always a current node: the body, or the context of a fragment. No tag in the markup closes it; the
+        // fragment parsing algorithm (§13.4) does not put the context on the stack at all. An element comes
+        // and goes through Push and RemoveOpen, which count it below. Only the copy of a formatting element
+        // takes the place of the original without them: it has the same name.
         private readonly List<DomElement> _openElements = [];
 
-        // How many of them are paragraphs. Most blocks begin with none open, and need not look for one.
-        private int _openParagraphs;
+        // How many HTML elements of each name are open, in any case, as the searches compare names. Most
+        // tags look for one that is not open: an end tag that matches nothing, or an <li> without a list
+        // item before it. Going through all open elements for each made a page of 300 KB, whose elements
+        // are nested deeply, take many seconds.
+        private readonly Dictionary<string, int> _openNames = new(StringComparer.OrdinalIgnoreCase);
 
         // Parse errors, when they are asked for, and where each element opened by a start tag began,
         // so that one still open at end of input is reported at its start tag rather than at the end.
         private readonly HtmlParseErrorSink? _errors;
         private readonly Dictionary<DomElement, int>? _startTags;
 
-        // The template elements whose contents are a declarative shadow root rather than their own
-        // fragment. Parse-local by construction: these templates are never in the tree, so the map
-        // dies with the parse, and a template that reaches a caller always carries its own
+        // The elements whose content goes into another node than one of their own: the context of a
+        // fragment, whose content is the fragment, and the template elements whose contents are a
+        // declarative shadow root. Parse-local by construction: these elements are never in the tree, so
+        // the map dies with the parse, and a template that reaches a caller always carries its own
         // TemplateContents.
-        private readonly Dictionary<DomElement, DomShadowRoot> _shadowContents = [];
+        private readonly Dictionary<DomElement, DomDocumentFragment> _contents = [];
 
         // The HTML title elements the parse inserts into the document — not into a template's contents
         // or a declarative shadow root — in the order it meets them. The document's title element is
@@ -108,17 +122,9 @@ public sealed partial class HtmlDocumentParser
         // it), settled once the tree is built, and the result's Title is its text.
         private List<DomElement>? _titleElements;
 
-        // The open elements no end tag in the markup may close: the body at the bottom of the stack,
-        // and in a fragment every element the string wrapper opened, or the foreign context element
-        // opened ahead of the markup — the context element included, which the fragment parsing
-        // algorithm (§13.4) never puts on the stack at all.
-        private readonly int _endTagFloor;
-
-        // Whether the markup is a fragment's, which goes into a document of a mode that is not known here.
-        private readonly bool _isFragment;
-
         // The form that the controls in the markup belong to, wherever they go (HTML §13.2.4.4, "the form
-        // element pointer"): from its start tag to the next </form>.
+        // element pointer"): from its start tag to the next </form>. In a fragment for a form it is that one
+        // from the beginning.
         private DomElement? _form;
 
         // The document's head and body exist from the start here, so these two flags stand in for
@@ -149,22 +155,45 @@ public sealed partial class HtmlDocumentParser
         // quirks mode, which is why this starts true.
         private bool _quirksMode = true;
 
-        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=2C009E
-        // Hairs-Falsified-If: a node the document held before the parse is still in it afterwards
+        /// <param name="document">The document to build, or the one that a fragment's nodes belong to.</param>
+        /// <param name="options">The caller's switches.</param>
+        /// <param name="context">
+        /// The element that a fragment is parsed for, in no tree yet, or <see langword="null"/> for a document.
+        /// </param>
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.4; IP=Low; Security=High; Resources=6; Fingerprint=E8E7C7
+        // Hairs-Falsified-If: a node the document held before the parse is still in it afterwards, or a DOCTYPE in a fragment becomes a node
         // Hairs-Human:        PENDING
-        public TreeBuilder(DomDocument document, HtmlParseOptions options, int declarativeShadowRootFloor,
-            bool reportParseErrors, DomElement? fragmentContext)
+        public TreeBuilder(DomDocument document, HtmlParseOptions options, DomElement? context = null)
         {
             _document = document;
             _options = options;
-            _declarativeShadowRootFloor = declarativeShadowRootFloor;
-            _endTagFloor = Math.Max(1, declarativeShadowRootFloor);
-            _isFragment = declarativeShadowRootFloor > 0;
 
-            if (reportParseErrors)
+            if (context is not null)
+            {
+                _fragment = document.CreateDocumentFragment();
+                _initialInsertionMode = false;
+            }
+            else if (options.ReportParseErrors)
             {
                 _errors = new HtmlParseErrorSink(_diagnostics);
                 _startTags = [];
+            }
+
+            // A fragment starts with its context open, and past everything in front of the body, as "reset
+            // the insertion mode appropriately" (HTML §13.2.4.1) leaves it: "in head" is only for a head that
+            // is not the context, and what a table takes follows from the element that is open. The context
+            // is the current node until the markup opens an element, which makes it the adjusted current node
+            // Process asks about. Only an html element has a head and a body in it, as a document has.
+            if (context is not null && !HtmlForeignContent.IsHtml(context, "html"))
+            {
+                _root = _head = _body = context;
+                _bodyOpened = true;
+                _contents.Add(context, _fragment!);
+                if (HtmlForeignContent.IsHtml(context, "form"))
+                    _form = context;
+
+                Push(context);
+                return;
             }
 
             foreach (var child in document.ChildNodes.ToArray())
@@ -178,22 +207,7 @@ public sealed partial class HtmlDocumentParser
             _root.AppendChild(_head);
             _root.AppendChild(_body);
 
-            _openElements.Add(_body);
-
-            // A fragment in a context that markup would not open starts with that context open, where the string
-            // wrapper's markup would have opened an HTML element of its name. Nothing is tokenized ahead
-            // of the caller's markup, so the tokenizer starts in the data state, which is the state
-            // §13.4 gives any context that is not an HTML element; and the parse is past the initial
-            // insertion mode and in the body, as "reset the insertion mode appropriately" leaves it for
-            // such a context ("in body"). The context is the current node until the markup opens an
-            // element, which makes it the adjusted current node Process asks about.
-            if (fragmentContext is not null)
-            {
-                _body.AppendChild(fragmentContext);
-                _openElements.Add(fragmentContext);
-                _bodyOpened = true;
-                _initialInsertionMode = false;
-            }
+            Push(_body);
         }
 
         // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=607C6B
@@ -210,10 +224,10 @@ public sealed partial class HtmlDocumentParser
         // Hairs-Human:        PENDING
         bool IHtmlTokenizerFeedback.IsHtmlContent(HtmlToken startTag) => !UsesForeignContentRules(startTag) || HtmlForeignContent.IsBreakout(startTag);
 
-        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=12A72B
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=24597A
         // Hairs-Falsified-If: markup between a <template>'s tags changes the live document, as a <body onload> start tag inside a template copies onload onto the document's body
         // Hairs-Human:        PENDING
-        public HtmlDocumentParseResult Build(string html)
+        public HtmlDocumentParseResult BuildDocument(string html)
         {
             foreach (var token in HtmlTokenizer.TokenizeWith(html, _errors, this))
                 Process(token);
@@ -227,7 +241,25 @@ public sealed partial class HtmlDocumentParser
             };
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6; IP=Low; Security=High; Resources=6; Fingerprint=DF4B53
+        // The tokenizer starts in the state of the context, so the markup of a textarea is its text. The end tag
+        // of the context still ends that text there, and is dropped: textarea.innerHTML = "a</textarea>b" gives
+        // "ab". The Standard has no appropriate end tag in the fragment case (§13.4), and keeps it as text.
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.4; IP=Low; Security=High; Resources=6; Fingerprint=7A9841
+        // Hairs-Falsified-If: the b of title.innerHTML = "a</title>b" is lost, or markup set on a textarea opens an element
+        // Hairs-Human:        PENDING
+        public HtmlFragmentParseResult BuildFragment(string html)
+        {
+            var contextTagName = HtmlForeignContent.IsHtml(_body) ? _body.LocalName : string.Empty;
+            foreach (var token in HtmlTokenizer.TokenizeWith(html, _errors, this, contextTagName))
+                Process(token);
+
+            if (!ReferenceEquals(_root, _body))
+                MoveChildren(_root, _fragment!);
+
+            return new HtmlFragmentParseResult(_fragment!, _diagnostics);
+        }
+
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6; IP=Low; Security=High; Resources=6; Fingerprint=0829A6
         // Hairs-Falsified-If: a U+00A0 before the first tag leaves the parse in the initial insertion mode
         // Hairs-Human:        PENDING
         private void Process(HtmlToken token)
@@ -253,7 +285,7 @@ public sealed partial class HtmlDocumentParser
             // else has a place.
             if (HtmlForeignContent.IsHtml(CurrentNode, "colgroup") && !IsForColumnGroup(token))
             {
-                if (_openElements.Count == _endTagFloor)
+                if (_openElements.Count == 1)
                     return;
 
                 CloseFrom(_openElements.Count - 1);
@@ -399,14 +431,15 @@ public sealed partial class HtmlDocumentParser
 
         // The html, head and body elements exist from the start, so their start tags open nothing and
         // only add attributes.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=8719ED
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=AD058E
         // Hairs-Falsified-If: a second <body> or <html> start tag overwrites an attribute the element already has instead of only adding missing ones
         // Hairs-Human:        PENDING
         private void MergeStructuralTag(string tag, HtmlToken token)
         {
             // "In body" ignores these inside a template (HTML §13.2.6.4.7): what is between
-            // a template's tags is inert, and does not change the document around it.
-            if (IsInTemplate())
+            // a template's tags is inert, and does not change the document around it. In a
+            // fragment that has none of these elements it ignores them too.
+            if (IsInTemplate() || ReferenceEquals(_root, _body))
                 return;
 
             var target = tag switch { "html" => _root, "head" => _head, _ => _body };
@@ -429,10 +462,9 @@ public sealed partial class HtmlDocumentParser
         // "in head" rules (HTML §13.2.6.4.7), which insert it at the appropriate place for
         // inserting a node: the current node, or the foster parent in a table. Every
         // fragment whose context is not the html element is past that point
-        // before its markup starts — the string wrapper opens the body, and an SVG or
-        // MathML context opens it too. Every title outside a template used to go in the
-        // head, so div.innerHTML = '<title>t</title>x' lost the title with the synthetic
-        // document it is parsed in, and a <title> in the body moved into the head. The
+        // before its markup starts. Every title outside a template used to go in the
+        // head, so div.innerHTML = '<title>t</title>x' lost the title with the document
+        // it was parsed in, and a <title> in the body moved into the head. The
         // title is always opened, a <title/> too: the flag is not acknowledged on a
         // non-void HTML element, and its text follows in RCDATA.
         // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=9DFB35
@@ -469,7 +501,7 @@ public sealed partial class HtmlDocumentParser
                 Open(metadata, token);
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=6; Fingerprint=F1E2A4
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=6; Fingerprint=1D42CE
         // Hairs-Falsified-If: a <tr> directly inside a <table> is not put into a tbody, or a <div> there is not fostered out
         // Hairs-Human:        PENDING
         private void InsertElement(string tag, HtmlToken token, bool foreignRoot)
@@ -487,52 +519,87 @@ public sealed partial class HtmlDocumentParser
                 : CreateElement(_document, token);
             var parent = CurrentNode;
 
+            // HTML §13.2.6.4.4 does not attach one to the topmost element in the stack of open elements. In
+            // a fragment that is the context, and in a document the html element, which is not on it here.
             if (_options.AllowDeclarativeShadowRoots && !token.SelfClosing &&
-                _openElements.Count > _declarativeShadowRootFloor &&
+                (_fragment is null || _openElements.Count > 1) &&
                 TryAttachDeclarativeShadowRoot(parent, token, _diagnostics, out var declarativeShadow))
             {
                 // HTML §13.2.6.4.4 inserts this template into the stack of open elements
                 // only — never into the tree — and makes its template contents the shadow
                 // root, so everything up to </template> is parsed straight into the shadow
                 // tree and the template itself is gone once the end tag pops it.
-                _shadowContents[element] = declarativeShadow;
+                _contents[element] = declarativeShadow;
                 Open(element, token);
                 return;
             }
 
             var emptyInTable = IsEmptyInTable(tag, token);
             Insert(element, parent, fosters: !emptyInTable && !TableChildElements.Contains(tag));
+
+            // A form that the fragment is parsed for is only a copy here, and no control belongs to that. They get
+            // into the form itself with the fragment.
             if (tag is "form" && !IsInTemplate())
                 _form = element;
-            else if (_form is not null && HtmlFormQueries.IsListedFormControl(element) && !IsInTemplate())
+            else if (_form is not null && !ReferenceEquals(_form, _body) && HtmlFormQueries.IsListedFormControl(element) && !IsInTemplate())
                 HtmlFormQueries.SetParserFormOwner(element, _form);
 
             if (!emptyInTable && !VoidElements.Contains(tag) && !token.SelfClosing)
             {
                 Open(element, token);
-                // The context of a fragment has no start tag: pre.innerHTML = "\nx" keeps the line feed.
-                _dropsNewLine = HtmlElementNames.DropsLeadingNewLine(tag) && _openElements.Count > _endTagFloor;
+                _dropsNewLine = HtmlElementNames.DropsLeadingNewLine(tag);
             }
         }
 
         // Makes an element the current node, and remembers where its start tag was for the error report.
-        // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=1CE9B4
+        // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=C55A0F
         // Hairs-Falsified-If: an element still open at the end of the input is reported there although its start tag was written
         // Hairs-Human:        PENDING
         private void Open(DomElement element, HtmlToken token)
         {
-            _openElements.Add(element);
+            Push(element);
             _startTags?.TryAdd(element, token.SourceOffset);
             if (!HtmlForeignContent.IsHtml(element))
                 return;
 
-            if (element.LocalName is "p")
-                _openParagraphs++;
-            else if (IsMarked(element))
+            if (IsMarked(element))
                 _formattingElements.Add(null);
-            else if (FormattingElements.Contains(element.LocalName) && _openElements.Count > _endTagFloor)
+            else if (FormattingElements.Contains(element.LocalName))
                 RememberFormattingElement(element);
         }
+
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=4458E4
+        // Hairs-Falsified-If: the second <nobr> of "<div><nobr>a</div><nobr>b" goes into the one that was opened again in front of it
+        // Hairs-Human:        PENDING
+        private void Push(DomElement element)
+        {
+            _openElements.Add(element);
+            CountOpen(element, 1);
+        }
+
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=548EEB
+        // Hairs-Falsified-If: the <title> after "<template></template>" is not the document's, as if the template were still open
+        // Hairs-Human:        PENDING
+        private void RemoveOpen(int index)
+        {
+            CountOpen(_openElements[index], -1);
+            _openElements.RemoveAt(index);
+        }
+
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=E25938
+        // Hairs-Falsified-If: an SVG element called template counts as one, so the title of "<svg><template><foreignObject><title>t" is not the document's
+        // Hairs-Human:        PENDING
+        private void CountOpen(DomElement element, int change)
+        {
+            if (HtmlForeignContent.IsHtml(element))
+                CollectionsMarshal.GetValueRefOrAddDefault(_openNames, element.LocalName, out _) += change;
+        }
+
+        /// <summary>Whether any HTML element of the name is open, the context of a fragment included.</summary>
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=0; Fingerprint=A33EAD
+        // Hairs-Falsified-If: an end tag that is written in another case than the start tag leaves the element open
+        // Hairs-Human:        PENDING
+        private bool IsOpen(string name) => _openNames.GetValueOrDefault(name) > 0;
 
         // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=8D889D
         // Hairs-Falsified-If: text before an implied body, such as "a<p>b", is left out of the body
@@ -649,14 +716,15 @@ public sealed partial class HtmlDocumentParser
         /// appropriate place for inserting a node"). A <c>&lt;template&gt;</c> takes no children of its
         /// own: everything between its tags belongs to its template contents (§4.12.3), so insertions
         /// are redirected into that fragment — or, for a template that declared a shadow root, into
-        /// the shadow root that became its contents.
+        /// the shadow root that became its contents. What is parsed for a context goes straight into the
+        /// fragment.
         /// </summary>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=High; Resources=1; Fingerprint=490CA2
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=High; Resources=1; Fingerprint=CBDBE0
         // Hairs-Falsified-If: a node inserted while a <template> or a declarative shadow template is the current node lands in the template element's own child list
         // Hairs-Human:        PENDING
         private DomNode InsertionPoint(DomElement parent) =>
-            _shadowContents.TryGetValue(parent, out var shadow)
-                ? shadow
+            _contents.TryGetValue(parent, out var contents)
+                ? contents
                 : parent.TemplateContents ?? (DomNode)parent;
 
         /// <remarks>
@@ -674,13 +742,13 @@ public sealed partial class HtmlDocumentParser
         /// fragment fosters into that template's contents or that fragment, at its end.
         /// </para>
         /// </remarks>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=High; Resources=3; Fingerprint=6535A0
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=High; Resources=3; Fingerprint=FDAEB2
         // Hairs-Falsified-If: fostered content, such as text between <table> and <tr>, is placed after the table in its parent rather than immediately before it
         // Hairs-Human:        PENDING
         private (DomNode Place, DomNode? Before) FosterPlace()
         {
             var i = _openElements.Count - 1;
-            for (; i >= _endTagFloor; i--)
+            for (; i > 0; i--)
             {
                 var element = _openElements[i];
                 if (HtmlForeignContent.IsHtml(element, "table") && element.ParentNode is { } parent)
@@ -710,19 +778,10 @@ public sealed partial class HtmlDocumentParser
         /// inert fragment the Standard just put it in — and, for a <c>&lt;title&gt;</c>, make markup
         /// that renders nothing the document's title.
         /// </remarks>
-        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=0144B4
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=0; Fingerprint=8DD371
         // Hairs-Falsified-If: a <title> inside a <template> that is not the current node, as in <template><div><title>, is moved into the document head
         // Hairs-Human:        PENDING
-        private bool IsInTemplate()
-        {
-            foreach (var element in _openElements)
-            {
-                if (HtmlForeignContent.IsHtml(element, "template"))
-                    return true;
-            }
-
-            return false;
-        }
+        private bool IsInTemplate() => IsOpen("template");
 
         // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=2C8DD0
         // Hairs-Falsified-If: a tag name holding U+212A KELVIN SIGN, such as lin followed by that sign, yields an element whose local name is the ASCII link

@@ -184,8 +184,8 @@ public sealed class HtmlDeclarativeShadowRootTests
     {
         // HTML §13.2.6.4.4 refuses to attach when the adjusted current node is the topmost element
         // in the stack of open elements, which in a fragment is the context element. Attaching there
-        // would hang the content off a wrapper the caller never sees, and the fragment would arrive
-        // empty.
+        // would hang the content off a copy of it that the caller never sees, and the fragment would
+        // arrive empty.
         var result = HtmlDocumentParser.ParseFragment(
             "<template shadowrootmode=open><p>x</p></template>", "div", Allowed);
 

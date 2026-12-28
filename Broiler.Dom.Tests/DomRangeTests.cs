@@ -566,6 +566,228 @@ public sealed class DomRangeTests
         Assert.Equal(1, range.EndOffset);
     }
 
+    /// <summary>
+    /// A host that moves nodes itself can let the end of a range come in front of its start. Nothing is between
+    /// the two then, so no node leaves the tree.
+    /// </summary>
+    [Fact(Timeout = 600000)]
+    public void A_Range_Whose_End_Comes_First_Takes_No_Node()
+    {
+        foreach (var operation in new Action<DomRange>[] { range => range.DeleteContents(), range => range.ExtractContents(), range => range.CloneContents() })
+        {
+            var document = HtmlDocument(out var body);
+            foreach (var name in new[] { "a", "b", "c", "d" })
+            {
+                body.AppendChild(document.CreateElement(name));
+                body.LastChild!.AppendChild(document.CreateElement("i"));
+                body.LastChild.AppendChild(document.CreateElement("j"));
+            }
+
+            using var range = new UntrackedRange(body);
+            range.SetStart(body.ChildNodes[1], 1);
+            range.SetEnd(body.ChildNodes[2], 1);
+            body.AppendChild(body.ChildNodes[1]);
+            var nodes = body.Descendants().ToArray();
+
+            operation(range);
+
+            Assert.Equal(nodes, body.Descendants());
+        }
+    }
+
+    /// <summary>A doctype has no place in a fragment, so the operation is refused before anything is moved.</summary>
+    [Fact(Timeout = 600000)]
+    public void A_Doctype_Is_Not_Extracted()
+    {
+        var document = HtmlDocument(out _);
+        document.InsertBefore(document.CreateDocumentType("html"), document.FirstChild);
+        document.InsertBefore(document.CreateComment("a"), document.FirstChild);
+        var children = document.ChildNodes.ToArray();
+        using var range = new DomRange(document);
+        range.SelectNodeContents(document);
+
+        Assert.Equal("HierarchyRequestError", Assert.Throws<DomException>(() => range.ExtractContents()).Name);
+        Assert.Equal("HierarchyRequestError", Assert.Throws<DomException>(() => range.CloneContents()).Name);
+        Assert.Equal(children, document.ChildNodes);
+    }
+
+    // ---- Against the definitions of the Standard ------------------------------
+
+    // A tree of a few nodes, the same for the same seed.
+    private static DomElement RandomTree(int seed)
+    {
+        var random = new Random(seed);
+        HtmlDocument(out var body);
+        Grow(body, 0);
+        return body;
+
+        void Grow(DomNode parent, int depth)
+        {
+            for (var i = random.Next(depth == 0 ? 1 : 0, 5 - depth); i > 0; i--)
+            {
+                parent.AppendChild(random.Next(5) switch
+                {
+                    0 or 1 => parent.OwnerDocument.CreateTextNode("abcdef"[..random.Next(4)]),
+                    2 => parent.OwnerDocument.CreateComment("xyz"[..random.Next(3)]),
+                    _ => parent.OwnerDocument.CreateElement("e" + random.Next(9)),
+                });
+                if (parent.LastChild is DomElement element)
+                    Grow(element, depth + 1);
+            }
+        }
+    }
+
+    private static int Length(DomNode node) => node is DomCharacterData data ? data.Length : node.ChildNodes.Count;
+
+    // All boundary points in a node, in their order: that in which its markup is read.
+    private static IEnumerable<(DomNode Container, int Offset)> BoundaryPoints(DomNode node)
+    {
+        for (var offset = 0; offset <= Length(node); offset++)
+        {
+            yield return (node, offset);
+            if (node is not DomCharacterData && offset < Length(node))
+            {
+                foreach (var point in BoundaryPoints(node.ChildNodes[offset]))
+                    yield return point;
+            }
+        }
+    }
+
+    private static string? Data(DomNode node) => (node as DomCharacterData)?.Data ?? "";
+
+    // The nodes as markup. The function gives what to write of character data, and null for a node to leave out.
+    private static string Write(DomNode node, Func<DomNode, string?> data) => data(node) is not { } written ? "" : node switch
+    {
+        DomText => $"'{written}'",
+        DomComment => $"{{{written}}}",
+        _ => $"<{(node as DomElement)?.TagName}>{string.Concat(node.ChildNodes.Select(child => Write(child, data)))}</>",
+    };
+
+    /// <summary>
+    /// The operations for random ranges, against what the Standard says a range contains and contains partially
+    /// (DOM §5.2 to §5.5), worked out here from the place that each point has among all of them.
+    /// </summary>
+    [Fact(Timeout = 600000)]
+    public void Operations_Do_What_The_Definitions_Say()
+    {
+        for (var seed = 0; seed < 3000; seed++)
+        {
+            var random = new Random(-seed);
+            var body = RandomTree(seed);
+            var nodes = body.InclusiveDescendants().ToList();
+            var points = BoundaryPoints(body).ToList();
+            var (from, to) = (random.Next(points.Count), random.Next(points.Count));
+            Assert.Equal(from.CompareTo(to),
+                DomRange.CompareBoundaryPoints(points[from].Container, points[from].Offset, points[to].Container, points[to].Offset));
+            if (from > to)
+                (from, to) = (to, from);
+
+            var ((start, startOffset), (end, endOffset)) = (points[from], points[to]);
+            bool IsContained(DomNode node) => points.IndexOf((node, 0)) > from && points.IndexOf((node, Length(node))) < to;
+            bool GoesWith(DomNode node) => node.InclusiveAncestors().Any(IsContained);
+            bool IsPartial(DomNode node) => node.Contains(start) != node.Contains(end);
+
+            // What the range has of the data of a node, and what it leaves there.
+            var common = start.CommonAncestorWith(end)!;
+            int First(DomNode node) => ReferenceEquals(node, start) ? startOffset : 0;
+            int Last(DomNode node) => ReferenceEquals(node, end) ? endOffset : Data(node)!.Length;
+            string? Taken(DomNode node) =>
+                GoesWith(node) || ReferenceEquals(node, common) && node is DomElement ? Data(node)
+                : IsPartial(node) || node.Contains(start) && node.Contains(end) ? node is DomCharacterData ? Data(node)![First(node)..Last(node)] : ""
+                : null;
+            string? Left(DomNode node) =>
+                GoesWith(node) ? null
+                : node is DomCharacterData && (IsPartial(node) || ReferenceEquals(node, common)) ? Data(node)!.Remove(First(node), Last(node) - First(node))
+                : Data(node);
+
+            var taken = from == to ? "" : common is DomCharacterData ? Write(common, Taken) : string.Concat(common.ChildNodes.Select(child => Write(child, Taken)));
+            var left = from == to ? Write(body, Data) : Write(body, Left);
+            var (place, offset) = from == to || start.Contains(end) ? (start, startOffset)
+                : (common, common.ChildNodes.ToList().FindIndex(child => child.Contains(start)) + 1);
+            var isSurroundable = !nodes.Exists(node => node is not DomText && IsPartial(node));
+
+            foreach (var operation in new[] { "clone", "extract", "delete", "surround" })
+            {
+                // The same tree again, with a node at each place that the first one has one at.
+                var tree = RandomTree(seed);
+                var same = tree.InclusiveDescendants().ToList();
+                using var range = new DomRange(tree);
+                range.SetStart(same[nodes.IndexOf(start)], startOffset);
+                range.SetEnd(same[nodes.IndexOf(end)], endOffset);
+
+                var newParent = tree.OwnerDocument.CreateElement("s");
+                if (operation == "surround" && (!isSurroundable || start is DomComment))
+                {
+                    if (!isSurroundable)
+                        Assert.Equal("InvalidStateError", Assert.Throws<DomException>(() => range.SurroundContents(newParent)).Name);
+                    continue;
+                }
+
+                DomNode? result = null;
+                switch (operation)
+                {
+                    case "clone": result = range.CloneContents(); break;
+                    case "extract": result = range.ExtractContents(); break;
+                    case "delete": range.DeleteContents(); break;
+                    case "surround": range.SurroundContents(result = newParent); break;
+                }
+
+                if (result is not null)
+                    Assert.Equal((seed, operation, taken), (seed, operation, string.Concat(result.ChildNodes.Select(child => Write(child, Data)))));
+                if (operation == "clone")
+                    Assert.Equal((seed, Write(body, Data)), (seed, Write(tree, Data)));
+                if (operation is not ("extract" or "delete"))
+                    continue;
+
+                // What stays is not copied, and what goes is neither when it is contained.
+                Assert.Equal((seed, left), (seed, Write(tree, Data)));
+                Assert.All(same.Zip(nodes), pair => Assert.Equal(!GoesWith(pair.Second), tree.Contains(pair.First)));
+                Assert.All(same.Zip(nodes), pair => Assert.True(!GoesWith(pair.Second) || operation == "delete" || result!.Contains(pair.First)));
+                Assert.Equal((same[nodes.IndexOf(place)], offset, true), (range.StartContainer, range.StartOffset, range.Collapsed));
+            }
+        }
+    }
+
+    /// <summary>
+    /// Whether a node is selected used to be asked of all nodes in the common ancestor of the boundaries, so taking
+    /// one paragraph out of a long page took as long as going through the page several times.
+    /// </summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("delete")]
+    [InlineData("extract")]
+    [InlineData("clone")]
+    [InlineData("surround")]
+    public void An_Operation_Leaves_Alone_What_Is_Not_Selected(string operation)
+    {
+        Allocated(3);
+        Assert.InRange(Allocated(5000), 0, 20_000);
+
+        // For one of the paragraphs of a page.
+        long Allocated(int paragraphs)
+        {
+            var document = HtmlDocument(out var body);
+            for (var i = 0; i < paragraphs; i++)
+            {
+                body.AppendChild(document.CreateElement("p"));
+                body.LastChild!.AppendChild(document.CreateTextNode("a"));
+            }
+
+            using var range = new DomRange(body);
+            range.SetStart(body, paragraphs / 2);
+            range.SetEnd(body, paragraphs / 2 + 1);
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            switch (operation)
+            {
+                case "delete": range.DeleteContents(); break;
+                case "extract": range.ExtractContents(); break;
+                case "clone": range.CloneContents(); break;
+                case "surround": range.SurroundContents(document.CreateElement("div")); break;
+            }
+
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+    }
+
     // ---- Host element-fragment (no DocumentFragment "append moves children" semantics) --------
 
     // A range whose result fragment is a plain element rather than a DocumentFragment — as the

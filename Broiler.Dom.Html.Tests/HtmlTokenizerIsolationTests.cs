@@ -67,11 +67,26 @@ public sealed class HtmlTokenizerIsolationTests
         Assert.Same(attributeNames[0], attributeNames[1]);
     }
 
+    /// <summary>On an ordinary page most texts are only the line break and the indentation in front of a tag.</summary>
+    [Fact]
+    public void Repeated_White_Space_Between_Tags_Is_One_String()
+    {
+        var texts = HtmlTokenizer.Tokenize("\n  <ul>\n  <li>a\n  </li>\n  </ul>\n <pre>\n  </pre>")
+            .Where(token => token.Type == TokenType.Character).Select(token => token.Data).ToList();
+
+        Assert.Equal(["\n  ", "\n  ", "a\n  ", "\n  ", "\n ", "\n  "], texts);
+        foreach (var index in new[] { 1, 3, 5 })
+            Assert.Same(texts[0], texts[index]);
+    }
+
     [Theory]
     [InlineData(32)]
     [InlineData(33)]
     public void Names_Around_The_Longest_Shared_One_Are_Read_Whole(int length)
     {
+        var space = new string(' ', length);
+        Assert.Equal([space, space], HtmlTokenizer.Tokenize($"{space}<p>{space}").Where(token => token.Type == TokenType.Character).Select(token => token.Data));
+
         var name = new string('a', length);
         var tokens = HtmlTokenizer.Tokenize($"<{name} {name}b=1></{name}>").ToList();
         Assert.Equal(name, tokens[0].Name);

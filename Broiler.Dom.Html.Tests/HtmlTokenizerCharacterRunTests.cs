@@ -52,4 +52,40 @@ public sealed class HtmlTokenizerCharacterRunTests
         var spaces = new string(' ', 5000);
         Assert.Equal(["\n" + spaces], CharacterData($"<svg></svg>\n{spaces}"));
     }
+
+    /// <summary>U+0000 is a character of the input like another one, and not a sign of its end.</summary>
+    [Fact(Timeout = 600000)]
+    public void A_Null_Character_Does_Not_End_The_Input()
+    {
+        Assert.Equal(["a", "<\0b"], CharacterData("a<\0b"));
+
+        var tokens = HtmlTokenizer.Tokenize("<p \0=\0 b>\0</\0><!--\0-->").ToList();
+        Assert.Equal([TokenType.StartTag, TokenType.Character, TokenType.Comment, TokenType.Comment, TokenType.EndOfFile],
+            tokens.Select(token => token.Type));
+        Assert.Equal([("\0", "\0"), ("b", "")], tokens[0].Attributes.Select(attribute => (attribute.Key, attribute.Value)));
+        Assert.All(tokens[1..4], token => Assert.Equal("\0", token.Data));
+    }
+
+    /// <summary>
+    /// What a token says is cut out of the input in one go. A script, a comment or an attribute's value used to
+    /// go through a buffer, a character at a time in most states, and took three times its size.
+    /// </summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("<p>", "</p>")]
+    [InlineData("<script>", "</script>")]
+    [InlineData("<title>", "</title>")]
+    [InlineData("<!--", "-->")]
+    [InlineData("<a title=\"", "\">")]
+    [InlineData("<a title=", ">")]
+    public void What_A_Token_Says_Is_Copied_Once(string before, string after)
+    {
+        const int length = 1_000_000;
+        var html = before + new string('x', length) + after;
+        _ = HtmlTokenizer.Tokenize(before + "x" + after).Count();
+
+        var allocated = GC.GetAllocatedBytesForCurrentThread();
+        _ = HtmlTokenizer.Tokenize(html).Count();
+
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - allocated, 0, length * sizeof(char) * 3 / 2);
+    }
 }

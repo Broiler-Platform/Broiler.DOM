@@ -70,6 +70,57 @@ public sealed class StrayEndTagTests
     public void A_Form_Ends_With_Its_End_Tag_Only(string html, string body) =>
         Assert.Equal(body, Body(html));
 
+    /// <summary>
+    /// An element can be open without its start tag having just been read, and one can end in the middle of
+    /// others that stay open. The tags after it still find each element that is open, and only those.
+    /// </summary>
+    [Theory(Timeout = 600000)]
+    // Opened again after its block.
+    [InlineData("<div><nobr>a</div><nobr>b", "<body><div><nobr>a</nobr></div><nobr></nobr><nobr>b</nobr></body>")]
+    // Opened for a cell that is not in a row.
+    [InlineData("<table><td>a</tr><td>b</tbody><td>c</table>d",
+        "<body><table><tbody><tr><td>a</td></tr><tr><td>b</td></tr></tbody><tbody><tr><td>c</td></tr></tbody></table>d</body>")]
+    // The form ends around the block, and so does the link.
+    [InlineData("<form><div><p>a</form>b<p>c</div>d", "<body><form><div><p>a</p>b<p>c</p></div></form>d</body>")]
+    [InlineData("<a href=1><div><a href=2>a</div>b</a>c",
+        "<body><a href=\"1\"></a><div><a href=\"1\"></a><a href=\"2\">a</a></div><a href=\"2\">b</a>c</body>")]
+    // One of the name in a drawing is not HTML.
+    [InlineData("<svg><p></p></svg><li>a<svg><li></svg><li>b", "<body><svg></svg><p></p><li>a<svg></svg></li><li></li><li>b</li></body>")]
+    public void A_Tag_Finds_The_Elements_That_Are_Open(string html, string body) =>
+        Assert.Equal(body, Body(html));
+
+    /// <summary>U+10400 is a capital letter outside of ASCII. The start tag and the end tag still mean one name.</summary>
+    [Fact(Timeout = 600000)]
+    public void An_End_Tag_Matches_In_Any_Case()
+    {
+        var body = HtmlDocumentParser.ParseDocument("<DIV>a</div>b<x\U00010400>c</X\U00010400>d").Document.Body!;
+
+        Assert.Equal(["a", "b", "c", "d"], body.ChildNodes.Select(static node => node.TextContent));
+        Assert.Equal(2, body.ChildElementCount);
+    }
+
+    /// <summary>
+    /// For every tag that matched nothing, all open elements were gone through, and their names collected for
+    /// the message of an error that nobody had asked for: 130 MB for a page of 30 KB.
+    /// </summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("", "<div>", "</section>")]
+    [InlineData("", "<span>", "</unknown>")]
+    [InlineData("", "<div>", "</h1>")]
+    [InlineData("<section><table><tr><td>", "<span>", "</section>")]
+    [InlineData("<svg>", "<g>", "</path>")]
+    public void Tags_That_Match_Nothing_Cost_No_Memory(string start, string nested, string stray)
+    {
+        const int count = 2000;
+        var html = start + string.Concat(Enumerable.Repeat(nested, count)) + string.Concat(Enumerable.Repeat(stray, count));
+        HtmlDocumentParser.ParseDocument(start + nested + stray);
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        HtmlDocumentParser.ParseDocument(html);
+
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 10_000_000);
+    }
+
     [Fact(Timeout = 600000)]
     public void A_Stray_Paragraph_End_Tag_Before_The_Body_Is_Ignored() =>
         Assert.Equal("<body><p>x</p></body>", Body("</p><p>x</p>"));
@@ -87,8 +138,8 @@ public sealed class StrayEndTagTests
 
     /// <summary>
     /// The fragment parsing algorithm (§13.4) never puts the context element on the stack, so the
-    /// context's own end tag in the input matches nothing. The string wrapper this builder parses a
-    /// fragment in does put it there; end tags must not reach it, or what follows is lost.
+    /// context's own end tag in the input matches nothing. This builder does put it there; end tags must
+    /// not reach it, or what follows is lost.
     /// </summary>
     [Theory(Timeout = 600000)]
     [InlineData("div", "a</div>b", "ab")]

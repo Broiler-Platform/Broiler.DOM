@@ -30,7 +30,8 @@ namespace Broiler.Dom;
 // Hairs-Human:        PENDING
 public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDocument)
 {
-    // Created on demand: text, comments and doctypes never have a child, and many elements never do.
+    // Created on demand: text, comments and doctypes never have a child, and many elements never do. Most of
+    // those that do have one, so the list begins with room for that.
     private List<DomNode>? _children;
     private ReadOnlyCollection<DomNode>? _childNodes;
     private DomDocument? _ownerDocument = ownerDocument;
@@ -77,9 +78,9 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
 
     // The list itself, for a change or a live view. The exchange makes threads that read ChildNodes
     // for the first time at once agree on one list, so that no view is left on a list of its own.
-    // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=1; Fingerprint=01F21D
+    // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=1; Fingerprint=FE9786
     // Hairs-Human:        PENDING
-    private List<DomNode> OwnChildren() => _children ?? Interlocked.CompareExchange(ref _children, [], null) ?? _children;
+    private List<DomNode> OwnChildren() => _children ?? Interlocked.CompareExchange(ref _children, new List<DomNode>(1), null) ?? _children;
 
     // This node's place among its siblings; it must have a parent. Looks at the hint first and then
     // outward from it, so it takes as many steps as siblings before it came or went since it was last

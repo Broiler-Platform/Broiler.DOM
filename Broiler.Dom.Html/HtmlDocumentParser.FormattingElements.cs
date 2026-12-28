@@ -146,7 +146,7 @@ public sealed partial class HtmlDocumentParser
         /// (HTML §13.2.4.3, "reconstruct the active formatting elements"): copies of them, with the same
         /// attributes.
         /// </summary>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=4; Fingerprint=AFD2BB
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=4; Fingerprint=3D6F1C
         // Hairs-Falsified-If: in "<p><i><b>a<p>b" the second paragraph is only bold, or its <i> is in the <b>
         // Hairs-Human:        PENDING
         private void ReopenFormattingElements()
@@ -159,7 +159,7 @@ public sealed partial class HtmlDocumentParser
             {
                 var copy = CopyOf(_formattingElements[entry]!);
                 Insert(copy, CurrentNode);
-                _openElements.Add(copy);
+                Push(copy);
                 _formattingElements[entry] = copy;
             }
         }
@@ -190,12 +190,12 @@ public sealed partial class HtmlDocumentParser
         /// <param name="tag">The name of the end tag, or of the start tag that stands for one.</param>
         /// <param name="token">The token, for the place of an error.</param>
         /// <param name="errors">Where to report the errors of an end tag; <see langword="null"/> for a start tag.</param>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=5; Fingerprint=361BE7
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=5; Fingerprint=90A425
         // Hairs-Falsified-If: "<b>a<p>b</b>c</p>" puts the c outside of the paragraph, or makes it bold
         // Hairs-Human:        PENDING
         private void CloseFormattingElement(string tag, HtmlToken token, HtmlParseErrorSink? errors)
         {
-            if (_openElements.Count > _endTagFloor && HtmlForeignContent.IsHtml(CurrentNode, tag) && _formattingElements.LastIndexOf(CurrentNode) < 0)
+            if (_openElements.Count > 1 && HtmlForeignContent.IsHtml(CurrentNode, tag) && _formattingElements.LastIndexOf(CurrentNode) < 0)
             {
                 CloseFrom(_openElements.Count - 1);
                 return;
@@ -266,7 +266,7 @@ public sealed partial class HtmlDocumentParser
         /// <param name="entry">Where the element is in the list of formatting elements.</param>
         /// <param name="open">Where it is among the open elements.</param>
         /// <param name="block">Where the block is among them.</param>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=5; Fingerprint=96CDE4
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=5; Fingerprint=0AE13F
         // Hairs-Falsified-If: in "<b><i><p>a</b>c" the paragraph stays in the <b>, or its text is not in an <i> any more
         // Hairs-Human:        PENDING
         private void TakeBlockOutOf(int entry, int open, int block)
@@ -292,7 +292,7 @@ public sealed partial class HtmlDocumentParser
 
                 if (listed < 0)
                 {
-                    _openElements.RemoveAt(i);
+                    RemoveOpen(i);
                     continue;
                 }
 
