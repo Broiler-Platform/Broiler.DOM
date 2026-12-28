@@ -1,11 +1,11 @@
 # Human Review: Broiler.DOM
 
 GENERATED - DO NOT EDIT MANUALLY. Regenerate with
-`dotnet run --project Broiler.Code/src/Broiler.Code.Review.Cli -c Release -- assurance generate --root Broiler.DOM`, which rewrites this file,
+`dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance generate --root .`, which rewrites this file,
 `CODE-ASSURANCE.md`, `assurance.manifest.json` and every generated source header from the
 product tree.
 
-> **Status: PENDING.** Human-reviewed: 0 of 673 relevant units. `dotnet run --project Broiler.Code/src/Broiler.Code.Review.Cli -c Release -- assurance check --root Broiler.DOM --release`
+> **Status: PENDING.** Human-reviewed: 0 of 673 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
 > fails while any relevant unit is without a decision bound to its current fingerprint.
 
 ## 1. How To Use This File
