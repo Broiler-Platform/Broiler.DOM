@@ -19,12 +19,12 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 | Files scanned | 46 |
 | Files not covered | 0 |
 | Files carrying an annotation | 46 |
-| Code units | 877 |
-| Relevant | 677 |
-| Exempt by predicate | 200 |
-| Annotated | 677 of 677 (100%) |
-| Human reviewed | 0 of 677 (0%) |
-| Unverified | 677 |
+| Code units | 881 |
+| Relevant | 683 |
+| Exempt by predicate | 198 |
+| Annotated | 683 of 683 (100%) |
+| Human reviewed | 0 of 683 (0%) |
+| Unverified | 683 |
 
 ## Review states
 
@@ -32,17 +32,17 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 677 |
+| HUMAN_PENDING | 683 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
-| EXEMPT | 200 |
+| EXEMPT | 198 |
 
 ## IP risk
 
 | Value | Units |
 |---|---:|
-| None | 262 |
+| None | 268 |
 | Low | 423 |
 | Medium | 0 |
 | High | 0 |
@@ -53,10 +53,10 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 
 | Value | Units |
 |---|---:|
-| None | 13 |
-| Low | 83 |
-| Medium | 359 |
-| High | 230 |
+| None | 14 |
+| Low | 84 |
+| Medium | 362 |
+| High | 231 |
 | Critical | 0 |
 | *not annotated* | 0 |
 
@@ -66,7 +66,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | Maximum | 6 / 10 |
 | Average over annotated units | 2.5 / 10 |
-| Units scored | 677 |
+| Units scored | 683 |
 
 ## High-security review areas
 
@@ -269,6 +269,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadDoctype()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadDoctypeQuotedString()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.Name(ReadOnlySpan<char>)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.Shared(ReadOnlySpan<char>)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.Current` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.IndexOrEnd(char, int)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.Ahead(string, StringComparison)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
@@ -305,8 +306,8 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 
 | Metric | Value |
 |---|---:|
-| Units carrying a criterion | 540 |
-| Units required to carry one | 230 |
+| Units carrying a criterion | 544 |
+| Units required to carry one | 231 |
 | Required and missing | 0 |
 
 A `// Hairs-Falsified-If:` line states, at the declaration, the observation that would make
@@ -329,10 +330,10 @@ that the rule is reviewable in one place rather than in several hundred.
 | TrivialPropertyOrAccessor | 49 |
 | ParameterAssigningConstructor | 1 |
 | TrivialExpressionBodiedMember | 6 |
-| CompilerSuppliedRecordOrEnumMember | 11 |
+| CompilerSuppliedRecordOrEnumMember | 8 |
 | DelegatingOverrideOrOperator | 0 |
 | InsideAssemblyMarker | 0 |
-| FieldDeclaringStorage | 77 |
+| FieldDeclaringStorage | 78 |
 | EnumMemberOfADeclaredVocabulary | 56 |
 | DeclaredInSource | 0 |
 
@@ -357,7 +358,7 @@ through a `<Compile Include>` it states, is left out of the record.
 ## Change detection
 
 `assurance.manifest.json` lists **every** code unit in the 2 covered assemblies -
-877 of them, exempt and relevant alike - with the fingerprint of its declaration.
+881 of them, exempt and relevant alike - with the fingerprint of its declaration.
 This manifest is a change-detection record, not a review. A unit listed there is watched, not reviewed:
 the entry records what the declaration's tokens hashed to when the generator last ran, and
 nothing else. What the manifest adds is that a unit the exemption predicate treats as

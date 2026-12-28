@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   40
-// Annotated:        40/40
+// Relevant units:   42
+// Annotated:        42/42
 // Exempt:           28
-// Human-reviewed:   0/40
+// Human-reviewed:   0/42
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         33/31
+// Criteria:         34/32
 // Resource impact:  6/10 max
-// Unverified:       40
+// Unverified:       42
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -285,9 +285,10 @@ public sealed class HtmlTokenizer
         private bool _isEndTag;
         private Dictionary<string, string>? _attributes; // null until the tag's first attribute
 
-        // The tag and attribute names read so far. A page repeats a few names thousands of times, and
-        // the tree keeps the string it is given for each element and attribute.
-        private readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>> _names =
+        // The tag and attribute names read so far, and the white space between tags. A page repeats a few of
+        // them thousands of times, and the tree keeps the string it is given for each element, attribute
+        // and text.
+        private readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>> _shared =
             new HashSet<string>(StringComparer.Ordinal).GetAlternateLookup<ReadOnlySpan<char>>();
 
         // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=6; Fingerprint=3AC8BD
@@ -327,12 +328,14 @@ public sealed class HtmlTokenizer
         /// decoded in ordinary text and in RCDATA (<c>&lt;title&gt;</c>, <c>&lt;textarea&gt;</c>), and in no
         /// other: RAWTEXT, script and PLAINTEXT have no character reference state.
         /// </summary>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=3; Fingerprint=88164B
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=3; Fingerprint=6F75AE
         // Hairs-Falsified-If: RAWTEXT text containing &lt; is emitted decoded as a less-than sign, or a parse error in RCDATA is not placed at its ampersand
         // Hairs-Human:        PENDING
         private HtmlToken Characters(int start, int end)
         {
-            var text = input[start..end];
+            // Most texts of a page are only the line break and the indentation in front of a tag.
+            var piece = input.AsSpan(start..end);
+            var text = piece.Length <= LongestShared && piece.IsWhiteSpace() ? Shared(piece) : input[start..end];
             return new HtmlToken(TokenType.Character, data: _state is TextState.Data or TextState.RcData
                 ? HtmlCharacterReferences.Decode(text, errors: errors, offset: start)
                 : text);
@@ -826,25 +829,37 @@ public sealed class HtmlTokenizer
             return value;
         }
 
-        // The name in lower case, as the one string that this scan uses for it. A name longer than any
-        // that HTML or SVG defines is not worth a lookup and gets a string of its own.
-        // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=2; Fingerprint=40890B
-        // Hairs-Falsified-If: a tag or attribute name comes back as another name than the one that was read
+        // The name in lower case.
+        // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=2; Fingerprint=23B9B5
+        // Hairs-Falsified-If: a start tag and an end tag that differ in case alone get different names
         // Hairs-Human:        PENDING
         private string Name(ReadOnlySpan<char> name)
         {
-            const int longestShared = 32;
-            var lowered = name.Length <= longestShared ? stackalloc char[name.Length] : new char[name.Length];
+            var lowered = name.Length <= LongestShared ? stackalloc char[name.Length] : new char[name.Length];
             for (var i = 0; i < name.Length; i++)
                 lowered[i] = char.ToLowerInvariant(name[i]);
 
-            if (name.Length > longestShared)
-                return lowered.ToString();
+            return Shared(lowered);
+        }
 
-            if (!_names.TryGetValue(lowered, out var shared))
+        // Hairs-AI:           Origin=AI; IP=None; Security=None; Resources=0; Fingerprint=BB4944
+        // Hairs-Human:        PENDING
+        private const int LongestShared = 32;
+
+        // The one string that this scan uses for the text. A name longer than any that HTML or SVG defines is
+        // not worth a lookup and gets a string of its own.
+        // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=2; Fingerprint=DB92F1
+        // Hairs-Falsified-If: a tag or attribute name comes back as another name than the one that was read
+        // Hairs-Human:        PENDING
+        private string Shared(ReadOnlySpan<char> text)
+        {
+            if (text.Length > LongestShared)
+                return text.ToString();
+
+            if (!_shared.TryGetValue(text, out var shared))
             {
-                shared = lowered.ToString();
-                _names.Set.Add(shared);
+                shared = text.ToString();
+                _shared.Set.Add(shared);
             }
 
             return shared;

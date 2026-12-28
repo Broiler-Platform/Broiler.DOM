@@ -5,7 +5,7 @@ GENERATED - DO NOT EDIT MANUALLY. Regenerate with
 `CODE-ASSURANCE.md`, `assurance.manifest.json` and every generated source header from the
 product tree.
 
-> **Status: PENDING.** Human-reviewed: 0 of 677 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
+> **Status: PENDING.** Human-reviewed: 0 of 683 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
 > fails while any relevant unit is without a decision bound to its current fingerprint.
 
 ## 1. How To Use This File
@@ -50,12 +50,12 @@ did, which is the narrower and the more useful of the two.
 | Metric | Value |
 |---|---:|
 | Files scanned | 46 |
-| Code units | 877 |
-| Relevant | 677 |
-| Exempt | 200 |
-| Assessed | 677 of 677 (100%) |
-| Human reviewed | 0 of 677 (0%) |
-| Unverified | 677 |
+| Code units | 881 |
+| Relevant | 683 |
+| Exempt | 198 |
+| Assessed | 683 of 683 (100%) |
+| Human reviewed | 0 of 683 (0%) |
+| Unverified | 683 |
 | Aliases naming a decision | 0 |
 
 ## 4. Review States
@@ -67,11 +67,11 @@ annotations and the current fingerprints; nothing stores them.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 677 |
+| HUMAN_PENDING | 683 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
-| EXEMPT | 200 |
+| EXEMPT | 198 |
 
 ## 5. Aliases In The Tree
 
@@ -106,7 +106,7 @@ relevant units in a state that blocks a release.
 | `Broiler.Dom.Html/HtmlSelectQueries.cs` | 13 | 13 | 0 | 13 | Low | Medium | 12/0 |
 | `Broiler.Dom.Html/HtmlSerializer.cs` | 31 | 19 | 12 | 19 | Low | High | 20/15 |
 | `Broiler.Dom.Html/HtmlTableOperations.cs` | 25 | 25 | 0 | 25 | Low | Medium | 25/0 |
-| `Broiler.Dom.Html/HtmlTokenizer.cs` | 68 | 40 | 28 | 40 | Low | High | 33/31 |
+| `Broiler.Dom.Html/HtmlTokenizer.cs` | 70 | 42 | 28 | 42 | Low | High | 34/32 |
 | `Broiler.Dom/DomAttribute.cs` | 4 | 1 | 3 | 1 | None | None | 0/0 |
 | `Broiler.Dom/DomCharacterData.cs` | 21 | 20 | 1 | 20 | Low | Medium | 9/0 |
 | `Broiler.Dom/DomDocument.cs` | 37 | 31 | 6 | 31 | Low | Medium | 21/0 |
@@ -117,7 +117,7 @@ relevant units in a state that blocks a release.
 | `Broiler.Dom/DomException.cs` | 15 | 14 | 1 | 14 | Low | Low | 14/0 |
 | `Broiler.Dom/DomMutation.cs` | 6 | 2 | 4 | 2 | None | Low | 0/0 |
 | `Broiler.Dom/DomMutationObserverFilter.cs` | 12 | 5 | 7 | 5 | Low | Medium | 4/0 |
-| `Broiler.Dom/DomName.cs` | 18 | 13 | 5 | 13 | Low | High | 12/9 |
+| `Broiler.Dom/DomName.cs` | 20 | 17 | 3 | 17 | Low | High | 15/9 |
 | `Broiler.Dom/DomNameValidation.cs` | 8 | 8 | 0 | 8 | Low | High | 8/8 |
 | `Broiler.Dom/DomNode.Hierarchy.cs` | 6 | 6 | 0 | 6 | Low | Medium | 4/0 |
 | `Broiler.Dom/DomNode.Position.cs` | 5 | 4 | 1 | 4 | Low | High | 4/4 |
@@ -513,7 +513,7 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a textarea or title start tag leaves the tokenizer in the data state, so <title><script> yields a script start tag
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.Read()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5, `3AC8BD`, PENDING
   - Falsified if: the input <!-- a --!><img src=x onerror=f()>--> becomes one comment token, so the img a spec tokenizer emits after the --!> is hidden in comment data
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.Characters(int, int)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5, `88164B`, PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.Characters(int, int)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5, `6F75AE`, PENDING
   - Falsified if: RAWTEXT text containing &lt; is emitted decoded as a less-than sign, or a parse error in RCDATA is not placed at its ampersand
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadMarkup()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5.6, `1AC728`, PENDING
   - Falsified if: the '<' of "a < b" or of "a </" is lost, or the text after "</ x>" or "<?x>" begins with what they are made of
@@ -543,7 +543,9 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: <!DOCTYPE HTML> yields a doctype name other than html, so the tree builder's quirks decision sees a mismatched name
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadDoctypeQuotedString()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=none cited, `8D7FC3`, PENDING
   - Falsified if: a greater-than sign inside an unterminated quoted public identifier does not end the DOCTYPE, so markup after it is consumed into the identifier
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.Name(ReadOnlySpan<char>)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=none cited, `40890B`, PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.Name(ReadOnlySpan<char>)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=none cited, `23B9B5`, PENDING
+  - Falsified if: a start tag and an end tag that differ in case alone get different names
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.Shared(ReadOnlySpan<char>)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=none cited, `DB92F1`, PENDING
   - Falsified if: a tag or attribute name comes back as another name than the one that was read
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.Current` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=none cited, `C48D03`, PENDING
   - Falsified if: a U+0000 after a '<' or in a tag is taken for the end of the input
@@ -555,7 +557,7 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: SkipWhitespace moves past a greater-than sign or a quote, so a DOCTYPE's identifiers or its end are missed
 - `Broiler.Dom.DomName` in `Broiler.Dom/DomName.cs` - Security=High, Spec=none cited, `589172`, PENDING
   - Falsified if: the namespace-aware constructor accepts a qualified name with more than one colon, splitting off a local name that still holds a colon
-- `Broiler.Dom.DomName.DomName(string?, string)` in `Broiler.Dom/DomName.cs` - Security=High, Spec=none cited, `DBEF71`, PENDING
+- `Broiler.Dom.DomName.DomName(string?, string)` in `Broiler.Dom/DomName.cs` - Security=High, Spec=none cited, `741773`, PENDING
   - Falsified if: an unprefixed name other than xmlns, such as foo, is accepted in the XMLNS namespace instead of raising NamespaceError
 - `Broiler.Dom.DomNamespaces` in `Broiler.Dom/DomName.cs` - Security=High, Spec=none cited, `A7BDFB`, PENDING
   - Falsified if: one of the six URIs differs from its published namespace name, so the namespace checks and the parser's namespace decisions disagree with names created by script
@@ -623,5 +625,5 @@ An assessment is a comment, so changing one moves no fingerprint anywhere, and n
 mechanical checks that it is right; the check holds its values to their vocabularies and no
 further.
 
-646 of the 677 assessed units declare `Origin=AI`. Reading a declaration is the only thing
+652 of the 683 assessed units declare `Origin=AI`. Reading a declaration is the only thing
 that makes it read.

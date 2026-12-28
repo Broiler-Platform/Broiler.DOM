@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   13
-// Annotated:        13/13
-// Exempt:           5
-// Human-reviewed:   0/13
+// Relevant units:   17
+// Annotated:        17/17
+// Exempt:           3
+// Human-reviewed:   0/17
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         12/9
+// Criteria:         15/9
 // Resource impact:  3/10 max
-// Unverified:       13
+// Unverified:       17
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -24,7 +24,16 @@ namespace Broiler.Dom;
 // Hairs-Human:        PENDING
 public readonly record struct DomName
 {
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=DBEF71
+    // The local name, which is the qualified name as well when there is no prefix. A name with one is rare,
+    // and has its three parts in an object. Every element and every attribute holds a name, so it is
+    // kept to two references.
+    private readonly object? _name;
+
+    // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=3826E0
+    // Hairs-Human:        PENDING
+    private sealed record PrefixedName(string Prefix, string LocalName, string QualifiedName);
+
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=741773
     // Hairs-Falsified-If: an unprefixed name other than xmlns, such as foo, is accepted in the XMLNS namespace instead of raising NamespaceError
     // Hairs-Human:        PENDING
     public DomName(string? namespaceUri, string qualifiedName)
@@ -41,26 +50,25 @@ public readonly record struct DomName
         }
 
         NamespaceUri = string.IsNullOrEmpty(namespaceUri) ? null : namespaceUri;
-        Prefix = separator < 0 ? null : qualifiedName[..separator];
-        LocalName = separator < 0 ? qualifiedName : qualifiedName[(separator + 1)..];
+        var prefix = separator < 0 ? null : qualifiedName[..separator];
 
-        if (Prefix is not null && NamespaceUri is null)
+        if (prefix is not null && NamespaceUri is null)
             throw DomException.Namespace("A prefixed name requires a namespace URI.");
 
-        if (string.Equals(Prefix, "xml", StringComparison.Ordinal) &&
+        if (string.Equals(prefix, "xml", StringComparison.Ordinal) &&
             !string.Equals(NamespaceUri, DomNamespaces.Xml, StringComparison.Ordinal))
         {
             throw DomException.Namespace("The xml prefix requires the XML namespace.");
         }
 
         if ((string.Equals(qualifiedName, "xmlns", StringComparison.Ordinal) ||
-             string.Equals(Prefix, "xmlns", StringComparison.Ordinal)) &&
+             string.Equals(prefix, "xmlns", StringComparison.Ordinal)) &&
             !string.Equals(NamespaceUri, DomNamespaces.Xmlns, StringComparison.Ordinal))
         {
             throw DomException.Namespace("The xmlns name requires the XMLNS namespace.");
         }
 
-        QualifiedName = qualifiedName;
+        _name = prefix is null ? qualifiedName : new PrefixedName(prefix, qualifiedName[(separator + 1)..], qualifiedName);
     }
 
     // Distinguishes the non-splitting constructor below from the namespace-aware
@@ -71,14 +79,12 @@ public readonly record struct DomName
 
     // Non-splitting constructor: the whole name is the local name, with no
     // prefix processing; the namespace is taken as given (used by CreateLocal).
-    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=09DC9E
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=502224
     // Hairs-Falsified-If: an empty namespace URI is stored as the empty string rather than null, so the name compares unequal to the same name created with a null namespace
     // Hairs-Human:        PENDING
     private DomName(string? namespaceUri, string localName, Unsplit _)
     {
-        LocalName = localName;
-        QualifiedName = localName;
-        Prefix = null;
+        _name = localName;
         NamespaceUri = string.IsNullOrEmpty(namespaceUri) ? null : namespaceUri;
     }
 
@@ -118,11 +124,20 @@ public readonly record struct DomName
 
     public string? NamespaceUri { get; }
 
-    public string? Prefix { get; }
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=14ABE5
+    // Hairs-Falsified-If: a name made by CreateLocal has a prefix because there is a colon in it
+    // Hairs-Human:        PENDING
+    public string? Prefix => (_name as PrefixedName)?.Prefix;
 
-    public string LocalName { get; }
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=22BC9D
+    // Hairs-Falsified-If: the local name of xlink:href in the XLink namespace is anything but href
+    // Hairs-Human:        PENDING
+    public string LocalName => _name as string ?? (_name as PrefixedName)?.LocalName!;
 
-    public string QualifiedName { get; }
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=77F25E
+    // Hairs-Falsified-If: the qualified name of an element or attribute without a prefix is not its local name
+    // Hairs-Human:        PENDING
+    public string QualifiedName => _name as string ?? (_name as PrefixedName)?.QualifiedName!;
 }
 
 // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=0; Fingerprint=A7BDFB
