@@ -438,6 +438,13 @@ fix once the package is bumped.
   the markup between them was missing, and all the rest of the page if there was no other one.
 - An `<image>` start tag stands for an `<img>`, except in SVG and MathML (HTML §13.2.6.4.7). It used to be
   an unknown element that took what follows it as its content, so there was no picture.
+- Names go to lower case for the letters A to Z only (HTML §13.2.5), in the parser and the serializer as well
+  as in `CreateElement`, `GetAttribute`, `SetAttribute` and the methods like them (DOM §4.5 and §4.9). They
+  went through `ToLowerInvariant`, which also makes a `k` of U+212A KELVIN SIGN: an attribute spelled `onclic`
+  and that sign, which means nothing to a browser, became `onclick`. A consumer that puts names in lower case
+  itself has to follow, as HtmlBridge's `document.write` (above). The attributes of a tag, and an end tag and
+  the open elements, are still compared without regard to the case of any letter: of `É` and `é` in one tag
+  only the first is kept.
 
 **API:**
 

@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   17
-// Annotated:        17/17
+// Relevant units:   18
+// Annotated:        18/18
 // Exempt:           3
-// Human-reviewed:   0/17
+// Human-reviewed:   0/18
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         15/9
+// Criteria:         16/10
 // Resource impact:  3/10 max
-// Unverified:       17
+// Unverified:       18
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -121,6 +121,19 @@ public readonly record struct DomName
 
         return new DomName(namespaceUri, localName, Unsplit.Name);
     }
+
+    // A name as the DOM puts it in lower case ("ASCII lowercase"): the letters A to Z change, and nothing else.
+    // ToLowerInvariant also makes a k of U+212A KELVIN SIGN, and so an onclick or a link of a name that means
+    // nothing to a browser.
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.9; IP=None; Security=High; Resources=1; Fingerprint=A911AD
+    // Hairs-Falsified-If: a letter outside ASCII changes, such as U+212A KELVIN SIGN or U+00C9
+    // Hairs-Human:        PENDING
+    internal static string ToLower(string name) =>
+        !name.AsSpan().ContainsAnyInRange('A', 'Z') ? name : string.Create(name.Length, name, static (lowered, name) =>
+        {
+            for (var i = 0; i < name.Length; i++)
+                lowered[i] = char.IsAsciiLetterUpper(name[i]) ? (char)(name[i] + ('a' - 'A')) : name[i];
+        });
 
     public string? NamespaceUri { get; }
 

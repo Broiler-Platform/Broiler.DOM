@@ -830,15 +830,13 @@ public sealed class HtmlTokenizer
         }
 
         // The name in lower case.
-        // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=2; Fingerprint=23B9B5
+        // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=2; Fingerprint=19CDFA
         // Hairs-Falsified-If: a start tag and an end tag that differ in case alone get different names
         // Hairs-Human:        PENDING
         private string Name(ReadOnlySpan<char> name)
         {
             var lowered = name.Length <= LongestShared ? stackalloc char[name.Length] : new char[name.Length];
-            for (var i = 0; i < name.Length; i++)
-                lowered[i] = char.ToLowerInvariant(name[i]);
-
+            HtmlElementNames.ToLower(name, lowered);
             return Shared(lowered);
         }
 

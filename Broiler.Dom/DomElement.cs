@@ -380,7 +380,7 @@ public class DomElement : DomNode
     /// script-built SVG element is still stored lowercase.
     /// </para>
     /// </remarks>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.9; IP=Low; Security=Medium; Resources=2; Fingerprint=C800A8
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.9; IP=Low; Security=Medium; Resources=2; Fingerprint=EE5EE5
     // Hairs-Falsified-If: on an SVG element holding a viewBox attribute, GetAttribute("viewBox") returns null, or on an element holding an XLink-namespace href GetAttribute("xlink:href") returns null
     // Hairs-Human:        PENDING
     private DomAttribute? FindAttributeByName(string qualifiedName)
@@ -389,7 +389,7 @@ public class DomElement : DomNode
         if (_attributes is null)
             return null;
 
-        var lowered = qualifiedName.ToLowerInvariant();
+        var lowered = DomName.ToLower(qualifiedName);
         if (_attributes.TryGetValue((null, lowered), out var attribute))
             return attribute;
 
@@ -415,7 +415,7 @@ public class DomElement : DomNode
         return _attributes is not null && _attributes.TryGetValue(key, out var attribute) ? attribute.Value : null;
     }
 
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=4; Fingerprint=A17E54
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=4; Fingerprint=149D8D
     // Hairs-Falsified-If: a name containing U+212A KELVIN SIGN is folded to ASCII k, so onclic followed by that sign is stored as the onclick attribute
     // Hairs-Human:        PENDING
     public void SetAttribute(string qualifiedName, string value) =>
@@ -427,7 +427,7 @@ public class DomElement : DomNode
         SetAttributeCore(
             FindAttributeByName(qualifiedName) is { } existing
                 ? existing.Name
-                : DomName.CreateLocal(qualifiedName.ToLowerInvariant()),
+                : DomName.CreateLocal(DomName.ToLower(qualifiedName)),
             value);
 
     /// <summary>

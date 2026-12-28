@@ -34,7 +34,7 @@ public static class HtmlFragmentParsing
     /// <c>#</c> (such as <c>#shadow-root</c>) are mapped to <c>"div"</c>, and regular tag
     /// names are trimmed and converted to lower case.
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=BE42C2
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=D62CE7
     // Hairs-Falsified-If: a padded or upper-case text-only name such as ' TEXTAREA ' normalises to a name that no longer selects the text state
     // Hairs-Human:        PENDING
     public static string NormalizeContextTag(string? contextTag)
@@ -46,7 +46,7 @@ public static class HtmlFragmentParsing
         if (trimmed.StartsWith('#'))
             return "div";
 
-        return trimmed.ToLowerInvariant();
+        return HtmlElementNames.ToLower(trimmed);
     }
 
     /// <summary>

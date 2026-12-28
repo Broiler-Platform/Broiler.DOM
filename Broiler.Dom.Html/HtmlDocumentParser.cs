@@ -200,7 +200,7 @@ public sealed partial class HtmlDocumentParser
     /// <c>setHTMLUnsafe</c> on this path and not to <c>innerHTML</c>, so a caller implementing the
     /// former passes them in and a caller implementing the latter does not.
     /// </param>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=1B7E99
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=9CDF51
     // Hairs-Falsified-If: markup that closes the synthetic context element returns an empty fragment, as a p whose innerHTML is set to '<div>x</div>' gets no div
     // Hairs-Human:        PENDING
     public static HtmlFragmentParseResult ParseFragment(string html, string contextTagName, HtmlParseOptions? options)
@@ -208,7 +208,7 @@ public sealed partial class HtmlDocumentParser
         ArgumentNullException.ThrowIfNull(html);
         ArgumentException.ThrowIfNullOrWhiteSpace(contextTagName);
 
-        var name = contextTagName.ToLowerInvariant();
+        var name = HtmlElementNames.ToLower(contextTagName);
         var namespaceUri = name switch
         {
             "svg" => DomNamespaces.Svg,

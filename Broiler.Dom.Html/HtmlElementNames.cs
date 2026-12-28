@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   4
-// Annotated:        4/4
+// Relevant units:   6
+// Annotated:        6/6
 // Exempt:           0
-// Human-reviewed:   0/4
+// Human-reviewed:   0/6
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         4/2
+// Criteria:         6/4
 // Resource impact:  1/10 max
-// Unverified:       4
+// Unverified:       6
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -46,6 +46,36 @@ internal static class HtmlElementNames
     // Hairs-Falsified-If: it is true for a <div> or an <xmp>, whose text keeps the line feed
     // Hairs-Human:        PENDING
     internal static bool DropsLeadingNewLine(string tag) => tag is "pre" or "listing" or "textarea";
+
+    /// <summary>
+    /// The name of an element or attribute as the Standard puts it in lower case ("ASCII lowercase"): the letters
+    /// A to Z change, and nothing else.
+    /// </summary>
+    /// <remarks>
+    /// <see cref="string.ToLowerInvariant"/> also makes a k of U+212A KELVIN SIGN, and so an onclick or a link of
+    /// a name that means nothing to a browser. The kernel does the same for the names that a script gives, with a
+    /// method of its own: its internals are not visible here.
+    /// </remarks>
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=None; Security=High; Resources=1; Fingerprint=7E8B5E
+    // Hairs-Falsified-If: a letter outside ASCII changes, such as U+212A KELVIN SIGN or U+00C9
+    // Hairs-Human:        PENDING
+    internal static string ToLower(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        return name.AsSpan().ContainsAnyInRange('A', 'Z')
+            ? string.Create(name.Length, name, static (lowered, name) => ToLower(name, lowered))
+            : name;
+    }
+
+    /// <inheritdoc cref="ToLower(string)"/>
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=None; Security=High; Resources=1; Fingerprint=88E7E3
+    // Hairs-Falsified-If: a letter outside ASCII changes, such as U+212A KELVIN SIGN or U+00C9
+    // Hairs-Human:        PENDING
+    internal static void ToLower(ReadOnlySpan<char> name, Span<char> lowered)
+    {
+        for (var i = 0; i < name.Length; i++)
+            lowered[i] = char.IsAsciiLetterUpper(name[i]) ? (char)(name[i] + ('a' - 'A')) : name[i];
+    }
 
     /// <summary>Whether the qualified name of <paramref name="element"/> is <paramref name="tag"/> in any case, whatever its namespace.</summary>
     // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=ADFDC2

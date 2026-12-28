@@ -5,7 +5,7 @@ GENERATED - DO NOT EDIT MANUALLY. Regenerate with
 `CODE-ASSURANCE.md`, `assurance.manifest.json` and every generated source header from the
 product tree.
 
-> **Status: PENDING.** Human-reviewed: 0 of 683 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
+> **Status: PENDING.** Human-reviewed: 0 of 686 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
 > fails while any relevant unit is without a decision bound to its current fingerprint.
 
 ## 1. How To Use This File
@@ -50,12 +50,12 @@ did, which is the narrower and the more useful of the two.
 | Metric | Value |
 |---|---:|
 | Files scanned | 46 |
-| Code units | 881 |
-| Relevant | 683 |
+| Code units | 884 |
+| Relevant | 686 |
 | Exempt | 198 |
-| Assessed | 683 of 683 (100%) |
-| Human reviewed | 0 of 683 (0%) |
-| Unverified | 683 |
+| Assessed | 686 of 686 (100%) |
+| Human reviewed | 0 of 686 (0%) |
+| Unverified | 686 |
 | Aliases naming a decision | 0 |
 
 ## 4. Review States
@@ -67,7 +67,7 @@ annotations and the current fingerprints; nothing stores them.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 683 |
+| HUMAN_PENDING | 686 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
@@ -94,7 +94,7 @@ relevant units in a state that blocks a release.
 | `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` | 62 | 42 | 20 | 42 | Low | High | 41/39 |
 | `Broiler.Dom.Html/HtmlDocumentParser.cs` | 24 | 19 | 5 | 19 | Low | High | 17/16 |
 | `Broiler.Dom.Html/HtmlDocumentQueries.cs` | 13 | 13 | 0 | 13 | Low | High | 8/6 |
-| `Broiler.Dom.Html/HtmlElementNames.cs` | 4 | 4 | 0 | 4 | Low | High | 4/2 |
+| `Broiler.Dom.Html/HtmlElementNames.cs` | 6 | 6 | 0 | 6 | Low | High | 6/4 |
 | `Broiler.Dom.Html/HtmlElementQueries.cs` | 6 | 6 | 0 | 6 | Low | Medium | 5/0 |
 | `Broiler.Dom.Html/HtmlForeignContent.cs` | 14 | 14 | 0 | 14 | Low | High | 14/11 |
 | `Broiler.Dom.Html/HtmlFormQueries.cs` | 18 | 18 | 0 | 18 | Low | Medium | 16/0 |
@@ -117,7 +117,7 @@ relevant units in a state that blocks a release.
 | `Broiler.Dom/DomException.cs` | 15 | 14 | 1 | 14 | Low | Low | 14/0 |
 | `Broiler.Dom/DomMutation.cs` | 6 | 2 | 4 | 2 | None | Low | 0/0 |
 | `Broiler.Dom/DomMutationObserverFilter.cs` | 12 | 5 | 7 | 5 | Low | Medium | 4/0 |
-| `Broiler.Dom/DomName.cs` | 20 | 17 | 3 | 17 | Low | High | 15/9 |
+| `Broiler.Dom/DomName.cs` | 21 | 18 | 3 | 18 | Low | High | 16/10 |
 | `Broiler.Dom/DomNameValidation.cs` | 8 | 8 | 0 | 8 | Low | High | 8/8 |
 | `Broiler.Dom/DomNode.Hierarchy.cs` | 6 | 6 | 0 | 6 | Low | Medium | 4/0 |
 | `Broiler.Dom/DomNode.Position.cs` | 5 | 4 | 1 | 4 | Low | High | 4/4 |
@@ -371,7 +371,7 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a null options, or one whose AllowDeclarativeShadowRoots is false, still lets a template whose shadowrootmode is open attach a shadow root
 - `Broiler.Dom.Html.HtmlDocumentParser.ParseFragment(string, string)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `9ABB0E`, PENDING
   - Falsified if: an innerHTML-style parse through this overload attaches a shadow root for a template in the markup whose shadowrootmode is open
-- `Broiler.Dom.Html.HtmlDocumentParser.ParseFragment(string, string, HtmlParseOptions?)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `1B7E99`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.ParseFragment(string, string, HtmlParseOptions?)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `9CDF51`, PENDING
   - Falsified if: markup that closes the synthetic context element returns an empty fragment, as a p whose innerHTML is set to '<div>x</div>' gets no div
 - `Broiler.Dom.Html.HtmlDocumentParser.ParseFragment(string, DomElement)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `EBB72D`, PENDING
   - Falsified if: an innerHTML-style parse through this overload attaches a shadow root for a template in the markup whose shadowrootmode is open
@@ -405,6 +405,10 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: the void set omits a void name such as img, so the parser leaves <img> open and the following content becomes its children
 - `Broiler.Dom.Html.HtmlElementNames.VoidElements` in `Broiler.Dom.Html/HtmlElementNames.cs` - Security=High, Spec=WHATWG-HTML s13.3, `26AD30`, PENDING
   - Falsified if: a name that takes content, such as template or script, is in the set, so its start tag opens no element and the serializer writes it with no end tag
+- `Broiler.Dom.Html.HtmlElementNames.ToLower(string)` in `Broiler.Dom.Html/HtmlElementNames.cs` - Security=High, Spec=WHATWG-HTML s13.2.5, `7E8B5E`, PENDING
+  - Falsified if: a letter outside ASCII changes, such as U+212A KELVIN SIGN or U+00C9
+- `Broiler.Dom.Html.HtmlElementNames.ToLower(ReadOnlySpan<char>, Span<char>)` in `Broiler.Dom.Html/HtmlElementNames.cs` - Security=High, Spec=WHATWG-HTML s13.2.5, `88E7E3`, PENDING
+  - Falsified if: a letter outside ASCII changes, such as U+212A KELVIN SIGN or U+00C9
 - `Broiler.Dom.Html.HtmlForeignContent` in `Broiler.Dom.Html/HtmlForeignContent.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.5, `D21F03`, PENDING
   - Falsified if: an <svg><foreignobject> start tag yields an element whose local name is foreignobject, or an <svg viewbox> attribute one named viewbox
 - `Broiler.Dom.Html.HtmlForeignContent.BreakoutStartTags` in `Broiler.Dom.Html/HtmlForeignContent.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.5, `8E277B`, PENDING
@@ -429,7 +433,7 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a foreign start tag named a:b:c throws, or yields an element with a prefix, instead of an element whose local name is a:b:c
 - `Broiler.Dom.Html.HtmlFragmentParsing` in `Broiler.Dom.Html/HtmlFragmentParsing.cs` - Security=High, Spec=none cited, `1FF41C`, PENDING
   - Falsified if: markup assigned to a textarea, title, script or style context comes back as elements instead of one run of text
-- `Broiler.Dom.Html.HtmlFragmentParsing.NormalizeContextTag(string?)` in `Broiler.Dom.Html/HtmlFragmentParsing.cs` - Security=High, Spec=none cited, `BE42C2`, PENDING
+- `Broiler.Dom.Html.HtmlFragmentParsing.NormalizeContextTag(string?)` in `Broiler.Dom.Html/HtmlFragmentParsing.cs` - Security=High, Spec=none cited, `D62CE7`, PENDING
   - Falsified if: a padded or upper-case text-only name such as ' TEXTAREA ' normalises to a name that no longer selects the text state
 - `Broiler.Dom.Html.HtmlFragmentParsing.CanHostFragment(string?)` in `Broiler.Dom.Html/HtmlFragmentParsing.cs` - Security=High, Spec=none cited, `D2E0CB`, PENDING
   - Falsified if: markup set on a void element such as img is refused, where the fragment algorithm gives the element the parsed children
@@ -483,7 +487,7 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a double quote inside an attribute value is written as a literal quote character, ending the attribute early when the output is parsed again
 - `Broiler.Dom.Html.HtmlSerializer.PendingNode<TNode>` in `Broiler.Dom.Html/HtmlSerializer.cs` - Security=High, Spec=none cited, `EF1831`, PENDING
   - Falsified if: an entry created without the rawText argument, such as the root or a fragment's child, carries RawText true, so its text is written unescaped
-- `Broiler.Dom.Html.HtmlSerializer.Append<TNode>(TNode, HtmlSerializationAdapter<TNode>, HtmlSerializationOptions, StringBuilder, int)` in `Broiler.Dom.Html/HtmlSerializer.cs` - Security=High, Spec=WHATWG-HTML s13.3, `615021`, PENDING
+- `Broiler.Dom.Html.HtmlSerializer.Append<TNode>(TNode, HtmlSerializationAdapter<TNode>, HtmlSerializationOptions, StringBuilder, int)` in `Broiler.Dom.Html/HtmlSerializer.cs` - Security=High, Spec=WHATWG-HTML s13.3, `DFFF20`, PENDING
   - Falsified if: a text child of an SVG-namespace style element built through the DOM, such as <img src=x onerror=f()>, is written unescaped, so a spec parser reading the output again creates an img element
 - `Broiler.Dom.Html.HtmlSerializer.PushChildren<TNode>(Stack<PendingNode<TNode>>, IEnumerable<TNode>, int, bool)` in `Broiler.Dom.Html/HtmlSerializer.cs` - Security=High, Spec=none cited, `1936B1`, PENDING
   - Falsified if: a text child of an element that is not raw text is pushed with rawText true, so its data is written unescaped
@@ -543,7 +547,7 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: <!DOCTYPE HTML> yields a doctype name other than html, so the tree builder's quirks decision sees a mismatched name
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadDoctypeQuotedString()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=none cited, `8D7FC3`, PENDING
   - Falsified if: a greater-than sign inside an unterminated quoted public identifier does not end the DOCTYPE, so markup after it is consumed into the identifier
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.Name(ReadOnlySpan<char>)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=none cited, `23B9B5`, PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.Name(ReadOnlySpan<char>)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=none cited, `19CDFA`, PENDING
   - Falsified if: a start tag and an end tag that differ in case alone get different names
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.Shared(ReadOnlySpan<char>)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=none cited, `DB92F1`, PENDING
   - Falsified if: a tag or attribute name comes back as another name than the one that was read
@@ -559,6 +563,8 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: the namespace-aware constructor accepts a qualified name with more than one colon, splitting off a local name that still holds a colon
 - `Broiler.Dom.DomName.DomName(string?, string)` in `Broiler.Dom/DomName.cs` - Security=High, Spec=none cited, `741773`, PENDING
   - Falsified if: an unprefixed name other than xmlns, such as foo, is accepted in the XMLNS namespace instead of raising NamespaceError
+- `Broiler.Dom.DomName.ToLower(string)` in `Broiler.Dom/DomName.cs` - Security=High, Spec=WHATWG-DOM s4.9, `A911AD`, PENDING
+  - Falsified if: a letter outside ASCII changes, such as U+212A KELVIN SIGN or U+00C9
 - `Broiler.Dom.DomNamespaces` in `Broiler.Dom/DomName.cs` - Security=High, Spec=none cited, `A7BDFB`, PENDING
   - Falsified if: one of the six URIs differs from its published namespace name, so the namespace checks and the parser's namespace decisions disagree with names created by script
 - `Broiler.Dom.DomNamespaces.Html` in `Broiler.Dom/DomName.cs` - Security=High, Spec=none cited, `728F70`, PENDING
@@ -625,5 +631,5 @@ An assessment is a comment, so changing one moves no fingerprint anywhere, and n
 mechanical checks that it is right; the check holds its values to their vocabularies and no
 further.
 
-652 of the 683 assessed units declare `Origin=AI`. Reading a declaration is the only thing
+655 of the 686 assessed units declare `Origin=AI`. Reading a declaration is the only thing
 that makes it read.
