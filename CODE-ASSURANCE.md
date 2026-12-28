@@ -19,12 +19,12 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 | Files scanned | 46 |
 | Files not covered | 0 |
 | Files carrying an annotation | 46 |
-| Code units | 908 |
-| Relevant | 677 |
-| Exempt by predicate | 231 |
-| Annotated | 677 of 677 (100%) |
-| Human reviewed | 0 of 677 (0%) |
-| Unverified | 677 |
+| Code units | 883 |
+| Relevant | 681 |
+| Exempt by predicate | 202 |
+| Annotated | 681 of 681 (100%) |
+| Human reviewed | 0 of 681 (0%) |
+| Unverified | 681 |
 
 ## Review states
 
@@ -32,18 +32,18 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 677 |
+| HUMAN_PENDING | 681 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
-| EXEMPT | 231 |
+| EXEMPT | 202 |
 
 ## IP risk
 
 | Value | Units |
 |---|---:|
 | None | 262 |
-| Low | 423 |
+| Low | 427 |
 | Medium | 0 |
 | High | 0 |
 | Unknown | 0 |
@@ -54,9 +54,9 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 | Value | Units |
 |---|---:|
 | None | 13 |
-| Low | 84 |
+| Low | 83 |
 | Medium | 362 |
-| High | 226 |
+| High | 231 |
 | Critical | 0 |
 | *not annotated* | 0 |
 
@@ -66,7 +66,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | Maximum | 6 / 10 |
 | Average over annotated units | 2.5 / 10 |
-| Units scored | 677 |
+| Units scored | 681 |
 
 ## High-security review areas
 
@@ -254,21 +254,26 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.TextStateFor(string)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.Read()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.NewAttrs()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.NameFrom(StringBuilder)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.Reset(bool)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.Flush()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.TagTok()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.AtAppropriateEndTag()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.CharTok(bool)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.DecodeReferences(string, int)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.ComTok()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.Ahead(string)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.AheadCI(string)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadDoctype(out string, out string)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.SkipWhitespace()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.Characters(int, int)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadMarkup()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadTag(bool)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadAttribute()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.AddAttribute(ReadOnlySpan<char>, int, int)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.Tag(bool)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.AppropriateEndTagOrEnd()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.IsAppropriateEndTag(int)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadAppropriateEndTag()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadMarkupDeclaration()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadCdataSection()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadComment()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadBogusComment()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadDoctype()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadDoctypeQuotedString()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.SkipProcessingInstruction()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.Name(ReadOnlySpan<char>)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.Current` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.IndexOrEnd(char, int)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.Ahead(string, StringComparison)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.SkipWhitespace()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.DomName` in `Broiler.Dom/DomName.cs` - Security=High, human line PENDING
 - `Broiler.Dom.DomName.DomName(string?, string)` in `Broiler.Dom/DomName.cs` - Security=High, human line PENDING
 - `Broiler.Dom.DomNamespaces` in `Broiler.Dom/DomName.cs` - Security=High, human line PENDING
@@ -301,8 +306,8 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 
 | Metric | Value |
 |---|---:|
-| Units carrying a criterion | 540 |
-| Units required to carry one | 226 |
+| Units carrying a criterion | 545 |
+| Units required to carry one | 231 |
 | Required and missing | 0 |
 
 A `// Hairs-Falsified-If:` line states, at the declaration, the observation that would make
@@ -328,8 +333,8 @@ that the rule is reviewable in one place rather than in several hundred.
 | CompilerSuppliedRecordOrEnumMember | 11 |
 | DelegatingOverrideOrOperator | 0 |
 | InsideAssemblyMarker | 0 |
-| FieldDeclaringStorage | 86 |
-| EnumMemberOfADeclaredVocabulary | 78 |
+| FieldDeclaringStorage | 79 |
+| EnumMemberOfADeclaredVocabulary | 56 |
 | DeclaredInSource | 0 |
 
 ## Per-unit exemptions
@@ -353,7 +358,7 @@ through a `<Compile Include>` it states, is left out of the record.
 ## Change detection
 
 `assurance.manifest.json` lists **every** code unit in the 2 covered assemblies -
-908 of them, exempt and relevant alike - with the fingerprint of its declaration.
+883 of them, exempt and relevant alike - with the fingerprint of its declaration.
 This manifest is a change-detection record, not a review. A unit listed there is watched, not reviewed:
 the entry records what the declaration's tokens hashed to when the generator last ran, and
 nothing else. What the manifest adds is that a unit the exemption predicate treats as

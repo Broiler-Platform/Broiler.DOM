@@ -43,6 +43,19 @@ public sealed class HtmlDocumentParserTests
         Assert.Equal("", bare.SystemId);
     }
 
+    /// <summary>The keywords count in any case, and an identifier in either kind of quotes. A '>' ends it too.</summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("<!doctype HTML public 'a' 'b'>c", "a", "b", "c")]
+    [InlineData("<!DocType html System 'a>b'>c", "", "a", "b'>c")]
+    [InlineData("<!DOCTYPE html PUBLIC \"a'b\" x \"c\">d", "a'b", "", "d")]
+    public void Tokenizer_Reads_Doctype_Identifiers_As_They_Are_Written(string html, string publicId, string systemId, string text)
+    {
+        var tokens = HtmlTokenizer.Tokenize(html).ToList();
+
+        Assert.Equal(("html", publicId, systemId), (tokens[0].Name, tokens[0].PublicId, tokens[0].SystemId));
+        Assert.Equal(text, tokens[1].Data);
+    }
+
     [Fact(Timeout = 600000)]
     public void Document_Parser_Carries_Doctype_Identifiers_Onto_The_DocumentType_Node()
     {

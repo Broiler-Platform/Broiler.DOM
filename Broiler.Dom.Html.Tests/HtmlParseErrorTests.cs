@@ -29,6 +29,7 @@ public sealed class HtmlParseErrorTests
     [InlineData("<p a=1 a=2></p>", "duplicate-attribute")]
     [InlineData("<div", "eof-in-tag")]
     [InlineData("<a href=\"x", "eof-in-tag")]
+    [InlineData("<a href='x' href='&copy", "eof-in-tag")]
     [InlineData("<", "eof-before-tag-name")]
     [InlineData("a < b", "invalid-first-character-of-tag-name")]
     [InlineData("</ x>", "invalid-first-character-of-tag-name")]
@@ -162,6 +163,18 @@ public sealed class HtmlParseErrorTests
 
         Assert.Equal((line, column), (error.Line, error.Column));
         Assert.Equal(message, error.Message);
+    }
+
+    /// <summary>An element of text that never ends has all that follows, so what matters is where it began.</summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("script")]
+    [InlineData("textarea")]
+    public void AnUnclosedTextElementIsLocatedAtItsStartTag(string name)
+    {
+        var error = Assert.Single(Errors($"<!DOCTYPE html>\n<p>a</p>\n b<{name} id=x>c</p>\n</{name}x>"));
+
+        Assert.Equal(("eof-in-text", 3, 3), (error.Code, error.Line, error.Column));
+        Assert.Equal($"<{name}> has no </{name}>: everything after its start tag became its text.", error.Message);
     }
 
     [Fact(Timeout = 600000)]
