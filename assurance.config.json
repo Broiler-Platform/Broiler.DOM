@@ -20,5 +20,5 @@
   },
   "forbidDirectives": false,
   "forgeryVocabulary": "narrow",
-  "regenerateCommand": "dotnet tool run hairs -- assurance generate --root ."
+  "regenerateCommand": "dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance generate --root ."
 }
