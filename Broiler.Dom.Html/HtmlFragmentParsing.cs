@@ -32,9 +32,9 @@ public static class HtmlFragmentParsing
     /// <summary>
     /// Normalises a fragment parsing context tag name. Internal pseudo-tags starting with
     /// <c>#</c> (such as <c>#shadow-root</c>) are mapped to <c>"div"</c>, and regular tag
-    /// names are trimmed and converted to lower case.
+    /// names are trimmed and converted to ASCII lower case.
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=BE42C2
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=819C0A
     // Hairs-Falsified-If: a padded or upper-case text-only name such as ' TEXTAREA ' normalises to a name that no longer selects the text state
     // Hairs-Human:        PENDING
     public static string NormalizeContextTag(string? contextTag)
@@ -46,7 +46,7 @@ public static class HtmlFragmentParsing
         if (trimmed.StartsWith('#'))
             return "div";
 
-        return trimmed.ToLowerInvariant();
+        return DomNameComparer.ToAsciiLower(trimmed);
     }
 
     /// <summary>

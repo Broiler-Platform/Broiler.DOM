@@ -98,11 +98,12 @@ public sealed partial class HtmlDocumentParser
         // takes the place of the original without them: it has the same name.
         private readonly List<DomElement> _openElements = [];
 
-        // How many HTML elements of each name are open, in any case, as the searches compare names. Most
+        // How many HTML elements of each name are open. The tokenizer has the ASCII letters of a name in lower
+        // case, and two names that still differ, such as É and é, are the names of different elements. Most
         // tags look for one that is not open: an end tag that matches nothing, or an <li> without a list
         // item before it. Going through all open elements for each made a page of 300 KB, whose elements
         // are nested deeply, take many seconds.
-        private readonly Dictionary<string, int> _openNames = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, int> _openNames = new(StringComparer.Ordinal);
 
         // Parse errors, when they are asked for, and where each element opened by a start tag began,
         // so that one still open at end of input is reported at its start tag rather than at the end.
@@ -593,7 +594,7 @@ public sealed partial class HtmlDocumentParser
 
         /// <summary>Whether any HTML element of the name is open, the context of a fragment included.</summary>
         // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=0; Fingerprint=A33EAD
-        // Hairs-Falsified-If: an end tag that is written in another case than the start tag leaves the element open
+        // Hairs-Falsified-If: an end tag that is written in another ASCII case than the start tag leaves the element open
         // Hairs-Human:        PENDING
         private bool IsOpen(string name) => _openNames.GetValueOrDefault(name) > 0;
 

@@ -438,6 +438,20 @@ fix once the package is bumped.
   the markup between them was missing, and all the rest of the page if there was no other one.
 - An `<image>` start tag stands for an `<img>`, except in SVG and MathML (HTML §13.2.6.4.7). It used to be
   an unknown element that took what follows it as its content, so there was no picture.
+- The names of tags, attributes and DOCTYPEs keep every letter that is not an ASCII one (HTML §13.2.5), and so
+  do the names that `CreateElement`, `GetAttribute` and `SetAttribute` take (DOM §4.5 and §4.9). All letters
+  used to be lower-cased, which made a `k` of U+212A KELVIN SIGN: an attribute and an element that a browser
+  does not know came out as an `onclick` and a `link`, after a filter had let both pass. Two names are the
+  same in any ASCII case and in no other, so `<p É=1 é=2>` has two attributes, where the second was dropped as
+  a duplicate. `DomNameComparer` has both rules. It is public for the consumers that have to follow:
+  - `Broiler.HTML` collects the attributes of a box with `InvariantCultureIgnoreCase` (`HtmlParser`), and
+    `Broiler.Layout` copies them with `OrdinalIgnoreCase` (`HtmlTag`). Five pairs of letters, such as U+0345
+    and U+03B9, are two keys to the first and one to the second, and the copy throws, so a page that has both
+    on one element is not laid out. To the first, the KELVIN SIGN is a `k` as well, so the unknown attribute
+    overwrites the value of an `onclick` beside it. Both have to use the comparer before the renderer takes
+    this parser, and `HtmlTag` first: with `HtmlParser` alone, the copy would throw for `É` and `é` too.
+  - HtmlBridge lower-cases the names of elements itself, with `ToLowerInvariant`, in about thirty places. It
+    still gives the unknown element the properties of a `link` (`NodeInterfaces.cs`).
 
 **API:**
 

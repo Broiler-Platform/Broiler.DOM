@@ -358,7 +358,7 @@ public class DomElement : DomNode
     /// <summary>
     /// The attribute the name-based methods (<see cref="GetAttribute"/>, <see cref="HasAttribute"/>,
     /// <see cref="SetAttribute(string, string)"/>, <see cref="RemoveAttribute"/>) mean by
-    /// <paramref name="qualifiedName"/>: the attribute in no namespace with that name lowercased, as
+    /// <paramref name="qualifiedName"/>: the attribute in no namespace with that name in ASCII lowercase, as
     /// before; failing that, one whose qualified name is that name lowercased, which finds an
     /// attribute in a namespace by its prefixed name; and on an element outside the HTML namespace,
     /// failing both, one whose qualified name matches in any ASCII case.
@@ -380,7 +380,7 @@ public class DomElement : DomNode
     /// script-built SVG element is still stored lowercase.
     /// </para>
     /// </remarks>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.9; IP=Low; Security=Medium; Resources=2; Fingerprint=C800A8
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.9; IP=Low; Security=Medium; Resources=2; Fingerprint=4DE9FA
     // Hairs-Falsified-If: on an SVG element holding a viewBox attribute, GetAttribute("viewBox") returns null, or on an element holding an XLink-namespace href GetAttribute("xlink:href") returns null
     // Hairs-Human:        PENDING
     private DomAttribute? FindAttributeByName(string qualifiedName)
@@ -389,7 +389,7 @@ public class DomElement : DomNode
         if (_attributes is null)
             return null;
 
-        var lowered = qualifiedName.ToLowerInvariant();
+        var lowered = DomNameComparer.ToAsciiLower(qualifiedName);
         if (_attributes.TryGetValue((null, lowered), out var attribute))
             return attribute;
 
@@ -399,7 +399,7 @@ public class DomElement : DomNode
         {
             if (candidate.NamespaceUri is not null && string.Equals(candidate.QualifiedName, lowered, StringComparison.Ordinal))
                 return candidate;
-            if (foreign && caseless is null && string.Equals(candidate.QualifiedName, qualifiedName, StringComparison.OrdinalIgnoreCase))
+            if (foreign && caseless is null && DomNameComparer.AsciiIgnoreCase.Equals(candidate.QualifiedName, qualifiedName))
                 caseless = candidate;
         }
 
@@ -415,7 +415,7 @@ public class DomElement : DomNode
         return _attributes is not null && _attributes.TryGetValue(key, out var attribute) ? attribute.Value : null;
     }
 
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=4; Fingerprint=A17E54
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=4; Fingerprint=789FFF
     // Hairs-Falsified-If: a name containing U+212A KELVIN SIGN is folded to ASCII k, so onclic followed by that sign is stored as the onclick attribute
     // Hairs-Human:        PENDING
     public void SetAttribute(string qualifiedName, string value) =>
@@ -423,11 +423,11 @@ public class DomElement : DomNode
         // qualified name is its local name (no namespace), so a prefixed name like "xlink:href"
         // does not throw. An attribute the name already finds (FindAttributeByName) — a parsed
         // viewBox, or an xlink:href in the XLink namespace — is changed in place under its own
-        // name (DOM §4.9) rather than shadowed by a lowercase twin. A new one is stored lowercase.
+        // name (DOM §4.9) rather than shadowed by a lowercase twin. A new one is stored in ASCII lowercase.
         SetAttributeCore(
             FindAttributeByName(qualifiedName) is { } existing
                 ? existing.Name
-                : DomName.CreateLocal(qualifiedName.ToLowerInvariant()),
+                : DomName.CreateLocal(DomNameComparer.ToAsciiLower(qualifiedName)),
             value);
 
     /// <summary>
@@ -457,7 +457,7 @@ public class DomElement : DomNode
     /// The first attribute whose qualified name matches in any ASCII case, in any namespace: what the
     /// <c>…ByQualifiedName</c> methods mean by a name.
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=786701
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=FAD4F3
     // Hairs-Falsified-If: an attribute whose qualified name differs only in ASCII case from the query is not found
     // Hairs-Human:        PENDING
     private DomAttribute? FindAttributeByQualifiedName(string qualifiedName)
@@ -468,7 +468,7 @@ public class DomElement : DomNode
 
         foreach (ref readonly var attribute in _attributes.Items)
         {
-            if (string.Equals(attribute.QualifiedName, qualifiedName, StringComparison.OrdinalIgnoreCase))
+            if (DomNameComparer.AsciiIgnoreCase.Equals(attribute.QualifiedName, qualifiedName))
                 return attribute;
         }
 

@@ -105,14 +105,14 @@ internal static class HtmlForeignContent
             ["xmlns:xlink"] = ("xmlns", "xlink", DomNamespaces.Xmlns),
         }.ToFrozenDictionary(StringComparer.Ordinal);
 
-    // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=1; Fingerprint=5903F9
+    // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=1; Fingerprint=27A7DD
     // Hairs-Falsified-If: a camel-case name is keyed by itself rather than by its lowercase spelling, so the tokenizer's lowercase name finds no entry
     // Hairs-Human:        PENDING
     private static FrozenDictionary<string, string> CaseTable(params string[] names)
     {
         var table = new Dictionary<string, string>(names.Length, StringComparer.Ordinal);
         foreach (var name in names)
-            table[name.ToLowerInvariant()] = name;
+            table[DomNameComparer.ToAsciiLower(name)] = name;
         return table.ToFrozenDictionary(StringComparer.Ordinal);
     }
 

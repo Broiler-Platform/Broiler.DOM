@@ -55,16 +55,16 @@ public sealed class HtmlToken(TokenType type, string? name = null, string? data 
 
     /// <summary>The kind of token.</summary>
     public TokenType Type { get; } = type;
-    /// <summary>Tag or doctype name (lower-cased).</summary>
+    /// <summary>Tag or doctype name, its ASCII letters in lower case.</summary>
     public string? Name { get; } = name;
     /// <summary>Payload for character and comment tokens.</summary>
     public string? Data { get; } = data;
     /// <summary>Whether the tag uses self-closing syntax.</summary>
     public bool SelfClosing { get; } = selfClosing;
-    /// <summary>Attribute map (keys are lower-cased).</summary>
-    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=A0FDCB
+    /// <summary>Attribute map. The ASCII letters of a name are in lower case, and a lookup finds it in any ASCII case.</summary>
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=8C5058
     // Hairs-Human:        PENDING
-    public Dictionary<string, string> Attributes => _attributes ??= new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, string> Attributes => _attributes ??= new(DomNameComparer.AsciiIgnoreCase);
     /// <summary>Whether there are any <see cref="Attributes"/>, without creating the map to find out.</summary>
     // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=294C68
     // Hairs-Human:        PENDING
@@ -202,7 +202,7 @@ public sealed class HtmlTokenizer
 
     /// <summary>
     /// Reads the tokens of one input. What a token says is a piece of that input, with its character
-    /// references decoded or its letters lowercased where the tokenizer does so, and is cut out in one go.
+    /// references decoded or its ASCII letters lowercased where the tokenizer does so, and is cut out in one go.
     /// </summary>
     /// <remarks>
     /// The states of HTML §13.2.5 are methods here: each reads a tag, a comment or a DOCTYPE to its end, or to
@@ -523,7 +523,7 @@ public sealed class HtmlTokenizer
         // one decodes it again: that would eat a level of escaping.
         //
         // The first of two attributes of a name counts, and an '=' without a name before it gives none.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=3; Fingerprint=245D57
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=3; Fingerprint=362806
         // Hairs-Falsified-If: a repeated attribute replaces the first value, so <a href=x href=y> yields an href of y
         // Hairs-Human:        PENDING
         private void AddAttribute(ReadOnlySpan<char> name, int start, int end)
@@ -532,7 +532,7 @@ public sealed class HtmlTokenizer
                 return;
 
             var attributeName = Name(name);
-            _attributes ??= new(StringComparer.OrdinalIgnoreCase);
+            _attributes ??= new(DomNameComparer.AsciiIgnoreCase);
             if (!_attributes.TryAdd(attributeName, HtmlCharacterReferences.Decode(input[start..end], inAttribute: true, errors, start)))
                 errors?.Report("duplicate-attribute", $"<{_tagName}> repeats the attribute '{attributeName}'; the first value is kept.", _pos);
         }
@@ -829,15 +829,16 @@ public sealed class HtmlTokenizer
             return value;
         }
 
-        // The name in lower case.
-        // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=2; Fingerprint=23B9B5
-        // Hairs-Falsified-If: a start tag and an end tag that differ in case alone get different names
+        // The name with its ASCII letters in lower case. A letter outside ASCII stays as it is (HTML §13.2.5, which
+        // lower-cases an "ASCII upper alpha" and nothing else).
+        // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=2; Fingerprint=7768AB
+        // Hairs-Falsified-If: a start tag and an end tag that differ in the case of ASCII letters alone get different names
         // Hairs-Human:        PENDING
         private string Name(ReadOnlySpan<char> name)
         {
             var lowered = name.Length <= LongestShared ? stackalloc char[name.Length] : new char[name.Length];
             for (var i = 0; i < name.Length; i++)
-                lowered[i] = char.ToLowerInvariant(name[i]);
+                lowered[i] = DomNameComparer.ToAsciiLower(name[i]);
 
             return Shared(lowered);
         }

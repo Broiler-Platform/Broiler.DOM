@@ -16,15 +16,15 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 
 | Metric | Value |
 |---|---:|
-| Files scanned | 46 |
+| Files scanned | 47 |
 | Files not covered | 0 |
-| Files carrying an annotation | 46 |
-| Code units | 881 |
-| Relevant | 683 |
-| Exempt by predicate | 198 |
-| Annotated | 683 of 683 (100%) |
-| Human reviewed | 0 of 683 (0%) |
-| Unverified | 683 |
+| Files carrying an annotation | 47 |
+| Code units | 888 |
+| Relevant | 687 |
+| Exempt by predicate | 201 |
+| Annotated | 687 of 687 (100%) |
+| Human reviewed | 0 of 687 (0%) |
+| Unverified | 687 |
 
 ## Review states
 
@@ -32,17 +32,17 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 683 |
+| HUMAN_PENDING | 687 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
-| EXEMPT | 198 |
+| EXEMPT | 201 |
 
 ## IP risk
 
 | Value | Units |
 |---|---:|
-| None | 268 |
+| None | 274 |
 | Low | 423 |
 | Medium | 0 |
 | High | 0 |
@@ -53,10 +53,10 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 
 | Value | Units |
 |---|---:|
-| None | 14 |
+| None | 15 |
 | Low | 83 |
 | Medium | 362 |
-| High | 232 |
+| High | 237 |
 | Critical | 0 |
 | *not annotated* | 0 |
 
@@ -66,7 +66,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | Maximum | 6 / 10 |
 | Average over annotated units | 2.5 / 10 |
-| Units scored | 683 |
+| Units scored | 687 |
 
 ## High-security review areas
 
@@ -284,6 +284,11 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 - `Broiler.Dom.DomNamespaces.XLink` in `Broiler.Dom/DomName.cs` - Security=High, human line PENDING
 - `Broiler.Dom.DomNamespaces.Xml` in `Broiler.Dom/DomName.cs` - Security=High, human line PENDING
 - `Broiler.Dom.DomNamespaces.Xmlns` in `Broiler.Dom/DomName.cs` - Security=High, human line PENDING
+- `Broiler.Dom.DomNameComparer` in `Broiler.Dom/DomNameComparer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.DomNameComparer.ToAsciiLower(string)` in `Broiler.Dom/DomNameComparer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.DomNameComparer.ToAsciiLower(char)` in `Broiler.Dom/DomNameComparer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.DomNameComparer.Equals(string?, string?)` in `Broiler.Dom/DomNameComparer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.DomNameComparer.GetHashCode(string)` in `Broiler.Dom/DomNameComparer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.DomNameValidation` in `Broiler.Dom/DomNameValidation.cs` - Security=High, human line PENDING
 - `Broiler.Dom.DomNameValidation.ValidXmlNamePatternRegex()` in `Broiler.Dom/DomNameValidation.cs` - Security=High, human line PENDING
 - `Broiler.Dom.DomNameValidation.ValidXmlQualifiedNamePatternRegex()` in `Broiler.Dom/DomNameValidation.cs` - Security=High, human line PENDING
@@ -307,8 +312,8 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 
 | Metric | Value |
 |---|---:|
-| Units carrying a criterion | 544 |
-| Units required to carry one | 232 |
+| Units carrying a criterion | 549 |
+| Units required to carry one | 237 |
 | Required and missing | 0 |
 
 A `// Hairs-Falsified-If:` line states, at the declaration, the observation that would make
@@ -328,11 +333,11 @@ that the rule is reviewable in one place rather than in several hundred.
 
 | Case | Units |
 |---|---:|
-| TrivialPropertyOrAccessor | 49 |
-| ParameterAssigningConstructor | 1 |
+| TrivialPropertyOrAccessor | 50 |
+| ParameterAssigningConstructor | 2 |
 | TrivialExpressionBodiedMember | 6 |
 | CompilerSuppliedRecordOrEnumMember | 8 |
-| DelegatingOverrideOrOperator | 0 |
+| DelegatingOverrideOrOperator | 1 |
 | InsideAssemblyMarker | 0 |
 | FieldDeclaringStorage | 78 |
 | EnumMemberOfADeclaredVocabulary | 56 |
@@ -359,14 +364,14 @@ through a `<Compile Include>` it states, is left out of the record.
 ## Change detection
 
 `assurance.manifest.json` lists **every** code unit in the 2 covered assemblies -
-881 of them, exempt and relevant alike - with the fingerprint of its declaration.
+888 of them, exempt and relevant alike - with the fingerprint of its declaration.
 This manifest is a change-detection record, not a review. A unit listed there is watched, not reviewed:
 the entry records what the declaration's tokens hashed to when the generator last ran, and
 nothing else. What the manifest adds is that a unit the exemption predicate treats as
 trivial is no longer invisible: a semantic change to one moves a value in a generated file
 the check compares byte for byte. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root .` holds the manifest to the tree.
 
-Beside the units it lists **every covered file** - 46 of them - with a
+Beside the units it lists **every covered file** - 47 of them - with a
 fingerprint over the complete token stream of its compilation unit. A unit entry exists only
 for a declaration kind the scanner enumerates, and an enumeration is a whitelist: an
 `[assembly: ...]` attribute is a member of nothing and can be in no unit at all.

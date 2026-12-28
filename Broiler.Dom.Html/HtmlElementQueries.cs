@@ -74,12 +74,12 @@ public static class HtmlElementQueries
     /// Collects the form control elements (<c>input</c>, <c>select</c>, <c>textarea</c>,
     /// <c>button</c>) in a form's subtree, in document order.
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=6A4118
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=687E5E
     // Hairs-Falsified-If: an input inside a nested div is listed after a select that follows that div in document order
     // Hairs-Human:        PENDING
     public static List<DomElement> CollectFormControls(DomElement form) =>
         form.Descendants().OfType<DomElement>()
-            .Where(static element => element.TagName.ToLowerInvariant() is "input" or "select" or "textarea" or "button")
+            .Where(static element => DomNameComparer.ToAsciiLower(element.TagName) is "input" or "select" or "textarea" or "button")
             .ToList();
 
     /// <summary>

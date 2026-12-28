@@ -125,7 +125,7 @@ public sealed partial class HtmlDocumentParser
             return true;
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=C91C6C
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=75B26C
         // Hairs-Falsified-If: a </p> inside an <svg> leaves the svg open
         // Hairs-Human:        PENDING
         private bool ProcessForeignEndTag(HtmlToken token)
@@ -140,7 +140,7 @@ public sealed partial class HtmlDocumentParser
                 return false;
             }
 
-            // "Any other end tag": the nearest open element whose tag name, lowercased, is the
+            // "Any other end tag": the nearest open element whose tag name, in ASCII lowercase, is the
             // end tag's — unless an HTML element comes first, which hands the end tag to the
             // rules for HTML content. An SVG </script> is this case too: it pops the script.
             List<string>? stillOpen = null;
@@ -152,7 +152,7 @@ public sealed partial class HtmlDocumentParser
                 if (index == 0)
                     return true;
 
-                if (string.Equals(open.TagName, tag, StringComparison.OrdinalIgnoreCase))
+                if (DomNameComparer.AsciiIgnoreCase.Equals(open.TagName, tag))
                 {
                     if (stillOpen is not null)
                     {
