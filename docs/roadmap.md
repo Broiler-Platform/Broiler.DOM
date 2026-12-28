@@ -345,7 +345,7 @@ fix once the package is bumped.
 - An HTML `<title>` goes in the head only before the body has started. After that, "in
   body" processes it with the "in head" rules (HTML §13.2.6.4.7), which insert it at the
   current node, or foster it out of a table; every fragment whose context is not the `html`
-  or `head` element is past that point. Every title outside a template used to go in the
+  element is past that point. Every title outside a template used to go in the
   head, so `div.innerHTML = '<title>t</title>x'` gave just `x` — the title went to the head
   of the synthetic document the fragment is parsed in, and was lost — in an HTML context and
   at an integration point (`foreignObject`, `desc`, an SVG `title`, `mi`, …) alike, and a
@@ -391,6 +391,11 @@ fix once the package is bumped.
   Outside a template, a second `<html>` or `<body>` start tag now only adds the attributes its
   element does not have; it used to overwrite the ones it has. A second `<head>` start tag, which
   the Standard ignores, still adds its attributes.
+- A `head` context is parsed "in body" (HTML §13.2.4.1), so `head.innerHTML = '<div>a</div>b'` holds all of
+  it. What does not belong in a head was lost. An HTML element that is only called `svg` or `math`, as
+  `document.createElement('svg')` makes one, holds HTML and not a drawing; the string overloads still take
+  the two names for foreign content. HtmlBridge parses for these three by way of the `body`
+  (`ContextsParsedAsBody` in `FragmentParsing.cs`), and can drop that with the pin bump.
 - What a table does not take goes in front of it (HTML §13.2.6.1), where it used to go behind it.
   A no-break space between two rows is such content: only ASCII white space stays in the table.
 - `HtmlFormQueries.GetFormOwner` and `GetFormElements` know the form that the parser gives a control

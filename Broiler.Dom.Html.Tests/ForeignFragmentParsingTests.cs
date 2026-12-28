@@ -78,6 +78,24 @@ public sealed class ForeignFragmentParsingTests
             Names(HtmlDocumentParser.ParseFragment("<rect/><foreignObject><p>x</p></foreignObject>", "svg").Fragment),
             Names(Parse("<rect/><foreignObject><p>x</p></foreignObject>", Svg("svg"))));
 
+    /// <summary><c>document.createElement('svg')</c> makes an HTML element, which holds HTML.</summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("svg")]
+    [InlineData("math")]
+    [InlineData("SVG")]
+    public void An_Html_Element_That_Is_Only_Called_Svg_Or_Math_Holds_Html(string name)
+    {
+        const string markup = "<circle></circle><mi></mi><svg><rect/></svg></svg></math>a";
+        var context = Owner.CreateElementNS(DomNamespaces.Html, name);
+        var fragment = Parse(markup, context);
+
+        Assert.Equal(["html:circle", "html:mi", "svg:svg", "svg:rect"], Names(fragment));
+        Assert.Equal("a", Assert.IsType<DomText>(fragment.LastChild).Data);
+
+        Assert.True(HtmlFragmentParsing.TryBuildFragment(context, markup, out var built));
+        Assert.Equal(Names(fragment), Names(built));
+    }
+
     [Fact(Timeout = 600000)]
     public void Markup_In_A_ForeignObject_Is_Html()
     {

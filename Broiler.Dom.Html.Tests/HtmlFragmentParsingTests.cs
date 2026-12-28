@@ -81,4 +81,22 @@ public sealed class HtmlFragmentParsingTests
         var span = Assert.IsType<DomElement>(fragment.FirstChild);
         Assert.Equal("span", span.TagName);
     }
+
+    /// <summary>
+    /// A head context is parsed "in body" (HTML §13.2.4.1), so it holds what does not belong in a head too,
+    /// as <c>document.head.innerHTML</c> does in a browser.
+    /// </summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("<div>a</div>b", "<div>,a,b")]
+    [InlineData(" <meta name=a> b", " ,<meta>, b")]
+    [InlineData("a<title>t</title><p>c", "a,<title>,t,<p>,c")]
+    [InlineData("<style>a</style></head>b", "<style>,a,b")]
+    [InlineData("<head><body>a</body>", "a")]
+    public void A_Head_Context_Holds_All_Of_The_Markup(string html, string expected)
+    {
+        Assert.True(HtmlFragmentParsing.TryBuildFragment(new DomDocument().CreateElement("head"), html, out var fragment));
+
+        Assert.Equal(expected, string.Join(",", fragment.Descendants()
+            .Select(node => node is DomElement element ? $"<{element.LocalName}>" : node.TextContent)));
+    }
 }

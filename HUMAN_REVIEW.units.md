@@ -5,7 +5,7 @@ GENERATED - DO NOT EDIT MANUALLY. Regenerate with
 `CODE-ASSURANCE.md`, `assurance.manifest.json` and every generated source header from the
 product tree.
 
-> **Status: PENDING.** Human-reviewed: 0 of 657 relevant units. `dotnet run --project Broiler.Code/src/Broiler.Code.Review.Cli -c Release -- assurance check --root Broiler.DOM --release`
+> **Status: PENDING.** Human-reviewed: 0 of 658 relevant units. `dotnet run --project Broiler.Code/src/Broiler.Code.Review.Cli -c Release -- assurance check --root Broiler.DOM --release`
 > fails while any relevant unit is without a decision bound to its current fingerprint.
 
 ## 1. How To Use This File
@@ -50,12 +50,12 @@ did, which is the narrower and the more useful of the two.
 | Metric | Value |
 |---|---:|
 | Files scanned | 46 |
-| Code units | 879 |
-| Relevant | 657 |
+| Code units | 880 |
+| Relevant | 658 |
 | Exempt | 222 |
-| Assessed | 657 of 657 (100%) |
-| Human reviewed | 0 of 657 (0%) |
-| Unverified | 657 |
+| Assessed | 658 of 658 (100%) |
+| Human reviewed | 0 of 658 (0%) |
+| Unverified | 658 |
 | Aliases naming a decision | 0 |
 
 ## 4. Review States
@@ -67,7 +67,7 @@ annotations and the current fingerprints; nothing stores them.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 657 |
+| HUMAN_PENDING | 658 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
@@ -92,7 +92,7 @@ relevant units in a state that blocks a release.
 | `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` | 16 | 15 | 1 | 15 | Low | High | 13/11 |
 | `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` | 19 | 19 | 0 | 19 | Low | High | 18/18 |
 | `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` | 59 | 37 | 22 | 37 | Low | High | 36/34 |
-| `Broiler.Dom.Html/HtmlDocumentParser.cs` | 25 | 20 | 5 | 20 | Low | High | 18/17 |
+| `Broiler.Dom.Html/HtmlDocumentParser.cs` | 26 | 21 | 5 | 21 | Low | High | 19/18 |
 | `Broiler.Dom.Html/HtmlDocumentQueries.cs` | 13 | 13 | 0 | 13 | Low | High | 8/6 |
 | `Broiler.Dom.Html/HtmlElementNames.cs` | 3 | 3 | 0 | 3 | Low | High | 3/2 |
 | `Broiler.Dom.Html/HtmlElementQueries.cs` | 6 | 6 | 0 | 6 | Low | Medium | 5/0 |
@@ -363,12 +363,14 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: markup between a <template>'s tags changes the live document, as a <body onload> start tag inside a template copies onload onto the document's body
 - `Broiler.Dom.Html.HtmlDocumentParser.ParseFragment(string, string)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `9ABB0E`, PENDING
   - Falsified if: an innerHTML-style parse through this overload attaches a shadow root for a template in the markup whose shadowrootmode is open
-- `Broiler.Dom.Html.HtmlDocumentParser.ParseFragment(string, string, HtmlParseOptions?)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `108FD5`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.ParseFragment(string, string, HtmlParseOptions?)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `1C31BE`, PENDING
   - Falsified if: markup that closes the synthetic context element returns an empty fragment, as a p whose innerHTML is set to '<div>x</div>' gets no div
 - `Broiler.Dom.Html.HtmlDocumentParser.ParseFragment(string, DomElement)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `EBB72D`, PENDING
   - Falsified if: an innerHTML-style parse through this overload attaches a shadow root for a template in the markup whose shadowrootmode is open
-- `Broiler.Dom.Html.HtmlDocumentParser.ParseFragment(string, DomElement, HtmlParseOptions?)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=WHATWG-HTML s13.4, `55B3A8`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.ParseFragment(string, DomElement, HtmlParseOptions?)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=WHATWG-HTML s13.4, `4EC2C7`, PENDING
   - Falsified if: a fragment parsed for an SVG g holds an HTML rect for '<rect/>', or one parsed for an SVG foreignObject holds an SVG div for '<div>'
+- `Broiler.Dom.Html.HtmlDocumentParser.IsOpenedAsElement(DomElement)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=WHATWG-HTML s13.4, `5ABC12`, PENDING
+  - Falsified if: markup set on an HTML element named svg is parsed into SVG elements
 - `Broiler.Dom.Html.HtmlDocumentParser.MoveFragmentChildren(DomNode, DomDocumentFragment)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `B79FD2`, PENDING
   - Falsified if: Children reach the result in reverse order, or one remains under the temporary parse context.
 - `Broiler.Dom.Html.HtmlDocumentParser.DefaultOptions` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `98626E`, PENDING
@@ -379,7 +381,7 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a U+00A0 counts as white space, so "<table><tr>&nbsp;<td>" gets a text node in its row
 - `Broiler.Dom.Html.HtmlDocumentParser.FindContextElement(DomDocument, string)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `E8362C`, PENDING
   - Falsified if: an element the markup created is returned ahead of the wrapper's context element of the same name
-- `Broiler.Dom.Html.HtmlDocumentParser.BuildFragmentDocument(string, string)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `4D3CB0`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.BuildFragmentDocument(string, string)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `976F41`, PENDING
   - Falsified if: a context name that does not tokenize as a start tag, such as _x, opens no context element, and the fragment then holds the wrapper's '<_x>' text
 - `Broiler.Dom.Html.HtmlDocumentQueries` in `Broiler.Dom.Html/HtmlDocumentQueries.cs` - Security=High, Spec=none cited, `ECECF1`, PENDING
   - Falsified if: a <base href> inside a <template>, as a DOM element or between <template> and </template> in raw source, is returned as the document's base URL
@@ -431,7 +433,7 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a context tag such as 'div><img src=x onerror=f()' yields a fragment holding the img element spelled in the context name
 - `Broiler.Dom.Html.HtmlFragmentParsing.TryBuildFragment(DomElement, string?, out DomDocumentFragment?)` in `Broiler.Dom.Html/HtmlFragmentParsing.cs` - Security=High, Spec=none cited, `585F5B`, PENDING
   - Falsified if: this overload turns declarative shadow roots on, so markup with a shadowrootmode template attaches a shadow root
-- `Broiler.Dom.Html.HtmlFragmentParsing.TryBuildFragment(DomElement, string?, HtmlParseOptions?, out DomDocumentFragment?)` in `Broiler.Dom.Html/HtmlFragmentParsing.cs` - Security=High, Spec=none cited, `469507`, PENDING
+- `Broiler.Dom.Html.HtmlFragmentParsing.TryBuildFragment(DomElement, string?, HtmlParseOptions?, out DomDocumentFragment?)` in `Broiler.Dom.Html/HtmlFragmentParsing.cs` - Security=High, Spec=none cited, `BAE84C`, PENDING
   - Falsified if: markup set on a textarea or title element is parsed into elements rather than text, or markup set on an SVG g is parsed into HTML elements
 - `Broiler.Dom.Html.HtmlMetaScanner` in `Broiler.Dom.Html/HtmlMetaScanner.cs` - Security=High, Spec=none cited, `7129E3`, PENDING
   - Falsified if: The first-result scan and the all-results scan disagree on the first eligible value for the same document, header name, and matching mode.
@@ -609,5 +611,5 @@ An assessment is a comment, so changing one moves no fingerprint anywhere, and n
 mechanical checks that it is right; the check holds its values to their vocabularies and no
 further.
 
-625 of the 657 assessed units declare `Origin=AI`. Reading a declaration is the only thing
+626 of the 658 assessed units declare `Origin=AI`. Reading a declaration is the only thing
 that makes it read.

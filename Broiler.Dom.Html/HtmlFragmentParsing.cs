@@ -121,12 +121,13 @@ public static class HtmlFragmentParsing
     /// An SVG or MathML context is parsed by its namespace
     /// (<see cref="HtmlDocumentParser.ParseFragment(string, DomElement, HtmlParseOptions)"/>), so
     /// markup set on an SVG <c>g</c> is SVG, and on a <c>foreignObject</c> HTML. It has no void
-    /// elements, so it always hosts the fragment. Any other context is parsed by its tag name, as
+    /// elements, so it always hosts the fragment. An HTML element that is only called <c>svg</c> or
+    /// <c>math</c> is opened as it is too, and holds HTML. Any other context is parsed by its tag name, as
     /// <see cref="TryBuildFragment(string, string, HtmlParseOptions, out DomDocumentFragment)"/>
     /// parses it. That used to be every context, so an SVG context other than <c>svg</c> parsed its
     /// markup as HTML, and an SVG <c>title</c> or <c>style</c> as text.
     /// </remarks>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=5; Fingerprint=469507
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=5; Fingerprint=BAE84C
     // Hairs-Falsified-If: markup set on a textarea or title element is parsed into elements rather than text, or markup set on an SVG g is parsed into HTML elements
     // Hairs-Human:        PENDING
     public static bool TryBuildFragment(
@@ -136,7 +137,7 @@ public static class HtmlFragmentParsing
         [NotNullWhen(true)] out DomDocumentFragment? fragment)
     {
         ArgumentNullException.ThrowIfNull(contextElement);
-        if (!HtmlForeignContent.IsSvgOrMathMl(contextElement))
+        if (!HtmlDocumentParser.IsOpenedAsElement(contextElement))
             return TryBuildFragment(contextElement.TagName, html, options, out fragment);
 
         fragment = HtmlDocumentParser.ParseFragment(html ?? string.Empty, contextElement, options).Fragment;
