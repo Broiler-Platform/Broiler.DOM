@@ -463,6 +463,9 @@ fix once the package is bumped.
 - An `=` where the name of an attribute begins is the first character of the name (HTML §13.2.5.32). It was
   dropped, and what follows it was taken for a value, so `<p ="a"onclick=f()>` had an `onclick`. A browser reads
   `="a"onclick` as one name, and so does the tokenizer now.
+- The end tag that ends a text element is read as any other tag (HTML §13.2.5.11, §13.2.5.14 and §13.2.5.17). It
+  used to end at the first `>`, also at one in the quotes of an attribute, so what follows that one in
+  `</style x="><img onerror=f()>">` became markup, where a browser drops it with the tag.
 
 **API:**
 

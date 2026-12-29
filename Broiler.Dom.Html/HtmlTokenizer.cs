@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   43
-// Annotated:        43/43
+// Relevant units:   42
+// Annotated:        42/42
 // Exempt:           28
-// Human-reviewed:   0/43
+// Human-reviewed:   0/42
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         35/33
+// Criteria:         34/32
 // Resource impact:  6/10 max
-// Unverified:       43
+// Unverified:       42
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -292,7 +292,7 @@ public sealed class HtmlTokenizer
         private readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>> _shared =
             new HashSet<string>(StringComparer.Ordinal).GetAlternateLookup<ReadOnlySpan<char>>();
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=6; Fingerprint=3AC8BD
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=6; Fingerprint=6ACA19
         // Hairs-Falsified-If: the input <!-- a --!><img src=x onerror=f()>--> becomes one comment token, so the img a spec tokenizer emits after the --!> is hidden in comment data
         // Hairs-Human:        PENDING
         public IEnumerable<HtmlToken> Read()
@@ -318,8 +318,10 @@ public sealed class HtmlTokenizer
                     yield break;
                 }
 
+                // In RCDATA and RAWTEXT this is the end tag, and like any other one from here on.
+                _state = TextState.Data;
                 _tokenStart = _pos++;
-                if ((_state == TextState.Data ? ReadMarkup() : ReadAppropriateEndTag()) is { } token)
+                if (ReadMarkup() is { } token)
                     yield return token;
             }
         }
@@ -638,17 +640,6 @@ public sealed class HtmlTokenizer
             return terminator < input.Length && input[at + 1] == '/' &&
                 Ascii.EqualsIgnoreCase(input.AsSpan(name, _tagName.Length), _tagName) &&
                 (IsWhiteSpace(input[terminator]) || input[terminator] is '/' or '>');
-        }
-
-        // Reads the end tag of an RCDATA or RAWTEXT run, up to its '>' whatever is in front of that.
-        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=D6E0FC
-        // Hairs-Falsified-If: the markup after "</script >" is still read as script text
-        // Hairs-Human:        PENDING
-        private HtmlToken ReadAppropriateEndTag()
-        {
-            _textStart = _pos = Math.Min(IndexOrEnd('>', _pos) + 1, input.Length);
-            _state = TextState.Data;
-            return new HtmlToken(TokenType.EndTag, name: _tagName) { SourceOffset = _tokenStart };
         }
 
         // Markup declaration open state (HTML §13.2.5.42).
