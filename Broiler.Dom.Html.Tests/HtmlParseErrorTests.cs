@@ -250,6 +250,19 @@ public sealed class HtmlParseErrorTests
         Assert.Equal((3, 1), (error.Line, error.Column));
     }
 
+    /// <summary>What ended between a formatting element and a block is not open any more, so nothing else closes it.</summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("<b><span><div>x</b>", "unclosed-element <div> is still open at the end of the input.")]
+    [InlineData("<section><b><span><div>x</b></section>", "end-tag-closes-open-elements </section> also closes <div>, still open inside it.")]
+    [InlineData("<form><b><span><div>x</b></form></div>", "unexpected-end-tag </form> ends the form, but not <div>, still open inside it, as in a browser.")]
+    [InlineData("<b><span><div>x</b></span></div>", "unexpected-end-tag </span> matches no open element and is ignored.")]
+    public void AnElementThatEndedAroundABlockIsNotReportedAgain(string markup, string expected)
+    {
+        var errors = Errors("<!DOCTYPE html>" + markup).Select(error => $"{error.Code} {error.Message}");
+
+        Assert.Equal(["unexpected-end-tag </b> closes the <b> around the open <div>, which goes on without it, as in a browser.", expected], errors);
+    }
+
     [Fact(Timeout = 600000)]
     public void AnEndTagThatClosesOthersNamesThem()
     {

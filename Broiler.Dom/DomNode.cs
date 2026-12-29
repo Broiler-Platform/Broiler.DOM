@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   51
-// Annotated:        51/51
-// Exempt:           11
-// Human-reviewed:   0/51
+// Relevant units:   50
+// Annotated:        50/50
+// Exempt:           8
+// Human-reviewed:   0/50
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         8/6
+// Criteria:         7/7
 // Resource impact:  5/10 max
-// Unverified:       51
+// Unverified:       50
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -40,12 +40,12 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
     // the node moves it without touching this, so IndexInParent checks it and looks again when it is off.
     private int _indexHint;
 
-    // The version without the changes that still wait to be counted, and how many of those this node has to
-    // count and to pass to its parent (see MarkChanged).
-    private ulong _treeVersion;
-    private uint _uncountedChanges;
+    // A byte, which fits in next to the hint: a page has many elements, and an enum would make each larger.
+    private readonly byte _nodeType = (byte)nodeType;
 
-    public DomNodeType NodeType { get; } = nodeType;
+    // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=F05CA2
+    // Hairs-Human:        PENDING
+    public DomNodeType NodeType => (DomNodeType)_nodeType;
 
     /// <summary>
     /// The character data of a text/comment node (DOM <c>nodeValue</c>); <c>null</c> for
@@ -132,17 +132,12 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
 
     // Puts a node that has no parent into the child list at index: only the links, none of the checks,
     // the id index or the notification.
-    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=3; Fingerprint=4BBFED
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=3; Fingerprint=6ED961
     // Hairs-Human:        PENDING
     private void LinkChild(int index, DomNode node)
     {
-        // What changed inside the node before it came here is no change of its new ancestors, but one of those
-        // it had. A node that was not removed first, but moves, still has its old parent here.
-        if (node.HasUncountedChanges)
-            OwnerDocument.CountChangesIn(node);
-
         OwnChildren().Insert(index, node);
-        node.ParentNode = this;
+        node.SetParent(this);
         node._indexHint = index;
     }
 
@@ -299,24 +294,11 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
     // Hairs-Human:        PENDING
     internal bool IsInDocumentTree { get; set; } = nodeType == DomNodeType.Document;
 
-    /// <summary>The number of changes made so far to this node and to what was below it at the time.</summary>
-    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=0EE051
-    // Hairs-Falsified-If: a change to a descendant, read back at once, leaves the TreeVersion of an ancestor where it was
-    // Hairs-Human:        PENDING
-    public ulong TreeVersion
-    {
-        get
-        {
-            OwnerDocument.CountChanges();
-            return _treeVersion;
-        }
-    }
-
     // Hairs-AI:           Origin=Original; IP=None; Security=Medium; Resources=4; Fingerprint=1A832B
     // Hairs-Human:        PENDING
     public DomNode AppendChild(DomNode node) => InsertBefore(node, null);
 
-    // Hairs-AI:           Origin=Original; IP=Low; Security=High; Resources=5; Fingerprint=A6A607
+    // Hairs-AI:           Origin=Original; IP=Low; Security=High; Resources=5; Fingerprint=5F5F65
     // Hairs-Falsified-If: Inserting an ancestor under one of its descendants changes the tree instead of rejecting the operation before mutation.
     // Hairs-Human:        PENDING
     public DomNode InsertBefore(DomNode node, DomNode? referenceNode)
@@ -354,7 +336,11 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
         if (ReferenceEquals(node.ParentNode, this) && ReferenceEquals(node.NextSibling, referenceNode))
             return node;
 
-        node.ParentNode?.RemoveChild(node);
+        // A node that only moves within the document stays in the id index, with all that is in it. But anybody
+        // who hears of its removal must not find it any more.
+        var staysInDocument = IsInDocumentTree && node.IsInDocumentTree &&
+            !targetDocument.HasRemovingHandlers && !targetDocument.HasMutationSubscribers;
+        node.ParentNode?.DetachChild(node, staysInDocument);
 
         // Taking the node from its old parent can run script (DomDocument.Removing), and script can
         // take the reference node away; inserting before a node that is no longer here would put the
@@ -366,7 +352,7 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
         var previousSibling = index > 0 ? Children[index - 1] : null;
         LinkChild(index, node);
 
-        if (IsInDocumentTree)
+        if (IsInDocumentTree && !staysInDocument)
             targetDocument.IndexSubtree(node);
 
         MarkChanged();
@@ -492,10 +478,15 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
     // Hairs-Human:        PENDING
     internal const string MovedWhileRemovingMessage = "The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?";
 
-    // Hairs-AI:           Origin=Original; IP=Low; Security=High; Resources=4; Fingerprint=EC67AA
+    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=4; Fingerprint=6E9D78
+    // Hairs-Falsified-If: GetElementById still finds an element that was removed, or one inside it
+    // Hairs-Human:        PENDING
+    public DomNode RemoveChild(DomNode child) => DetachChild(child, staysInDocument: false);
+
+    // Hairs-AI:           Origin=Original; IP=Low; Security=High; Resources=4; Fingerprint=EFCCFE
     // Hairs-Falsified-If: After a removal callback reparents the target, removal proceeds against the original parent child list.
     // Hairs-Human:        PENDING
-    public DomNode RemoveChild(DomNode child)
+    private DomNode DetachChild(DomNode child, bool staysInDocument)
     {
         ArgumentNullException.ThrowIfNull(child);
 
@@ -518,12 +509,11 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
         var previousSibling = child.PreviousSibling;
         var nextSibling = child.NextSibling;
 
-        if (IsInDocumentTree)
+        if (IsInDocumentTree && !staysInDocument)
             document.UnindexSubtree(child);
 
-        document.CountChangesIn(child);
         _children!.RemoveAt(child.IndexInParent);
-        child.ParentNode = null;
+        child.SetParent(null);
         MarkChanged();
         document.RecordMutation()?.Invoke(new DomMutationRecord(
             DomMutationType.ChildList,
@@ -667,15 +657,15 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
         return true;
     }
 
-    // Hairs-AI:           Origin=Original; IP=Low; Security=Medium; Resources=2; Fingerprint=9A927A
+    // Hairs-AI:           Origin=Original; IP=Low; Security=Medium; Resources=2; Fingerprint=71F67E
     // Hairs-Human:        PENDING
     public DomNode GetRootNode(bool composed = false)
     {
         DomNode current = this;
         while (true)
         {
-            if (current.ParentNode is not null)
-                current = current.ParentNode;
+            if ((current._run?.Above ?? current.ParentNode) is { } above)
+                current = above;
             else if (composed && current is DomShadowRoot shadowRoot)
                 current = shadowRoot.Host;
             else
@@ -827,7 +817,7 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
     /// queues one. That record's removed nodes all sat at index 0 with no siblings left, which is
     /// the shape live ranges and node iterators already resolve exactly as per-child removal would.
     /// </summary>
-    // Hairs-AI:           Origin=Original; IP=Low; Security=High; Resources=5; Fingerprint=0F3595
+    // Hairs-AI:           Origin=Original; IP=Low; Security=High; Resources=5; Fingerprint=E741C8
     // Hairs-Falsified-If: Replacing all children removes them from the child list but leaves a removed node pointing to this parent or indexed in its document.
     // Hairs-Human:        PENDING
     private void ReplaceAllChildren(DomNode? node)
@@ -857,8 +847,7 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
             if (isIndexed)
                 document.UnindexSubtree(child);
         
-            document.CountChangesIn(child);
-            child.ParentNode = null;
+            child.SetParent(null);
         }
 
         _children?.Clear();
@@ -996,14 +985,11 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
     /// paths. Without this, adopting a template or a host left what is inside owned by the document
     /// it came from.
     /// </remarks>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=5; Fingerprint=DBB4C9
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=5; Fingerprint=B7BBCC
     // Hairs-Falsified-If: Adopting an element changes its owner document while a descendant in its template contents or shadow root retains the old owner document.
     // Hairs-Human:        PENDING
     internal void SetOwnerDocument(DomDocument document)
     {
-        // The changes that wait in here do so in the document that this leaves.
-        OwnerDocument.CountChangesIn(this);
-
         for (DomNode? node = this; node is not null; node = node.NextInTree(this))
         {
             node._ownerDocument = document;
@@ -1014,56 +1000,5 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
             element.TemplateContents?.SetOwnerDocument(document);
             element.InternalShadowRoot?.SetOwnerDocument(document);
         }
-    }
-
-    /// <summary>Counts a change in the <see cref="TreeVersion"/> of this node and of all its ancestors.</summary>
-    /// <remarks>
-    /// Telling every ancestor of every change makes building a deep tree take time in the square of its
-    /// depth. So a change waits at its node to be counted, and its ancestors only get to know that some wait
-    /// below them: up to the first that knows already, because all of its ancestors do too. Changes can wait
-    /// in many places, so one in the contents of a template, which are a tree of their own, leaves those in
-    /// the document alone. <see cref="DomDocument.CountChanges"/> takes them all up to the root before a
-    /// version is read, and <see cref="DomDocument.CountChangesIn"/> those in a node before that node gets
-    /// other ancestors.
-    /// </remarks>
-    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=416CD4
-    // Hairs-Falsified-If: two changes to nodes in different branches advance the TreeVersion of a common ancestor by anything but two
-    // Hairs-Human:        PENDING
-    protected void MarkChanged()
-    {
-        if (ParentNode is null)
-        {
-            _treeVersion++;
-            return;
-        }
-
-        _uncountedChanges++;
-        if (HasUncountedChanges)
-            return;
-
-        var length = 0;
-        for (DomNode? node = this; node is { HasUncountedChanges: false }; node = node.ParentNode)
-        {
-            node.HasUncountedChanges = true;
-            length++;
-        }
-
-        OwnerDocument.AddChangedPath(this, length);
-    }
-
-    /// <summary>Whether changes wait to be counted at this node or below it (see <see cref="MarkChanged"/>).</summary>
-    internal bool HasUncountedChanges { get; private set; }
-
-    // Counts the changes that wait here, leaves them to the parent to count in turn, and returns it.
-    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=8C9F95
-    // Hairs-Human:        PENDING
-    internal DomNode? PassChangesUp()
-    {
-        _treeVersion += _uncountedChanges;
-        if (ParentNode is not null)
-            ParentNode._uncountedChanges += _uncountedChanges;
-        _uncountedChanges = 0;
-        HasUncountedChanges = false;
-        return ParentNode;
     }
 }

@@ -125,7 +125,7 @@ public sealed partial class HtmlDocumentParser
             return true;
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=75B26C
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=115BA8
         // Hairs-Falsified-If: a </p> inside an <svg> leaves the svg open
         // Hairs-Human:        PENDING
         private bool ProcessForeignEndTag(HtmlToken token)
@@ -144,7 +144,7 @@ public sealed partial class HtmlDocumentParser
             // end tag's — unless an HTML element comes first, which hands the end tag to the
             // rules for HTML content. An SVG </script> is this case too: it pops the script.
             List<string>? stillOpen = null;
-            for (var index = _openElements.Count - 1; index >= 0; index--)
+            for (var index = _openElements.Count - 1; index >= 0; index = Below(index))
             {
                 var open = _openElements[index];
                 if (index < _openElements.Count - 1 && HtmlForeignContent.IsHtml(open))
@@ -190,12 +190,12 @@ public sealed partial class HtmlDocumentParser
         }
 
         /// <summary>The name of the outermost open <c>svg</c> or <c>math</c> element, for a message.</summary>
-        // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=1; Fingerprint=F5D8B1
+        // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=1; Fingerprint=763285
         // Hairs-Human:        PENDING
         private string ForeignRootName()
         {
             var root = "svg";
-            for (var i = _openElements.Count - 1; !HtmlForeignContent.IsHtml(_openElements[i]); i--)
+            for (var i = _openElements.Count - 1; !HtmlForeignContent.IsHtml(_openElements[i]); i = Below(i))
             {
                 if (_openElements[i].LocalName is "svg" or "math")
                     root = _openElements[i].LocalName;
