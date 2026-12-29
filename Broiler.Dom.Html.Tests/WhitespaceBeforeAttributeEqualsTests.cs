@@ -199,7 +199,9 @@ public sealed class WhitespaceBeforeAttributeEqualsTests
         Assert.Equal(["type=module"], Attributes(Tag("<script type = \"module\">x<y</script>")));
     }
 
-    // U+00A0 is not ASCII whitespace, so it is part of the attribute name.
+    // U+00A0 is not ASCII whitespace, so it is part of the attribute name. The whitespace that ends a name
+    // must also be the whitespace that is skipped after it: if U+00A0 ended the name but was not skipped, the
+    // tokenizer would read one empty name after another in front of it and never finish.
     [Fact(Timeout = 600000)]
     public void A_Non_Ascii_Space_Between_Name_And_Equals_Sign_Is_Part_Of_The_Name()
     {

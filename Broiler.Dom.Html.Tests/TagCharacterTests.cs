@@ -25,6 +25,7 @@ public sealed class TagCharacterTests
     [Theory(Timeout = 600000)]
     [InlineData("<p title=x\u00A0onclick=f()>t</p>", "<p title=\"x&#160;onclick=f()\">t</p>")]
     [InlineData("<p title=\"x\"\u00A0onclick=f()>t</p>", "<p title=\"x\" \u00A0onclick=\"f()\">t</p>")]
+    [InlineData("<p title=\u00A0\"x\"onclick=f()>t</p>", "<p title=\"&#160;&quot;x&quot;onclick=f()\">t</p>")]
     [InlineData("<p x\u00A0onclick=f()>t</p>", "<p x\u00A0onclick=\"f()\">t</p>")]
     [InlineData("<p x\u2028onclick=f()>t</p>", "<p x\u2028onclick=\"f()\">t</p>")]
     [InlineData("<b\u00A0onclick=f()>t</b\u00A0onclick=f()>", "<b\u00A0onclick=f()>t</b\u00A0onclick=f()>")]
@@ -129,6 +130,23 @@ public sealed class TagCharacterTests
         Assert.True(HtmlFragmentParsing.TryBuildFragment(context, "<style><b></style><i>x</i>", out var fragment));
         Assert.Equal("<style><b></style><i>x</i>", HtmlSerializer.Serialize(fragment));
         Assert.Equal($"{name}\u00A0", HtmlFragmentParsing.NormalizeContextTag($" {name}\u00A0\n"));
+    }
+
+    /// <summary>The scans of the source that a host makes, which build no tree, read the same tags.</summary>
+    [Fact(Timeout = 600000)]
+    public void A_Scan_Of_The_Source_Reads_Tags_The_Same_Way()
+    {
+        static string? Src(string html) => Assert.Single(HtmlScriptScanner.EnumerateScripts(html)).Attributes.GetValueOrDefault("src");
+
+        Assert.Equal("a.js", Src("<script a\tsrc=a.js></script>"));
+        Assert.Null(Src("<script a\u00A0src=a.js></script>"));
+        Assert.Empty(HtmlScriptScanner.EnumerateScripts("<script\u00A0src=a.js></script>"));
+
+        Assert.Equal("0", HtmlMetaScanner.FindMetaRefreshContent("<meta http-equiv=refresh\tcontent=0>"));
+        Assert.Null(HtmlMetaScanner.FindMetaRefreshContent("<meta http-equiv=refresh\u00A0content=0>"));
+
+        Assert.Equal("x", HtmlDocumentQueries.GetEffectiveBaseHref("<base a\thref=x>"));
+        Assert.Null(HtmlDocumentQueries.GetEffectiveBaseHref("<base a\u00A0href=x>"));
     }
 
     /// <summary>A document that is not in quirks mode after it was written and read again would be another one.</summary>
