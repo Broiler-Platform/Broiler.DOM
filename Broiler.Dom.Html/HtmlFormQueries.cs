@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   18
-// Annotated:        18/18
-// Exempt:           0
-// Human-reviewed:   0/18
+// Relevant units:   23
+// Annotated:        23/23
+// Exempt:           3
+// Human-reviewed:   0/23
 // IP risk:          Low
 // Security risk:    Medium
-// Criteria:         16/0
+// Criteria:         21/0
 // Resource impact:  6/10 max
-// Unverified:       18
+// Unverified:       23
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -137,12 +137,14 @@ public static class HtmlFormQueries
     /// it creates (HTML §13.2.6.1, "create an element for the token"). Only a control outside of the form
     /// needs to be remembered. Its <c>form</c> attribute, if it has one, counts first all the same.
     /// </summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=Medium; Resources=3; Fingerprint=5B493D
+    /// <param name="control">The control, where the parser has put it.</param>
+    /// <param name="form">The form that is open in the markup.</param>
+    /// <param name="around">The nearest form around the control. The parser knows it without climbing to it.</param>
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=Medium; Resources=2; Fingerprint=81AFF2
     // Hairs-Falsified-If: a control whose form attribute names another form is given the one that is open in the markup
     // Hairs-Human:        PENDING
-    internal static void SetParserFormOwner(DomElement control, DomElement form)
+    internal static void SetParserFormOwner(DomElement control, DomElement form, DomElement? around)
     {
-        var around = GetFormAround(control);
         if (ReferenceEquals(around, form))
             return;
 
@@ -165,6 +167,84 @@ public static class HtmlFormQueries
     }
 
     /// <summary>
+    /// What a query that asks for the owners of many controls in one tree has found out already. Only good as long as
+    /// the tree does not change.
+    /// </summary>
+    /// <remarks>
+    /// Each control used to climb to its form and to the root of the tree, or to look through all of the tree for the form
+    /// that it names. So a query took time in the square of the length of a page that nests its controls deeply.
+    /// </remarks>
+    /// <param name="scope">Any node of the tree.</param>
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.10.18.3; IP=None; Security=Medium; Resources=3; Fingerprint=E62BD3
+    // Hairs-Falsified-If: GetFormElements for a <form> with n times "<div><input>" in it takes four times as long for twice the n
+    // Hairs-Human:        PENDING
+    internal sealed class FormSearch(DomNode scope)
+    {
+        // The nearest form around each element that a long climb has been at, and that is no form itself.
+        private readonly Dictionary<DomElement, DomElement?> _around = [];
+
+        // The first form of each id.
+        private Dictionary<string, DomElement>? _byId;
+        private DomNode? _root;
+
+        /// <summary>The root of the tree.</summary>
+        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=DE02D3
+        // Hairs-Falsified-If: it is the form that the controls are asked for, although that is in a document
+        // Hairs-Human:        PENDING
+        public DomNode Root => _root ??= scope.GetRootNode();
+
+        /// <summary>The same as <see cref="GetFormAround"/>. A climb ends where an earlier one has been.</summary>
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.10.18.3; IP=None; Security=Medium; Resources=3; Fingerprint=361CDF
+        // Hairs-Falsified-If: it finds another form than GetFormAround for the second of two controls that are in different forms
+        // Hairs-Human:        PENDING
+        public DomElement? Around(DomElement control)
+        {
+            // In most pages the form is near, and a few steps take less time than looking anything up.
+            var start = control.ParentElement;
+            for (var step = 0; step < 16; step++)
+            {
+                if (start is null || start.HasTag("form"))
+                    return start;
+                start = start.ParentElement;
+            }
+
+            DomElement? form = null;
+            var ancestor = start;
+            for (; ancestor is not null && !_around.TryGetValue(ancestor, out form); ancestor = ancestor.ParentElement)
+            {
+                if (ancestor.HasTag("form"))
+                {
+                    form = ancestor;
+                    break;
+                }
+            }
+
+            for (var inside = start; !ReferenceEquals(inside, ancestor); inside = inside!.ParentElement)
+                _around.Add(inside!, form);
+            return form;
+        }
+
+        /// <summary>The first form of the tree that has the id. A document has an index for that.</summary>
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.10.18.3; IP=None; Security=Medium; Resources=5; Fingerprint=E082A3
+        // Hairs-Falsified-If: it finds the second of two forms with the id, or an element with it that is no form
+        // Hairs-Human:        PENDING
+        public DomElement? WithId(string id)
+        {
+            if (_byId is null)
+            {
+                _byId = new(StringComparer.Ordinal);
+                foreach (var form in Root.InclusiveDescendants().OfType<DomElement>())
+                {
+                    if (form.HasTag("form") && form.Id is { } formId)
+                        _byId.TryAdd(formId, form);
+                }
+            }
+
+            return _byId.GetValueOrDefault(id);
+        }
+    }
+
+    /// <summary>
     /// Finds the form owner of <paramref name="control"/> per HTML §4.10.18.3.
     /// Checks the <c>form</c> content attribute first (resolving against document/tree ID), then the form
     /// that the parser associated the control with, falling back to the nearest ancestor
@@ -175,17 +255,27 @@ public static class HtmlFormQueries
     /// the one that was there then: one that a script moves into another form belongs to that. The
     /// Standard gives up the parser's form as soon as a control is moved at all, which is not seen here.
     /// </remarks>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=1DAB8C
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=3B707F
     // Hairs-Falsified-If: a disconnected control that carries a form attribute and sits inside a form gets no owner instead of that ancestor form
     // Hairs-Human:        PENDING
     public static DomElement? GetFormOwner(DomElement control)
     {
         ArgumentNullException.ThrowIfNull(control);
+        return GetFormOwner(control, search: null);
+    }
 
+    /// <summary>Finds the form owner of a control when those of others in the same tree are asked for as well.</summary>
+    /// <param name="control">The control.</param>
+    /// <param name="search">What is known of the tree, or <see langword="null"/> for this control alone.</param>
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=5; Fingerprint=5C1090
+    // Hairs-Falsified-If: the owner of a control depends on whether that of another control has been asked for before
+    // Hairs-Human:        PENDING
+    internal static DomElement? GetFormOwner(DomElement control, FormSearch? search)
+    {
         var formId = control.GetAttributeByQualifiedName("form");
         if (!string.IsNullOrEmpty(formId))
         {
-            var root = control.GetRootNode();
+            var root = search?.Root ?? control.GetRootNode();
             if (root is DomDocument doc)
             {
                 var candidate = doc.GetElementById(formId);
@@ -193,6 +283,9 @@ public static class HtmlFormQueries
                     ? candidate
                     : null;
             }
+
+            if (search is not null)
+                return search.WithId(formId);
 
             foreach (var el in root.InclusiveDescendants().OfType<DomElement>())
             {
@@ -206,9 +299,9 @@ public static class HtmlFormQueries
             return null;
         }
 
-        var around = GetFormAround(control);
+        var around = search is null ? GetFormAround(control) : search.Around(control);
         return ParserFormOwners.TryGetValue(control, out var owner) && ReferenceEquals(owner.Around, around) &&
-            ReferenceEquals(owner.Form.GetRootNode(), control.GetRootNode())
+            ReferenceEquals(owner.Form.GetRootNode(), search?.Root ?? control.GetRootNode())
             ? owner.Form
             : around;
     }
@@ -218,7 +311,7 @@ public static class HtmlFormQueries
     /// Includes descendants belonging to the form, external elements referencing this form by id, and those
     /// the parser associated with it from outside.
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=878D98
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=926F3F
     // Hairs-Falsified-If: a listed control outside the form that names it through its form attribute is left out of the returned list
     // Hairs-Human:        PENDING
     public static List<DomElement> GetFormElements(DomElement form, Func<DomElement, bool>? isCustomFormAssociated = null)
@@ -229,12 +322,13 @@ public static class HtmlFormQueries
         // one that the parser gave such a control.
         var scope = string.IsNullOrEmpty(form.Id) && !FormsWithOutsideControls.TryGetValue(form, out _) ? form : form.GetRootNode();
         var controls = new List<DomElement>();
+        var search = new FormSearch(scope);
 
         foreach (var element in scope.InclusiveDescendants().OfType<DomElement>())
         {
             if (IsListedFormControl(element) || (isCustomFormAssociated?.Invoke(element) ?? false))
             {
-                if (ReferenceEquals(GetFormOwner(element), form))
+                if (ReferenceEquals(GetFormOwner(element, search), form))
                     controls.Add(element);
             }
         }
@@ -247,7 +341,7 @@ public static class HtmlFormQueries
     /// Members of a radio group share the same non-empty name attribute and the same form owner
     /// (or both have no form owner within the same root tree).
     /// </summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.10.5.1.16; IP=Low; Security=Medium; Resources=6; Fingerprint=4EA74A
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.10.5.1.16; IP=Low; Security=Medium; Resources=6; Fingerprint=2B7479
     // Hairs-Falsified-If: a radio with the same name but a different form owner is returned as part of the group
     // Hairs-Human:        PENDING
     public static List<DomElement> GetRadioGroupElements(DomElement radio)
@@ -260,15 +354,16 @@ public static class HtmlFormQueries
         if (string.IsNullOrEmpty(name))
             return [radio];
 
-        var formOwner = GetFormOwner(radio);
         var root = radio.GetRootNode();
+        var search = new FormSearch(root);
+        var formOwner = GetFormOwner(radio, search);
         var group = new List<DomElement>();
 
         foreach (var element in root.InclusiveDescendants().OfType<DomElement>())
         {
             if (IsRadioInput(element) &&
                 string.Equals(element.GetAttributeByQualifiedName("name"), name, StringComparison.Ordinal) &&
-                ReferenceEquals(GetFormOwner(element), formOwner))
+                ReferenceEquals(GetFormOwner(element, search), formOwner))
             {
                 group.Add(element);
             }

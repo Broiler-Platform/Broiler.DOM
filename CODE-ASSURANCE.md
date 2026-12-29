@@ -19,12 +19,12 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 | Files scanned | 49 |
 | Files not covered | 0 |
 | Files carrying an annotation | 49 |
-| Code units | 978 |
-| Relevant | 732 |
-| Exempt by predicate | 246 |
-| Annotated | 732 of 732 (100%) |
-| Human reviewed | 0 of 732 (0%) |
-| Unverified | 732 |
+| Code units | 988 |
+| Relevant | 738 |
+| Exempt by predicate | 250 |
+| Annotated | 738 of 738 (100%) |
+| Human reviewed | 0 of 738 (0%) |
+| Unverified | 738 |
 
 ## Review states
 
@@ -32,18 +32,18 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 732 |
+| HUMAN_PENDING | 738 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
-| EXEMPT | 246 |
+| EXEMPT | 250 |
 
 ## IP risk
 
 | Value | Units |
 |---|---:|
-| None | 299 |
-| Low | 443 |
+| None | 303 |
+| Low | 445 |
 | Medium | 0 |
 | High | 0 |
 | Unknown | 0 |
@@ -55,7 +55,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | None | 17 |
 | Low | 87 |
-| Medium | 375 |
+| Medium | 381 |
 | High | 263 |
 | Critical | 0 |
 | *not annotated* | 0 |
@@ -66,7 +66,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | Maximum | 6 / 10 |
 | Average over annotated units | 2.4 / 10 |
-| Units scored | 732 |
+| Units scored | 738 |
 
 ## High-security review areas
 
@@ -338,7 +338,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 
 | Metric | Value |
 |---|---:|
-| Units carrying a criterion | 590 |
+| Units carrying a criterion | 596 |
 | Units required to carry one | 263 |
 | Required and missing | 0 |
 
@@ -359,13 +359,13 @@ that the rule is reviewable in one place rather than in several hundred.
 
 | Case | Units |
 |---|---:|
-| TrivialPropertyOrAccessor | 66 |
+| TrivialPropertyOrAccessor | 67 |
 | ParameterAssigningConstructor | 3 |
 | TrivialExpressionBodiedMember | 6 |
 | CompilerSuppliedRecordOrEnumMember | 8 |
 | DelegatingOverrideOrOperator | 1 |
 | InsideAssemblyMarker | 0 |
-| FieldDeclaringStorage | 87 |
+| FieldDeclaringStorage | 90 |
 | EnumMemberOfADeclaredVocabulary | 75 |
 | DeclaredInSource | 0 |
 
@@ -390,7 +390,7 @@ through a `<Compile Include>` it states, is left out of the record.
 ## Change detection
 
 `assurance.manifest.json` lists **every** code unit in the 2 covered assemblies -
-978 of them, exempt and relevant alike - with the fingerprint of its declaration.
+988 of them, exempt and relevant alike - with the fingerprint of its declaration.
 This manifest is a change-detection record, not a review. A unit listed there is watched, not reviewed:
 the entry records what the declaration's tokens hashed to when the generator last ran, and
 nothing else. What the manifest adds is that a unit the exemption predicate treats as

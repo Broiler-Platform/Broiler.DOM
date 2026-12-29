@@ -5,7 +5,7 @@ GENERATED - DO NOT EDIT MANUALLY. Regenerate with
 `CODE-ASSURANCE.md`, `assurance.manifest.json` and every generated source header from the
 product tree.
 
-> **Status: PENDING.** Human-reviewed: 0 of 732 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
+> **Status: PENDING.** Human-reviewed: 0 of 738 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
 > fails while any relevant unit is without a decision bound to its current fingerprint.
 
 ## 1. How To Use This File
@@ -50,12 +50,12 @@ did, which is the narrower and the more useful of the two.
 | Metric | Value |
 |---|---:|
 | Files scanned | 49 |
-| Code units | 978 |
-| Relevant | 732 |
-| Exempt | 246 |
-| Assessed | 732 of 732 (100%) |
-| Human reviewed | 0 of 732 (0%) |
-| Unverified | 732 |
+| Code units | 988 |
+| Relevant | 738 |
+| Exempt | 250 |
+| Assessed | 738 of 738 (100%) |
+| Human reviewed | 0 of 738 (0%) |
+| Unverified | 738 |
 | Aliases naming a decision | 0 |
 
 ## 4. Review States
@@ -67,11 +67,11 @@ annotations and the current fingerprints; nothing stores them.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 732 |
+| HUMAN_PENDING | 738 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
-| EXEMPT | 246 |
+| EXEMPT | 250 |
 
 ## 5. Aliases In The Tree
 
@@ -90,7 +90,7 @@ relevant units in a state that blocks a release.
 | `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` | 27 | 23 | 4 | 23 | Low | High | 18/14 |
 | `Broiler.Dom.Html/HtmlDocumentParser.ForeignContent.cs` | 8 | 8 | 0 | 8 | Low | High | 7/7 |
 | `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` | 16 | 15 | 1 | 15 | Low | High | 13/12 |
-| `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` | 54 | 22 | 32 | 22 | Low | High | 21/21 |
+| `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` | 56 | 23 | 33 | 23 | Low | High | 22/21 |
 | `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` | 19 | 19 | 0 | 19 | Low | High | 18/18 |
 | `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` | 65 | 44 | 21 | 44 | Low | High | 43/42 |
 | `Broiler.Dom.Html/HtmlDocumentParser.cs` | 29 | 21 | 8 | 21 | Low | High | 19/18 |
@@ -98,7 +98,7 @@ relevant units in a state that blocks a release.
 | `Broiler.Dom.Html/HtmlElementNames.cs` | 4 | 4 | 0 | 4 | Low | High | 4/2 |
 | `Broiler.Dom.Html/HtmlElementQueries.cs` | 6 | 6 | 0 | 6 | Low | Medium | 5/0 |
 | `Broiler.Dom.Html/HtmlForeignContent.cs` | 14 | 14 | 0 | 14 | Low | High | 14/11 |
-| `Broiler.Dom.Html/HtmlFormQueries.cs` | 18 | 18 | 0 | 18 | Low | Medium | 16/0 |
+| `Broiler.Dom.Html/HtmlFormQueries.cs` | 26 | 23 | 3 | 23 | Low | Medium | 21/0 |
 | `Broiler.Dom.Html/HtmlFormState.cs` | 37 | 26 | 11 | 26 | Low | Medium | 25/0 |
 | `Broiler.Dom.Html/HtmlFragmentParsing.cs` | 7 | 7 | 0 | 7 | Low | High | 7/7 |
 | `Broiler.Dom.Html/HtmlMetaScanner.cs` | 8 | 8 | 0 | 8 | Low | High | 8/8 |
@@ -236,7 +236,7 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: the second <font> of "<p><font color=red>a<p>b" has no color
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseFormattingElement(string, HtmlToken, HtmlParseErrorSink?)` in `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `E12DFC`, PENDING
   - Falsified if: "<b>a<p>b</b>c</p>" puts the c outside of the paragraph, or makes it bold
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.TakeBlockOutOf(OpenElement, OpenElement)` in `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `D64F41`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.TakeBlockOutOf(OpenElement, OpenElement)` in `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `3D084F`, PENDING
   - Falsified if: in "<b><i><p>a</b>c" the paragraph stays in the <b>, or its text is not in an <i> any more
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.WrapContent(DomElement, DomElement)` in `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `5AA1C1`, PENDING
   - Falsified if: in "<b><p>" with a hundred <br> and then "</b>" the text or the <br> elements change their order, or one of them is not in the new <b>
@@ -278,7 +278,7 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a </form> or a </b> in a table cell reaches past the cell, or an SVG element named table keeps a </div> from closing the div around the svg
 - `Broiler.Dom.Html.HtmlDocumentParser.OpenElements.Innermost(OpenElement?, OpenElement?)` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `21BFE0`, PENDING
   - Falsified if: the outer one is returned, so that in "<dl><dt>a<dl><dd>b<dt>c" the c goes into the list around it
-- `Broiler.Dom.Html.HtmlDocumentParser.OpenElements.Link(OpenElement, OpenElement)` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `7ACF87`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.OpenElements.Link(OpenElement, OpenElement)` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `C5991B`, PENDING
   - Falsified if: an element that is pushed has not the greatest order of all that are open
 - `Broiler.Dom.Html.HtmlDocumentParser.OpenElements.Unlink(OpenElement)` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `BBAA6B`, PENDING
   - Falsified if: the </foreignObject> of "<svg><foreignObject><form><svg></form></foreignObject>" is ignored
@@ -360,7 +360,7 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a <title> in the body is moved into the head, or one in a template becomes the document's title
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.InsertMetadata(string, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.4, `F504E1`, PENDING
   - Falsified if: a <script> or a <template> before the body starts goes into the body, or the <title> after "<template><p></p></template>" does
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.InsertElement(string, HtmlToken, bool)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `675D91`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.InsertElement(string, HtmlToken, bool)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `D7D811`, PENDING
   - Falsified if: a <tr> directly inside a <table> is not put into a tbody, or a <div> there is not fostered out, or the text in <a/>x</a> is not in the link
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.Open(DomElement, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `211889`, PENDING
   - Falsified if: an element still open at the end of the input is reported there although its start tag was written
@@ -692,5 +692,5 @@ An assessment is a comment, so changing one moves no fingerprint anywhere, and n
 mechanical checks that it is right; the check holds its values to their vocabularies and no
 further.
 
-701 of the 732 assessed units declare `Origin=AI`. Reading a declaration is the only thing
+707 of the 738 assessed units declare `Origin=AI`. Reading a declaration is the only thing
 that makes it read.
