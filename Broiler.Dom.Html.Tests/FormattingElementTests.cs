@@ -102,6 +102,23 @@ public sealed class FormattingElementTests
             Body($"<b><i>{Times(8, "<div>")}a</b></div>b"));
     }
 
+    /// <summary>
+    /// What goes on in the eighth block is another element, around the ninth. The next link does not end it, and once three
+    /// more have taken its place in the list, no end tag reaches it past that block.
+    /// </summary>
+    [Fact(Timeout = 600000)]
+    public void One_That_Goes_On_In_The_Eighth_Block_Stays_Around_The_Ninth()
+    {
+        static string Times(int count, string text) => string.Concat(Enumerable.Repeat(text, count));
+
+        Assert.Equal(
+            $"<body><a href=\"1\"></a>{Times(7, "<div><a href=\"1\"></a>")}<div><a href=\"1\"><div>a<a href=\"2\">b</a></div>c</a></div>{Times(7, "</div>")}</body>",
+            Body($"<a href=1>{Times(9, "<div>")}a<a href=2>b</a></div>c"));
+        Assert.Equal(
+            $"<body><b></b>{Times(7, "<div><b></b>")}<div><b><div><b><b><b></b></b></b>a</div></b></div>{Times(7, "</div>")}</body>",
+            Body($"<b>{Times(9, "<div>")}</b><b><b><b></b></b></b></b>a"));
+    }
+
     [Theory(Timeout = 600000)]
     [InlineData("<a href=1>a<a href=2>b</a>c", "<body><a href=\"1\">a</a><a href=\"2\">b</a>c</body>")]
     [InlineData("<a href=1>a<p>b<a href=2>c</a>d",
