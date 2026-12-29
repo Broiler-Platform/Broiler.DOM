@@ -88,7 +88,7 @@ public sealed class HtmlFragmentParsingTests
     /// another element or none, was in the fragment, and the end tag of a <c>title</c> took away what follows.
     /// </summary>
     [Theory(Timeout = 600000)]
-    [InlineData("title", "a</title>b", "ab")]
+    [InlineData("title", "a</title>b", "a&lt;/title&gt;b")]
     [InlineData("title", "<b>a</b> &amp; c", "&lt;b&gt;a&lt;/b&gt; &amp; c")]
     [InlineData("image", "a<b>b", "a<b>b</b>")]
     [InlineData("_x", "a<p>b", "a<p>b</p>")]
@@ -101,6 +101,71 @@ public sealed class HtmlFragmentParsingTests
         Assert.True(HtmlFragmentParsing.TryBuildFragment(new DomDocument().CreateElement(context), html, out var fragment));
         Assert.Equal(expected, HtmlSerializer.Serialize(fragment));
     }
+
+    /// <summary>
+    /// All that is set on an element that contains only text is its text. An end tag ends the text of a start tag that
+    /// was read, and the context of a fragment has none (HTML §13.4), so its own end tag is text as well.
+    /// </summary>
+    /// <remarks>
+    /// That end tag used to end the text, and what follows it became elements. A page that sets the <c>innerHTML</c> of a
+    /// text area to what a visitor wrote is safe in a browser, and got an image with an event handler here.
+    /// </remarks>
+    [Theory(Timeout = 600000)]
+    [InlineData("textarea")]
+    [InlineData("title")]
+    [InlineData("style")]
+    [InlineData("script")]
+    [InlineData("xmp")]
+    [InlineData("iframe")]
+    [InlineData("noembed")]
+    [InlineData("noframes")]
+    [InlineData("noscript")]
+    [InlineData("plaintext")]
+    public void The_End_Tag_Of_The_Context_Is_Text(string context)
+    {
+        foreach (var endTag in new[] { $"</{context}>", $"</{context.ToUpperInvariant()} >", $"</{context}/>", $"</{context}\n a=\">\">" })
+        {
+            foreach (var html in new[] { $"{endTag}<img src=x onerror=f()>", $"a<b>{endTag}{endTag}c</b>" })
+            {
+                Assert.Equal([html], Texts(HtmlDocumentParser.ParseFragment(html, context).Fragment));
+                Assert.Equal([html], Texts(HtmlDocumentParser.ParseFragment(html, context.ToUpperInvariant()).Fragment));
+                Assert.Equal([html], Texts(HtmlDocumentParser.ParseFragment(html, new DomDocument().CreateElement(context)).Fragment));
+
+                Assert.True(HtmlFragmentParsing.TryBuildFragment(new DomDocument().CreateElement(context), html, out var fragment));
+                Assert.Equal([html], Texts(fragment));
+            }
+        }
+    }
+
+    // The data of the nodes, which all have to be text.
+    private static string[] Texts(DomNode parent) => [.. parent.ChildNodes.Select(static node => Assert.IsType<DomText>(node).Data)];
+
+    /// <summary>What the state of the context does with the text otherwise is the same behind such an end tag.</summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("textarea", "&lt;</textarea>&lt;&amp;", "<</textarea><&")]
+    [InlineData("title", "&lt;</title>&lt;&amp;", "<</title><&")]
+    [InlineData("style", "&lt;</style>&lt;&amp;", "&lt;</style>&lt;&amp;")]
+    [InlineData("script", "<!--<script></script>--></script><!--</script>", "<!--<script></script>--></script><!--</script>")]
+    [InlineData("textarea", "</textarea", "</textarea")]
+    [InlineData("textarea", "</textarea a=\"", "</textarea a=\"")]
+    public void The_Text_Behind_The_End_Tag_Of_The_Context_Is_Read_The_Same(string context, string html, string text) =>
+        Assert.Equal([text], Texts(HtmlDocumentParser.ParseFragment(html, context).Fragment));
+
+    /// <summary>In any other context the end tag of a text element that is in the markup ends it, as in a document.</summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("div", "<textarea>a</textarea>b", "<textarea>a</textarea>b")]
+    [InlineData("div", "<style>a</style><i>b</i>", "<style>a</style><i>b</i>")]
+    [InlineData("body", "</textarea><i>b</i>", "<i>b</i>")]
+    [InlineData("textarea", "", "")]
+    public void The_End_Tag_Of_An_Element_In_The_Markup_Still_Counts(string context, string html, string expected) =>
+        Assert.Equal(expected, HtmlSerializer.Serialize(HtmlDocumentParser.ParseFragment(html, context).Fragment));
+
+    /// <summary>An SVG title is no element of text. It holds HTML, and its own end tag is ignored.</summary>
+    [Fact(Timeout = 600000)]
+    public void An_Svg_Title_Still_Holds_Markup() =>
+        Assert.Equal(
+            "a<i>b</i>",
+            HtmlSerializer.Serialize(HtmlDocumentParser.ParseFragment("a</title><i>b</i>", new DomDocument().CreateElementNS(DomNamespaces.Svg, "title")).Fragment));
 
     /// <summary>
     /// A second <c>&lt;body&gt;</c> adds its attributes to the body of a document. In a fragment there is none, and
