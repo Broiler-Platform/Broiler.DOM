@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   20
-// Annotated:        20/20
+// Relevant units:   21
+// Annotated:        21/21
 // Exempt:           5
-// Human-reviewed:   0/20
+// Human-reviewed:   0/21
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         18/17
+// Criteria:         19/18
 // Resource impact:  6/10 max
-// Unverified:       20
+// Unverified:       21
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -407,6 +407,36 @@ public sealed partial class HtmlDocumentParser
                 TokenType.Character when !hasFormatting || parent?.Contains('-') == true => parent,
                 _ => null,
             };
+        }
+    }
+
+    /// <summary>
+    /// Those of <paramref name="tokens"/> that are in front of the body, or of the frameset in its place. What belongs in
+    /// the head goes there up to that point, also after the end tag of the head (HTML §13.2.6.4.6).
+    /// </summary>
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.6; IP=Low; Security=High; Resources=3; Fingerprint=D0F9C1
+    // Hairs-Falsified-If: the meta tag in "<title>x</title></head><noframes>x</noframes><meta>" is left out, or the one in "x<meta>", "<p><meta>", "</body><meta>" or "<frameset><meta>" is not
+    // Hairs-Human:        PENDING
+    internal static IEnumerable<HtmlToken> HeadTokens(IEnumerable<HtmlToken> tokens)
+    {
+        var inTextElement = false;
+        foreach (var token in tokens)
+        {
+            var opensBody = token.Type switch
+            {
+                TokenType.StartTag => token.Name is not ("html" or "head" or "noframes") && !HeadMetadataElements.Contains(token.Name!),
+                TokenType.EndTag => token.Name is "body" or "html" or "br",
+                // A browser drops a null character, and a byte order mark, which a host may have left at the start.
+                TokenType.Character => !inTextElement && token.Data.AsSpan().ContainsAnyExcept("\t\n\f\r \0\uFEFF"),
+                _ => false,
+            };
+            if (opensBody)
+                yield break;
+
+            if (token.Type != TokenType.Character)
+                inTextElement = token.Type == TokenType.StartTag && TextElements.Contains(token.Name!);
+
+            yield return token;
         }
     }
 
