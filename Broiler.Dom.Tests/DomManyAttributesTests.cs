@@ -32,20 +32,32 @@ public sealed class DomManyAttributesTests
     [Theory(Timeout = 600000)]
     [InlineData(DomNamespaces.Html)]
     [InlineData(DomNamespaces.Svg)]
-    public void Attributes_Are_Added_By_Name_Like_By_Namespace(string elementNamespace)
+    public void Attributes_Are_Added_By_Name_Like_By_Namespace(string elementNamespace) =>
+        AssertAddsLikeByNamespace(elementNamespace, "a", static (element, name) =>
+        {
+            if (!element.HasAttribute(name))
+                element.SetAttribute(name, "");
+        });
+
+    /// <summary>By the method that looks for the name in any case first, also for a name with a capital in it.</summary>
+    [Theory(Timeout = 600000)]
+    [InlineData(DomNamespaces.Html, "a")]
+    [InlineData(DomNamespaces.Html, "A")]
+    [InlineData(DomNamespaces.Svg, "a")]
+    [InlineData(DomNamespaces.Svg, "A")]
+    public void Attributes_Are_Added_By_Qualified_Name_Like_By_Namespace(string elementNamespace, string attributeName) =>
+        AssertAddsLikeByNamespace(elementNamespace, attributeName, static (element, name) => element.SetAttributeByQualifiedName(name, ""));
+
+    private static void AssertAddsLikeByNamespace(string elementNamespace, string attributeName, Action<DomElement, string> add)
     {
-        var names = Names("a", Count);
+        var names = Names(attributeName, Count);
         DomDeepTreeTests.AssertTakesNoLonger(
             () => AddAll(static (element, name) =>
             {
                 if (element.GetAttributeNS(null, name) is null)
                     element.SetAttributeNS(null, name, "");
             }),
-            () => AddAll(static (element, name) =>
-            {
-                if (!element.HasAttribute(name))
-                    element.SetAttribute(name, "");
-            }));
+            () => AddAll(add));
 
         void AddAll(Action<DomElement, string> add)
         {
@@ -63,18 +75,38 @@ public sealed class DomManyAttributesTests
     [InlineData(DomNamespaces.Svg, null, "a")]
     [InlineData(DomNamespaces.Svg, "urn:x", "a")]
     [InlineData(DomNamespaces.Svg, null, "aB")]
-    public void Attributes_Are_Asked_For_By_Name_Like_By_Namespace(string elementNamespace, string? attributeNamespace, string attributeName)
+    public void Attributes_Are_Asked_For_By_Name_Like_By_Namespace(string elementNamespace, string? attributeNamespace, string attributeName) =>
+        AssertAsksLikeByNamespace(elementNamespace, attributeNamespace, attributeName, attributeName, static (element, name) => element.HasAttribute(name));
+
+    /// <summary>
+    /// The same by the methods that find a name in any case, so it is asked for in another one here. On an HTML
+    /// element, they find an attribute with a capital in its name as well.
+    /// </summary>
+    [Theory(Timeout = 600000)]
+    [InlineData(DomNamespaces.Html, null, "a", "A")]
+    [InlineData(DomNamespaces.Html, "urn:x", "a", "A")]
+    [InlineData(DomNamespaces.Html, null, "aB", "ab")]
+    [InlineData(DomNamespaces.Svg, null, "a", "A")]
+    [InlineData(DomNamespaces.Svg, "urn:x", "a", "A")]
+    [InlineData(DomNamespaces.Svg, null, "aB", "ab")]
+    public void Attributes_Are_Asked_For_By_Qualified_Name_Like_By_Namespace(
+        string elementNamespace, string? attributeNamespace, string attributeName, string askedName) =>
+        AssertAsksLikeByNamespace(elementNamespace, attributeNamespace, attributeName, askedName, static (element, name) => element.HasAttributeByQualifiedName(name));
+
+    private static void AssertAsksLikeByNamespace(
+        string elementNamespace, string? attributeNamespace, string attributeName, string askedName, Func<DomElement, string, bool> has)
     {
         const int asked = 5_000;
-        var (names, missing) = (Names(attributeName, Count), Names("missing", asked));
+        var (names, askedNames, missing) = (Names(attributeName, Count), Names(askedName, Count), Names("missing" + askedName, asked));
         var element = CreateElement(elementNamespace);
         foreach (var name in names)
             element.SetAttributeNS(attributeNamespace, name, "");
 
         DomDeepTreeTests.AssertTakesNoLonger(
-            () => Ask(name => element.GetAttributeNS(attributeNamespace, name) is not null),
-            () => Ask(element.HasAttribute));
+            () => Ask(names, name => element.GetAttributeNS(attributeNamespace, name) is not null),
+            () => Ask(askedNames, name => has(element, name)));
 
-        void Ask(Func<string, bool> has) => Assert.Equal((asked, 0), (names.TakeLast(asked).Count(has), missing.Count(has)));
+        void Ask(string[] present, Func<string, bool> has) =>
+            Assert.Equal((asked, 0), (present.TakeLast(asked).Count(has), missing.Count(has)));
     }
 }
