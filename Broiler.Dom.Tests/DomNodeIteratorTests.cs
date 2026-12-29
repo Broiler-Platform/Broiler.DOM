@@ -83,6 +83,40 @@ public sealed class DomNodeIteratorTests
     }
 
     [Fact]
+    public void Filter_Can_Remove_The_Node_It_Accepts()
+    {
+        // As in test 2 of Acid3. The iterator goes on from the gap the node left, and does not stay with the node.
+        var document = new DomDocument();
+        var root = document.CreateElement("root");
+        var nodes = "abcd".ToDictionary(static name => name, name => document.CreateElement(name.ToString()));
+        root.Append(nodes['a'], nodes['b'], nodes['c'], nodes['d']);
+        var leaving = nodes['b'];
+        using var iterator = new DomNodeIterator(root, filter: node =>
+        {
+            if (ReferenceEquals(node, leaving))
+                leaving.Remove();
+            return DomFilterResult.Accept;
+        });
+
+        Assert.Same(root, iterator.NextNode());
+        Assert.Same(nodes['a'], iterator.NextNode());
+        Assert.Same(nodes['b'], iterator.NextNode());
+        Assert.Same(nodes['a'], iterator.ReferenceNode);
+        Assert.False(iterator.PointerBeforeReferenceNode);
+        Assert.Same(nodes['c'], iterator.NextNode());
+        Assert.Same(nodes['d'], iterator.NextNode());
+
+        leaving = nodes['c'];
+        Assert.Same(nodes['d'], iterator.PreviousNode());
+        Assert.Same(nodes['c'], iterator.PreviousNode());
+        Assert.Same(nodes['d'], iterator.ReferenceNode);
+        Assert.True(iterator.PointerBeforeReferenceNode);
+        Assert.Same(nodes['a'], iterator.PreviousNode());
+        Assert.Same(root, iterator.PreviousNode());
+        Assert.Null(iterator.PreviousNode());
+    }
+
+    [Fact]
     public void Moving_Children_In_A_Detached_Root_Refreshes_Traversal_Order()
     {
         var document = new DomDocument();

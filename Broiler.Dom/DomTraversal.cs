@@ -430,7 +430,7 @@ public sealed class DomNodeIterator : IDisposable
     // Hairs-Human:        PENDING
     public DomNode? PreviousNode() => Traverse(forward: false);
 
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6.1; IP=Low; Security=Medium; Resources=6; Fingerprint=EA69F2
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s6.1; IP=Low; Security=Medium; Resources=6; Fingerprint=C1D6DF
     // Hairs-Falsified-If: a call that finds no node, or whose filter throws, moves the iterator
     // Hairs-Human:        PENDING
     private DomNode? Traverse(bool forward)
@@ -457,7 +457,8 @@ public sealed class DomNodeIterator : IDisposable
                 
                 if (Evaluate(node) == DomFilterResult.Accept)
                 {
-                    _reference = new Place(node, IsBefore: !forward);
+                    // If the filter removed the node, this place has moved to the gap that the node left.
+                    _reference = _candidate;
                     return node;
                 }
             }
