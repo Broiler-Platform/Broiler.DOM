@@ -44,9 +44,10 @@ public sealed class HtmlMetaScannerTests
         Assert.Equal(["1", "2; url=/next"], contents);
     }
 
+    private static string Meta(string name, string content) => $"<meta http-equiv={name} content=\"{content}\">";
+
     /// <summary>
-    /// A meta element has an effect in the tree of the document only. One in a template used to be found all the same,
-    /// and where it came first, its policy was returned in place of the one that the page has.
+    /// A meta element has an effect in the tree of the document only. One in a template used to be found all the same.
     /// </summary>
     [Theory(Timeout = 600000)]
     [InlineData("<template>*</template>")]
@@ -55,15 +56,58 @@ public sealed class HtmlMetaScannerTests
     [InlineData("<div><template shadowrootmode=open>*</template></div>")]
     public void A_Meta_Element_In_A_Template_Has_No_Effect(string template)
     {
-        static string Meta(string name, string content) => $"<meta http-equiv={name} content=\"{content}\">";
-        template = template.Replace("*", Meta("refresh", "0; url=/a") + Meta("Content-Security-Policy", "script-src *"));
-        var page = template + Meta("refresh", "0; url=/b") + Meta("Content-Security-Policy", "script-src 'none'");
+        template = template.Replace("*", Meta("refresh", "0; url=/a"));
+        var page = template + Meta("refresh", "0; url=/b");
 
         Assert.Equal(["0; url=/b"], HtmlMetaScanner.FindAllHttpEquivContents(page, "refresh"));
         Assert.Equal("0; url=/b", HtmlMetaScanner.FindMetaRefreshContent(page));
-        Assert.Equal("script-src 'none'", HtmlMetaScanner.FindCspPolicyContent(page));
         Assert.Null(HtmlMetaScanner.FindMetaRefreshContent(template));
-        Assert.Null(HtmlMetaScanner.FindCspPolicyContent(template));
+    }
+
+    /// <summary>
+    /// A policy counts in the head only (HTML §4.2.5.3). The head goes on after its end tag, up to what opens the body. A
+    /// policy in the body used to be found all the same, and so was one in a template.
+    /// </summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("*", true)]
+    [InlineData("<!DOCTYPE html>\n<html>\n<head>\n<!--x--> *", true)]
+    [InlineData("<title>x</title><style>x</style><script>x</script><noscript>x</noscript><noframes>x</noframes>*", true)]
+    [InlineData("<meta charset=utf-8><base><basefont><bgsound><link>*", true)]
+    [InlineData("<html><head></head> <head><html>*", true)]
+    [InlineData("</p></div>*", true)]
+    [InlineData("<head></head><template><p>x</p></template>*", true)]
+    [InlineData("\uFEFF<!DOCTYPE html>\0&#32;*", true)]
+    [InlineData("<body>*", false)]
+    [InlineData("<head>x*", false)]
+    [InlineData("<title>x</title>x*", false)]
+    [InlineData("&nbsp;*", false)]
+    [InlineData("<p></p>*", false)]
+    [InlineData("<svg></svg>*", false)]
+    [InlineData("<noembed></noembed>*", false)]
+    [InlineData("<head></head></body>*", false)]
+    [InlineData("</html>*", false)]
+    [InlineData("</br>*", false)]
+    [InlineData("<frameset>*", false)]
+    [InlineData("<template>*</template>", false)]
+    [InlineData("<template><template></template>*</template>", false)]
+    public void A_Policy_Counts_In_The_Head_Only(string page, bool isInHead)
+    {
+        page = page.Replace("*", Meta("Content-Security-Policy", "script-src 'none'"));
+        string[] policies = isInHead ? ["script-src 'none'"] : [];
+
+        Assert.Equal(policies, HtmlMetaScanner.FindAllHttpEquivContents(page, "content-security-policy"));
+        Assert.Equal(policies.FirstOrDefault(), HtmlMetaScanner.FindCspPolicyContent(page));
+    }
+
+    /// <summary>The one in the template came first, so it used to be returned in place of the one that the page has.</summary>
+    [Fact(Timeout = 600000)]
+    public void The_Policy_Of_A_Page_Is_The_First_One_That_Counts()
+    {
+        var page = $"<template>{Meta("Content-Security-Policy", "script-src *")}</template>" +
+            Meta("Content-Security-Policy", "script-src 'none'") + "<body>" + Meta("Content-Security-Policy", "img-src *");
+
+        Assert.Equal("script-src 'none'", HtmlMetaScanner.FindCspPolicyContent(page));
+        Assert.Equal(["script-src 'none'"], HtmlMetaScanner.FindAllHttpEquivContents(page, "Content-Security-Policy"));
     }
 
     [Fact(Timeout = 600000)]

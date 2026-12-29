@@ -5,7 +5,7 @@ GENERATED - DO NOT EDIT MANUALLY. Regenerate with
 `CODE-ASSURANCE.md`, `assurance.manifest.json` and every generated source header from the
 product tree.
 
-> **Status: PENDING.** Human-reviewed: 0 of 694 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
+> **Status: PENDING.** Human-reviewed: 0 of 695 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
 > fails while any relevant unit is without a decision bound to its current fingerprint.
 
 ## 1. How To Use This File
@@ -50,12 +50,12 @@ did, which is the narrower and the more useful of the two.
 | Metric | Value |
 |---|---:|
 | Files scanned | 47 |
-| Code units | 899 |
-| Relevant | 694 |
+| Code units | 900 |
+| Relevant | 695 |
 | Exempt | 205 |
-| Assessed | 694 of 694 (100%) |
-| Human reviewed | 0 of 694 (0%) |
-| Unverified | 694 |
+| Assessed | 695 of 695 (100%) |
+| Human reviewed | 0 of 695 (0%) |
+| Unverified | 695 |
 | Aliases naming a decision | 0 |
 
 ## 4. Review States
@@ -67,7 +67,7 @@ annotations and the current fingerprints; nothing stores them.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 694 |
+| HUMAN_PENDING | 695 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
@@ -92,7 +92,7 @@ relevant units in a state that blocks a release.
 | `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` | 15 | 14 | 1 | 14 | Low | High | 12/11 |
 | `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` | 19 | 19 | 0 | 19 | Low | High | 18/18 |
 | `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` | 62 | 42 | 20 | 42 | Low | High | 41/40 |
-| `Broiler.Dom.Html/HtmlDocumentParser.cs` | 25 | 20 | 5 | 20 | Low | High | 18/17 |
+| `Broiler.Dom.Html/HtmlDocumentParser.cs` | 26 | 21 | 5 | 21 | Low | High | 19/18 |
 | `Broiler.Dom.Html/HtmlDocumentQueries.cs` | 13 | 13 | 0 | 13 | Low | High | 8/6 |
 | `Broiler.Dom.Html/HtmlElementNames.cs` | 4 | 4 | 0 | 4 | Low | High | 4/2 |
 | `Broiler.Dom.Html/HtmlElementQueries.cs` | 6 | 6 | 0 | 6 | Low | Medium | 5/0 |
@@ -392,6 +392,8 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a character token holding U+00A0 or U+FEFF keeps the initial insertion mode, so a later DOCTYPE still becomes the DocumentType
 - `Broiler.Dom.Html.HtmlDocumentParser.LiveTokens(string, bool)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=WHATWG-HTML s4.12.3, `6F572A`, PENDING
   - Falsified if: the script is yielded for "<template><script>", "<ul><template shadowrootmode=open><script>" or "<p><b></p><div> <template shadowrootmode=open><script>", or is not for "<div><template shadowrootmode=open><script>" with inShadowRoots
+- `Broiler.Dom.Html.HtmlDocumentParser.HeadTokens(IEnumerable<HtmlToken>)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.6, `D0F9C1`, PENDING
+  - Falsified if: the meta tag in "<title>x</title></head><noframes>x</noframes><meta>" is left out, or the one in "x<meta>", "<p><meta>", "</body><meta>" or "<frameset><meta>" is not
 - `Broiler.Dom.Html.HtmlDocumentParser.IsWhitespace(string?)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `75D31C`, PENDING
   - Falsified if: a U+00A0 counts as white space, so "<table><tr>&nbsp;<td>" gets a text node in its row
 - `Broiler.Dom.Html.HtmlDocumentQueries` in `Broiler.Dom.Html/HtmlDocumentQueries.cs` - Security=High, Spec=none cited, `ECECF1`, PENDING
@@ -450,8 +452,8 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: The first-result scan and the all-results scan disagree on the first eligible value for the same document, header name, and matching mode.
 - `Broiler.Dom.Html.HtmlMetaScanner.FindHttpEquivContent(string, string, bool)` in `Broiler.Dom.Html/HtmlMetaScanner.cs` - Security=High, Spec=none cited, `0A625C`, PENDING
   - Falsified if: a meta tag in a template, in a comment or in the text of a script, style, textarea or title is returned as the header's content
-- `Broiler.Dom.Html.HtmlMetaScanner.FindAllHttpEquivContents(string, string, bool)` in `Broiler.Dom.Html/HtmlMetaScanner.cs` - Security=High, Spec=none cited, `CE40BC`, PENDING
-  - Falsified if: a meta tag in a template, in a comment or in the text of a script, style, textarea or title is yielded as a header value
+- `Broiler.Dom.Html.HtmlMetaScanner.FindAllHttpEquivContents(string, string, bool)` in `Broiler.Dom.Html/HtmlMetaScanner.cs` - Security=High, Spec=none cited, `890231`, PENDING
+  - Falsified if: a meta tag in a template, in a comment or in the text of a script, style, textarea or title is yielded as a header value, or a policy in the body is
 - `Broiler.Dom.Html.HtmlMetaScanner.FindCspPolicyContent(string)` in `Broiler.Dom.Html/HtmlMetaScanner.cs` - Security=High, Spec=none cited, `0733C9`, PENDING
   - Falsified if: when a document carries two Content-Security-Policy meta tags only the first policy is returned, so the second is never enforced
 - `Broiler.Dom.Html.HtmlMetaScanner.FindMetaRefreshContent(string)` in `Broiler.Dom.Html/HtmlMetaScanner.cs` - Security=High, Spec=none cited, `D23C11`, PENDING
@@ -646,5 +648,5 @@ An assessment is a comment, so changing one moves no fingerprint anywhere, and n
 mechanical checks that it is right; the check holds its values to their vocabularies and no
 further.
 
-663 of the 694 assessed units declare `Origin=AI`. Reading a declaration is the only thing
+664 of the 695 assessed units declare `Origin=AI`. Reading a declaration is the only thing
 that makes it read.

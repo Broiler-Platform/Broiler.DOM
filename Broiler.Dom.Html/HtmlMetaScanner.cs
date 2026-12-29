@@ -47,10 +47,11 @@ public static class HtmlMetaScanner
     /// <summary>
     /// Enumerates the <c>content</c> attribute values of all <c>&lt;meta http-equiv="..."&gt;</c>
     /// tags in <paramref name="html"/> matching <paramref name="headerName"/> (case-insensitive).
-    /// One in a template or in a declarative shadow root has no effect, and is left out.
+    /// One in a template or in a declarative shadow root has no effect, and is left out. So is a
+    /// <c>Content-Security-Policy</c> that is not in the head (HTML §4.2.5.3).
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=CE40BC
-    // Hairs-Falsified-If: a meta tag in a template, in a comment or in the text of a script, style, textarea or title is yielded as a header value
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=890231
+    // Hairs-Falsified-If: a meta tag in a template, in a comment or in the text of a script, style, textarea or title is yielded as a header value, or a policy in the body is
     // Hairs-Human:        PENDING
     public static IEnumerable<string> FindAllHttpEquivContents(string html, string headerName, bool trimHeader = false)
     {
@@ -61,7 +62,12 @@ public static class HtmlMetaScanner
         if (html?.Contains("http-equiv", StringComparison.OrdinalIgnoreCase) != true)
             yield break;
 
-        foreach (var token in HtmlDocumentParser.LiveTokens(html, inShadowRoots: false))
+        // A policy counts in the head only. All others, such as a refresh, count in the body as well.
+        var tokens = HtmlDocumentParser.LiveTokens(html, inShadowRoots: false);
+        if (string.Equals(headerName, "Content-Security-Policy", StringComparison.OrdinalIgnoreCase))
+            tokens = HtmlDocumentParser.HeadTokens(tokens);
+
+        foreach (var token in tokens)
         {
             if (token.Type != TokenType.StartTag ||
                 !string.Equals(token.Name, "meta", StringComparison.OrdinalIgnoreCase))
@@ -86,7 +92,7 @@ public static class HtmlMetaScanner
 
     /// <summary>
     /// Returns the directive string (<c>content</c> value) of the first
-    /// <c>&lt;meta http-equiv="Content-Security-Policy" content="..."&gt;</c> tag in <paramref name="html"/>,
+    /// <c>&lt;meta http-equiv="Content-Security-Policy" content="..."&gt;</c> tag in the head of <paramref name="html"/>,
     /// or <see langword="null"/> when none is present. Does not trim the header name attribute, per CSP §8.1.1.
     /// </summary>
     // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=0733C9
