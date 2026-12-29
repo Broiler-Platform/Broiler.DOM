@@ -295,8 +295,7 @@ fix once the package is bumped.
   then tab, LF, FF, space, `/`, or `>`. Script text uses the same test now, so
   `</script\v>` no longer ends a script. Tokenized on its own, the switch is still keyed by
   tag name, so a token scan reads `<svg><title>` as RCDATA and `<svg><style>` as RAWTEXT.
-  Only a `<title/>`, a `<style/>` and a `<script/>` do not switch while an `<svg>` or a `<math>`
-  is open. A parse asks the tree builder first (next item).
+  A parse asks the tree builder first (next item).
 - `HtmlDocumentParser` builds foreign content (HTML §13.2.6.5): `<svg>` and `<math>` and
   their descendants are created in the SVG and MathML namespaces, with the SVG tag names in
   their camel case (`foreignObject`, `linearGradient`, …), the SVG and MathML attribute
@@ -478,6 +477,10 @@ fix once the package is bumped.
   - A consumer that gives XHTML to this parser gets the tree now that a browser makes of the file as
     `text/html`. A `<div/>` there has to be written as `<div></div>`, or closed before the parse.
   - A consumer that reads `HtmlToken.SelfClosing` must not take it for the end of an HTML element.
+  - A scan that builds no tree (`HtmlScriptScanner`, `HtmlMetaScanner`, the `GetEffectiveBaseHref` for source text,
+    and the bridge's own) cannot always tell an SVG `<title/>` from an HTML one. Where the tags leave a doubt, the
+    scan now takes it for HTML, and misses what follows, up to the next `</title>`. An icon as drawing programs
+    write them leaves no doubt, and does not hide the scripts behind it.
 
 **API:**
 
