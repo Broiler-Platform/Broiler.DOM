@@ -267,6 +267,13 @@ public sealed class DomScalingTests
         Assert.Same(elements[0], document.GetElementById("x"));
         around.Remove();
         Assert.Null(document.GetElementById("x"));
+
+        // Straight from one document into another.
+        parents[1].AppendChild(around);
+        var other = CreateDocument(out var otherRoot);
+        otherRoot.AppendChild(around);
+        Assert.Null(document.GetElementById("x"));
+        Assert.Same(elements[0], other.GetElementById("x"));
     }
 
     [Fact(Timeout = 600000)]

@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   50
-// Annotated:        50/50
+// Relevant units:   52
+// Annotated:        52/52
 // Exempt:           8
-// Human-reviewed:   0/50
+// Human-reviewed:   0/52
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         7/7
+// Criteria:         8/7
 // Resource impact:  5/10 max
-// Unverified:       50
+// Unverified:       52
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -298,7 +298,7 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
     // Hairs-Human:        PENDING
     public DomNode AppendChild(DomNode node) => InsertBefore(node, null);
 
-    // Hairs-AI:           Origin=Original; IP=Low; Security=High; Resources=5; Fingerprint=5F5F65
+    // Hairs-AI:           Origin=Original; IP=Low; Security=High; Resources=5; Fingerprint=619634
     // Hairs-Falsified-If: Inserting an ancestor under one of its descendants changes the tree instead of rejecting the operation before mutation.
     // Hairs-Human:        PENDING
     public DomNode InsertBefore(DomNode node, DomNode? referenceNode)
@@ -329,40 +329,61 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
             return fragment;
         }
 
-        var targetDocument = OwnerDocument;
-        if (!ReferenceEquals(node.OwnerDocument, targetDocument))
-            targetDocument.AdoptNode(node);
-
         if (ReferenceEquals(node.ParentNode, this) && ReferenceEquals(node.NextSibling, referenceNode))
             return node;
 
-        // A node that only moves within the document stays in the id index, with all that is in it. But anybody
-        // who hears of its removal must not find it any more.
-        var staysInDocument = IsInDocumentTree && node.IsInDocumentTree &&
-            !targetDocument.HasRemovingHandlers && !targetDocument.HasMutationSubscribers;
-        node.ParentNode?.DetachChild(node, staysInDocument);
+        var document = OwnerDocument;
+        var staysInDocument = false;
+        if (node.ParentNode is not null || !ReferenceEquals(node.OwnerDocument, document))
+        {
+            // A node that only moves within the document stays in the id index, with all that is in it. But anybody
+            // who hears of its removal must not find it any more.
+            var hasHandlers = document.HasHandlers || node.OwnerDocument.HasHandlers;
+            staysInDocument = !hasHandlers && IsInDocumentTree && node.IsInDocumentTree && ReferenceEquals(node.OwnerDocument, document);
+            node.ParentNode?.DetachChild(node, staysInDocument);
+            document = AdoptOnItsWay(node);
 
-        // Taking the node from its old parent can run script (DomDocument.Removing), and script can
-        // take the reference node away; inserting before a node that is no longer here would put the
-        // new one nowhere the caller asked for.
-        if (referenceNode is not null && !ReferenceEquals(referenceNode.ParentNode, this))
-            throw DomException.NotFound("The reference node is not a child of this node.");
+            // Taking the node from its old parent can run script (DomDocument.Removing), and script can change the
+            // tree: the parent that the node is on its way to can be in the node by now, and the reference node
+            // somewhere else. So all of it is checked again, as in Chromium. In a tree that went round in a circle,
+            // no way up to the root would ever end.
+            if (hasHandlers)
+            {
+                if (referenceNode is not null && !ReferenceEquals(referenceNode.ParentNode, this))
+                    throw DomException.NotFound("The reference node is not a child of this node.");
+                EnsurePreInsertValidity(node, referenceNode);
+            }
+        }
 
         var index = referenceNode?.IndexInParent ?? Children.Length;
         var previousSibling = index > 0 ? Children[index - 1] : null;
         LinkChild(index, node);
 
         if (IsInDocumentTree && !staysInDocument)
-            targetDocument.IndexSubtree(node);
+            document.IndexSubtree(node);
 
         MarkChanged();
-        targetDocument.RecordMutation()?.Invoke(new DomMutationRecord(
+        document.RecordMutation()?.Invoke(new DomMutationRecord(
             DomMutationType.ChildList,
             this,
             AddedNodes: [node],
             PreviousSibling: previousSibling,
             NextSibling: referenceNode));
         return node;
+    }
+
+    // Adopts a node that is on its way into this one, and returns their document. Handlers that hear of that, or heard
+    // of its removal before, can take this one into another document, where the node follows, and can put the node
+    // somewhere else, where it stays.
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.3; IP=Low; Security=Medium; Resources=5; Fingerprint=3FEF81
+    // Hairs-Falsified-If: a node gets a parent in another document, or a second parent, because a handler changed the tree while the node was on its way
+    // Hairs-Human:        PENDING
+    private DomDocument AdoptOnItsWay(DomNode node)
+    {
+        while (!ReferenceEquals(node.OwnerDocument, OwnerDocument))
+            OwnerDocument.AdoptNode(node);
+
+        return node.ParentNode is null ? OwnerDocument : throw DomException.NotFound(MovedOnItsWayMessage);
     }
 
     /// <summary>
@@ -478,12 +499,17 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
     // Hairs-Human:        PENDING
     internal const string MovedWhileRemovingMessage = "The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?";
 
+    // The same after the removal. No browser has words for it, because no script runs then.
+    // Hairs-AI:           Origin=AI; IP=None; Security=None; Resources=0; Fingerprint=67107A
+    // Hairs-Human:        PENDING
+    internal const string MovedOnItsWayMessage = "The node has got another parent since it left the old one. Perhaps it was moved by a handler that heard of its removal?";
+
     // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=4; Fingerprint=6E9D78
     // Hairs-Falsified-If: GetElementById still finds an element that was removed, or one inside it
     // Hairs-Human:        PENDING
     public DomNode RemoveChild(DomNode child) => DetachChild(child, staysInDocument: false);
 
-    // Hairs-AI:           Origin=Original; IP=Low; Security=High; Resources=4; Fingerprint=EFCCFE
+    // Hairs-AI:           Origin=Original; IP=Low; Security=High; Resources=4; Fingerprint=EA4044
     // Hairs-Falsified-If: After a removal callback reparents the target, removal proceeds against the original parent child list.
     // Hairs-Human:        PENDING
     private DomNode DetachChild(DomNode child, bool staysInDocument)
@@ -493,19 +519,19 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
         if (!ReferenceEquals(child.ParentNode, this))
             throw DomException.NotFound("The node to remove is not a child of this node.");
 
-        var document = OwnerDocument;
-
         // What has to happen before a node leaves the document -- a browser blurs the focused element
         // there -- happens while it is still connected and still here. Its handlers can run script,
         // and script can move the node; Chromium then refuses the removal rather than taking the node
         // from wherever it went.
-        if (document.HasRemovingHandlers && child.IsConnected)
+        if (OwnerDocument.HasRemovingHandlers && child.IsConnected)
         {
-            document.RaiseRemoving(new DomRemoval(child, ChildrenOnly: false));
+            OwnerDocument.RaiseRemoving(new DomRemoval(child, ChildrenOnly: false));
             if (!ReferenceEquals(child.ParentNode, this))
                 throw DomException.NotFound(MovedWhileRemovingMessage);
         }
 
+        // Only now, because script can take this node into another document as well.
+        var document = OwnerDocument;
         var previousSibling = child.PreviousSibling;
         var nextSibling = child.NextSibling;
 
@@ -817,7 +843,7 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
     /// queues one. That record's removed nodes all sat at index 0 with no siblings left, which is
     /// the shape live ranges and node iterators already resolve exactly as per-child removal would.
     /// </summary>
-    // Hairs-AI:           Origin=Original; IP=Low; Security=High; Resources=5; Fingerprint=E741C8
+    // Hairs-AI:           Origin=Original; IP=Low; Security=High; Resources=5; Fingerprint=D54620
     // Hairs-Falsified-If: Replacing all children removes them from the child list but leaves a removed node pointing to this parent or indexed in its document.
     // Hairs-Human:        PENDING
     private void ReplaceAllChildren(DomNode? node)
@@ -825,14 +851,14 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
         if (Children.IsEmpty && (node is null || (node is DomDocumentFragment frag && frag.Children.IsEmpty)))
             return;
 
-        var document = OwnerDocument;
-
         // Announced once for all of them, before any goes (see RemoveChild); what goes is whatever
         // children there are once the handlers have run.
-        if (!Children.IsEmpty && document.HasRemovingHandlers && IsConnected)
-            document.RaiseRemoving(new DomRemoval(this, ChildrenOnly: true));
+        if (!Children.IsEmpty && OwnerDocument.HasRemovingHandlers && IsConnected)
+            OwnerDocument.RaiseRemoving(new DomRemoval(this, ChildrenOnly: true));
 
-        // Checked only now, because a handler can move this node into the one that is to go in here.
+        // Checked only now, because a handler can move this node into the one that is to go in here, or into
+        // another document.
+        var document = node is null ? OwnerDocument : AdoptOnItsWay(node);
         if (node?.IsHostIncludingAncestorOf(this) == true)
             throw DomException.HierarchyRequest("The node replacing the children cannot contain the node whose children it replaces.");
 
