@@ -619,17 +619,20 @@ public sealed class HtmlTokenizer
         /// can share its dashes. A script that begins in there has an end tag of its own, and that does not end the
         /// script around it. In the Standard these are the script data escaped and double escaped states.
         /// </remarks>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.27; IP=Low; Security=High; Resources=3; Fingerprint=43A287
-        // Hairs-Falsified-If: the img is an element in "<script><!--<script></script><img onerror=f()></script>", or the </script> in "<script><!--<script>--></script>" ends nothing
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.27; IP=Low; Security=High; Resources=3; Fingerprint=919861
+        // Hairs-Falsified-If: the img is an element in "<script><!--<script></script><img onerror=f()></script>", or the </script> in "<script><!--<script>--></script>" ends nothing, or a page of <script><!--</script> takes four times as long when it is twice as long
         // Hairs-Human:        PENDING
         private int ScriptEndTagOrEnd()
         {
-            var (commentStart, commentEnd) = (-1, 0);
-            var isInnerOpen = false;
-            for (var at = IndexOrEnd('<', _pos); at < input.Length; at = IndexOrEnd('<', at + 1))
+            var (isInComment, isInnerOpen) = (false, false);
+            var (commentStart, last) = (_pos, _pos);
+            for (var at = IndexOrEnd('<', _pos); at < input.Length; last = at, at = IndexOrEnd('<', at + 1))
             {
-                var isInComment = at < commentEnd;
-                isInnerOpen &= isInComment;
+                // The "-->" is looked for up to here and not in all of the input, which each script of a page would go
+                // through again.
+                if (isInComment && input.AsSpan(last..at).IndexOf("-->") >= 0)
+                    (isInComment, isInnerOpen) = (false, false);
+
                 if (IsAppropriateEndTag(at))
                 {
                     if (!isInnerOpen)
@@ -642,14 +645,12 @@ public sealed class HtmlTokenizer
                 }
                 else if (input.AsSpan(at).StartsWith("<!--"))
                 {
+                    isInComment = true;
                     commentStart = at;
-                    commentEnd = input.IndexOf("-->", at + 2, StringComparison.Ordinal);
-                    if (commentEnd < 0)
-                        commentEnd = input.Length;
                 }
             }
 
-            if (commentStart >= 0 && commentEnd == input.Length)
+            if (isInComment && input.AsSpan(last).IndexOf("-->") < 0)
                 errors?.Report("eof-in-script-html-comment-like-text",
                     "A '<!--' in this script has no '-->'. A '<script' after it takes the next '</script>' for itself, which does not end this script then.", commentStart);
             return EndInText();
