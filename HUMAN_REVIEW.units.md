@@ -5,7 +5,7 @@ GENERATED - DO NOT EDIT MANUALLY. Regenerate with
 `CODE-ASSURANCE.md`, `assurance.manifest.json` and every generated source header from the
 product tree.
 
-> **Status: PENDING.** Human-reviewed: 0 of 740 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
+> **Status: PENDING.** Human-reviewed: 0 of 743 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
 > fails while any relevant unit is without a decision bound to its current fingerprint.
 
 ## 1. How To Use This File
@@ -50,12 +50,12 @@ did, which is the narrower and the more useful of the two.
 | Metric | Value |
 |---|---:|
 | Files scanned | 49 |
-| Code units | 993 |
-| Relevant | 740 |
+| Code units | 996 |
+| Relevant | 743 |
 | Exempt | 253 |
-| Assessed | 740 of 740 (100%) |
-| Human reviewed | 0 of 740 (0%) |
-| Unverified | 740 |
+| Assessed | 743 of 743 (100%) |
+| Human reviewed | 0 of 743 (0%) |
+| Unverified | 743 |
 | Aliases naming a decision | 0 |
 
 ## 4. Review States
@@ -67,7 +67,7 @@ annotations and the current fingerprints; nothing stores them.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 740 |
+| HUMAN_PENDING | 743 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
@@ -110,7 +110,7 @@ relevant units in a state that blocks a release.
 | `Broiler.Dom.Html/HtmlTokenizer.cs` | 76 | 46 | 30 | 46 | Low | High | 37/35 |
 | `Broiler.Dom/DomAttribute.cs` | 4 | 1 | 3 | 1 | None | None | 0/0 |
 | `Broiler.Dom/DomCharacterData.cs` | 21 | 20 | 1 | 20 | Low | Medium | 9/0 |
-| `Broiler.Dom/DomDocument.cs` | 38 | 32 | 6 | 32 | Low | Medium | 22/0 |
+| `Broiler.Dom/DomDocument.cs` | 39 | 33 | 6 | 33 | Low | Medium | 23/0 |
 | `Broiler.Dom/DomDocumentFragment.cs` | 4 | 3 | 1 | 3 | None | Medium | 0/0 |
 | `Broiler.Dom/DomDocumentPosition.cs` | 8 | 1 | 7 | 1 | None | Low | 1/0 |
 | `Broiler.Dom/DomDocumentType.cs` | 5 | 2 | 3 | 2 | None | Medium | 0/0 |
@@ -125,7 +125,7 @@ relevant units in a state that blocks a release.
 | `Broiler.Dom/DomNode.Position.cs` | 5 | 4 | 1 | 4 | Low | High | 4/4 |
 | `Broiler.Dom/DomNode.TreeMutations.cs` | 16 | 16 | 0 | 16 | Low | Medium | 15/0 |
 | `Broiler.Dom/DomNode.Versions.cs` | 17 | 10 | 7 | 10 | None | Medium | 7/0 |
-| `Broiler.Dom/DomNode.cs` | 58 | 50 | 8 | 50 | Low | High | 7/7 |
+| `Broiler.Dom/DomNode.cs` | 60 | 52 | 8 | 52 | Low | High | 8/7 |
 | `Broiler.Dom/DomNodeCollectionExtensions.cs` | 2 | 2 | 0 | 2 | None | Low | 0/0 |
 | `Broiler.Dom/DomNodeType.cs` | 7 | 1 | 6 | 1 | Low | None | 0/0 |
 | `Broiler.Dom/DomRange.cs` | 52 | 40 | 12 | 40 | Low | Medium | 38/0 |
@@ -662,7 +662,7 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: two threads asking at once for the key of the same new root receive different keys
 - `Broiler.Dom.DomNode.CompareDocumentPosition(DomNode)` in `Broiler.Dom/DomNode.Position.cs` - Security=High, Spec=WHATWG-DOM s4.4, `718A32`, PENDING
   - Falsified if: for nodes of two different trees, a.CompareDocumentPosition(b) and b.CompareDocumentPosition(a) both carry Following, or both carry Preceding
-- `Broiler.Dom.DomNode.InsertBefore(DomNode, DomNode?)` in `Broiler.Dom/DomNode.cs` - Security=High, Spec=none cited, `12A75B`, PENDING
+- `Broiler.Dom.DomNode.InsertBefore(DomNode, DomNode?)` in `Broiler.Dom/DomNode.cs` - Security=High, Spec=none cited, `880ACF`, PENDING
   - Falsified if: Inserting an ancestor under one of its descendants changes the tree instead of rejecting the operation before mutation.
 - `Broiler.Dom.DomNode.MoveBefore(DomNode, DomNode?)` in `Broiler.Dom/DomNode.cs` - Security=High, Spec=none cited, `86F5AD`, PENDING
   - Falsified if: Moving a node before a reference in its own parent loses the node or uses the reference index from before detachment.
@@ -670,9 +670,9 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: A proposed move between different ordinary roots is accepted even though the node and destination must share a root.
 - `Broiler.Dom.DomNode.RemoveChild(DomNode)` in `Broiler.Dom/DomNode.cs` - Security=High, Spec=none cited, `12A49C`, PENDING
   - Falsified if: GetElementById still finds an element that was removed, or one inside it
-- `Broiler.Dom.DomNode.DetachChild(DomNode, bool)` in `Broiler.Dom/DomNode.cs` - Security=High, Spec=none cited, `32AC74`, PENDING
+- `Broiler.Dom.DomNode.DetachChild(DomNode, bool)` in `Broiler.Dom/DomNode.cs` - Security=High, Spec=none cited, `264A1D`, PENDING
   - Falsified if: After a removal callback reparents the target, removal proceeds against the original parent child list.
-- `Broiler.Dom.DomNode.ReplaceAllChildren(DomNode?)` in `Broiler.Dom/DomNode.cs` - Security=High, Spec=none cited, `3E4289`, PENDING
+- `Broiler.Dom.DomNode.ReplaceAllChildren(DomNode?)` in `Broiler.Dom/DomNode.cs` - Security=High, Spec=none cited, `C4F7B2`, PENDING
   - Falsified if: Replacing all children removes them from the child list but leaves a removed node pointing to this parent or indexed in its document.
 - `Broiler.Dom.DomNode.SetOwnerDocument(DomDocument)` in `Broiler.Dom/DomNode.cs` - Security=High, Spec=none cited, `B7BBCC`, PENDING
   - Falsified if: Adopting an element changes its owner document while a descendant in its template contents or shadow root retains the old owner document.
@@ -692,5 +692,5 @@ An assessment is a comment, so changing one moves no fingerprint anywhere, and n
 mechanical checks that it is right; the check holds its values to their vocabularies and no
 further.
 
-709 of the 740 assessed units declare `Origin=AI`. Reading a declaration is the only thing
+712 of the 743 assessed units declare `Origin=AI`. Reading a declaration is the only thing
 that makes it read.

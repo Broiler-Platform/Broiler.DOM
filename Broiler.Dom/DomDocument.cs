@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   32
-// Annotated:        32/32
+// Relevant units:   33
+// Annotated:        33/33
 // Exempt:           6
-// Human-reviewed:   0/32
+// Human-reviewed:   0/33
 // IP risk:          Low
 // Security risk:    Medium
-// Criteria:         22/0
+// Criteria:         23/0
 // Resource impact:  6/10 max
-// Unverified:       32
+// Unverified:       33
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -63,9 +63,14 @@ public sealed class DomDocument : DomNode
     /// <para>
     /// A handler can run script, and script can change the tree. A removal checks again afterwards:
     /// <see cref="DomNode.RemoveChild"/> throws a <c>NotFoundError</c>, as Chromium does, when the node
-    /// is no longer a child of the node removing it, and an insertion that was moving a node throws
-    /// when its reference node has gone. A replace-all removes whatever children there are once the
-    /// handlers have run.
+    /// is no longer a child of the node removing it. A replace-all removes whatever children there are
+    /// once the handlers have run.
+    /// </para>
+    /// <para>
+    /// An insertion that was moving a node checks all of it again, as Chromium does as well. It throws when
+    /// its reference node has gone, and a <c>HierarchyRequestError</c> when the new parent is in the node
+    /// by then. The node has left its old parent in either case. A new parent that a handler has taken into
+    /// another document gets the node there.
     /// </para>
     /// <para>
     /// Raised only for connected nodes: what a host has to do before a removal concerns nodes in a
@@ -85,6 +90,12 @@ public sealed class DomDocument : DomNode
     // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=3A3931
     // Hairs-Human:        PENDING
     internal bool HasMutationSubscribers => Mutated is not null;
+
+    /// <summary>Whether anybody can change the tree while a node is on its way from one place to another.</summary>
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=C08E3B
+    // Hairs-Falsified-If: it is false while somebody listens to Removing or Mutated
+    // Hairs-Human:        PENDING
+    internal bool HasHandlers => HasRemovingHandlers || HasMutationSubscribers;
 
     // Hairs-AI:           Origin=Original; IP=None; Security=Medium; Resources=1; Fingerprint=E11470
     // Hairs-Human:        PENDING
@@ -135,7 +146,7 @@ public sealed class DomDocument : DomNode
         return null;
     }
 
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=0B9C25
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=37E94A
     // Hairs-Falsified-If: adopting a shadow root moves it to another document while its host stays in the old one, where the DOM throws HierarchyRequestError
     // Hairs-Human:        PENDING
     public DomNode AdoptNode(DomNode node)
@@ -144,9 +155,11 @@ public sealed class DomDocument : DomNode
         if (node is DomDocument)
             throw DomException.HierarchyRequest("A document cannot be adopted.");
 
-        var oldDocument = node.OwnerDocument;
         node.ParentNode?.RemoveChild(node);
+        if (node.ParentNode is not null)
+            throw DomException.NotFound(DomNode.MovedOnItsWayMessage);
 
+        var oldDocument = node.OwnerDocument;
         if (ReferenceEquals(oldDocument, this))
             return node;
 
