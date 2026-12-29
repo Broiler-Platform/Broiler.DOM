@@ -253,6 +253,76 @@ public sealed class DomMoveBeforeTests
         Assert.Throws<DomException>(() => body.MoveBefore(fragment, null));
     }
 
+    // An element that is in the document already is its root element or in it, so there is no place for it right in the
+    // document. Chromium refuses all of these, also the root element itself.
+    [Theory(Timeout = 600000)]
+    [InlineData("p", "at the end")]
+    [InlineData("p", "in front of the doctype")]
+    [InlineData("p", "in front of the root")]
+    [InlineData("body", "at the end")]
+    [InlineData("root", "at the end")]
+    [InlineData("root", "in front of the last comment")]
+    [InlineData("root", "in front of the first comment")]
+    [InlineData("root", "in front of the doctype")]
+    [InlineData("root", "in front of the root")]
+    public void Rejects_Moving_An_Element_Into_A_Document(string element, string place)
+    {
+        var document = CreateDocumentWithComments(out var body);
+        var node = element switch
+        {
+            "p" => body.FirstElementChild!,
+            "body" => body,
+            _ => document.DocumentElement!,
+        };
+        var (parent, children, version) = (node.ParentNode, document.ChildNodes.ToArray(), document.Version);
+
+        var error = Assert.Throws<DomException>(() => document.MoveBefore(node, ReferenceFor(document, place)));
+
+        Assert.Equal("HierarchyRequestError", error.Name);
+        Assert.Same(parent, node.ParentNode);
+        Assert.Equal(children, document.ChildNodes);
+        Assert.Equal(version, document.Version);
+    }
+
+    [Theory(Timeout = 600000)]
+    [InlineData("at the end", "doctype first html last inner")]
+    [InlineData("in front of the doctype", "inner doctype first html last")]
+    [InlineData("in front of the root", "doctype first inner html last")]
+    public void Moves_A_Comment_Into_A_Document(string place, string expected)
+    {
+        var document = CreateDocumentWithComments(out var body);
+
+        document.MoveBefore(body.LastChild!, ReferenceFor(document, place));
+
+        Assert.Equal(expected, string.Join(' ', document.ChildNodes.Select(static child => child switch
+        {
+            DomComment comment => comment.Data,
+            DomElement element => element.LocalName,
+            _ => "doctype",
+        })));
+    }
+
+    // <!DOCTYPE html><!--first--><html><body><p></p><!--inner--></body></html><!--last-->
+    private static DomDocument CreateDocumentWithComments(out DomElement body)
+    {
+        var document = CreateHtmlDocument(out body);
+        body.AppendChild(document.CreateElement("p"));
+        body.AppendChild(document.CreateComment("inner"));
+        document.InsertBefore(document.CreateDocumentType("html"), document.DocumentElement);
+        document.InsertBefore(document.CreateComment("first"), document.DocumentElement);
+        document.AppendChild(document.CreateComment("last"));
+        return document;
+    }
+
+    private static DomNode? ReferenceFor(DomDocument document, string place) => place switch
+    {
+        "in front of the doctype" => document.DocumentType,
+        "in front of the first comment" => document.ChildNodes[1],
+        "in front of the root" => document.DocumentElement,
+        "in front of the last comment" => document.LastChild,
+        _ => null,
+    };
+
     [Fact(Timeout = 600000)]
     public void Moves_Character_Data_Nodes()
     {

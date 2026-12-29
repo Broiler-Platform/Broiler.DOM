@@ -666,7 +666,7 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: Inserting an ancestor under one of its descendants changes the tree instead of rejecting the operation before mutation.
 - `Broiler.Dom.DomNode.MoveBefore(DomNode, DomNode?)` in `Broiler.Dom/DomNode.cs` - Security=High, Spec=none cited, `86F5AD`, PENDING
   - Falsified if: Moving a node before a reference in its own parent loses the node or uses the reference index from before detachment.
-- `Broiler.Dom.DomNode.EnsurePreMoveValidity(DomNode, DomNode?)` in `Broiler.Dom/DomNode.cs` - Security=High, Spec=none cited, `BCC591`, PENDING
+- `Broiler.Dom.DomNode.EnsurePreMoveValidity(DomNode, DomNode?)` in `Broiler.Dom/DomNode.cs` - Security=High, Spec=none cited, `0F7F81`, PENDING
   - Falsified if: A proposed move between different ordinary roots is accepted even though the node and destination must share a root.
 - `Broiler.Dom.DomNode.RemoveChild(DomNode)` in `Broiler.Dom/DomNode.cs` - Security=High, Spec=none cited, `12A49C`, PENDING
   - Falsified if: GetElementById still finds an element that was removed, or one inside it

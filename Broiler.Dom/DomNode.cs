@@ -464,9 +464,10 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
     /// The DOM "ensure pre-move validity" steps. Stricter than pre-insert validity in two ways
     /// that matter: the node must <em>already be in the tree</em> (a move has nothing to preserve
     /// otherwise), and it must share this parent's shadow-including root — moving across roots
-    /// would change connectedness, which a move is defined never to do.
+    /// would change connectedness, which a move is defined never to do. So no element can move right
+    /// into a document: it is that document's element already, or inside of it.
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=2; Fingerprint=BCC591
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=2; Fingerprint=0F7F81
     // Hairs-Falsified-If: A proposed move between different ordinary roots is accepted even though the node and destination must share a root.
     // Hairs-Human:        PENDING
     private void EnsurePreMoveValidity(DomNode node, DomNode? referenceNode)
@@ -493,6 +494,9 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
 
         if (this is DomDocument && node is DomText)
             throw DomException.HierarchyRequest("Text nodes cannot be direct children of a document.");
+
+        if (this is DomDocument && node is DomElement)
+            throw DomException.HierarchyRequest("A document can contain only one element and one document type.");
     }
 
     // Chromium's words for a removal whose node a DomDocument.Removing handler moved first.
