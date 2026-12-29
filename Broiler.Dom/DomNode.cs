@@ -288,17 +288,18 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
     // Hairs-Human:        PENDING
     public bool IsConnected => GetRootNode(composed: true) is DomDocument;
 
-    // The DOM's "in a document tree": connected, and not only through a shadow host. The walks that keep
-    // the document's id index visit every node that enters or leaves the tree, and set this on the way.
-    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=472E25
+    // Whether the document's id index covers this node. It does while there is one and the node is in what the
+    // DOM calls a document tree: connected, and not only through a shadow host. The walks that keep the index
+    // visit every node that enters or leaves the tree, and set this on the way.
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=CC44D2
     // Hairs-Human:        PENDING
-    internal bool IsInDocumentTree { get; set; } = nodeType == DomNodeType.Document;
+    internal bool IsIndexed { get; set; } = nodeType == DomNodeType.Document;
 
     // Hairs-AI:           Origin=Original; IP=None; Security=Medium; Resources=4; Fingerprint=1A832B
     // Hairs-Human:        PENDING
     public DomNode AppendChild(DomNode node) => InsertBefore(node, null);
 
-    // Hairs-AI:           Origin=Original; IP=Low; Security=High; Resources=5; Fingerprint=619634
+    // Hairs-AI:           Origin=Original; IP=Low; Security=High; Resources=5; Fingerprint=880ACF
     // Hairs-Falsified-If: Inserting an ancestor under one of its descendants changes the tree instead of rejecting the operation before mutation.
     // Hairs-Human:        PENDING
     public DomNode InsertBefore(DomNode node, DomNode? referenceNode)
@@ -333,14 +334,14 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
             return node;
 
         var document = OwnerDocument;
-        var staysInDocument = false;
+        var staysIndexed = false;
         if (node.ParentNode is not null || !ReferenceEquals(node.OwnerDocument, document))
         {
             // A node that only moves within the document stays in the id index, with all that is in it. But anybody
             // who hears of its removal must not find it any more.
             var hasHandlers = document.HasHandlers || node.OwnerDocument.HasHandlers;
-            staysInDocument = !hasHandlers && IsInDocumentTree && node.IsInDocumentTree && ReferenceEquals(node.OwnerDocument, document);
-            node.ParentNode?.DetachChild(node, staysInDocument);
+            staysIndexed = !hasHandlers && IsIndexed && node.IsIndexed && ReferenceEquals(node.OwnerDocument, document);
+            node.ParentNode?.DetachChild(node, staysIndexed);
             document = AdoptOnItsWay(node);
 
             // Taking the node from its old parent can run script (DomDocument.Removing), and script can change the
@@ -359,7 +360,7 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
         var previousSibling = index > 0 ? Children[index - 1] : null;
         LinkChild(index, node);
 
-        if (IsInDocumentTree && !staysInDocument)
+        if (IsIndexed && !staysIndexed)
             document.IndexSubtree(node);
 
         MarkChanged();
@@ -504,15 +505,15 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
     // Hairs-Human:        PENDING
     internal const string MovedOnItsWayMessage = "The node has got another parent since it left the old one. Perhaps it was moved by a handler that heard of its removal?";
 
-    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=4; Fingerprint=6E9D78
+    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=4; Fingerprint=12A49C
     // Hairs-Falsified-If: GetElementById still finds an element that was removed, or one inside it
     // Hairs-Human:        PENDING
-    public DomNode RemoveChild(DomNode child) => DetachChild(child, staysInDocument: false);
+    public DomNode RemoveChild(DomNode child) => DetachChild(child, staysIndexed: false);
 
-    // Hairs-AI:           Origin=Original; IP=Low; Security=High; Resources=4; Fingerprint=EA4044
+    // Hairs-AI:           Origin=Original; IP=Low; Security=High; Resources=4; Fingerprint=264A1D
     // Hairs-Falsified-If: After a removal callback reparents the target, removal proceeds against the original parent child list.
     // Hairs-Human:        PENDING
-    private DomNode DetachChild(DomNode child, bool staysInDocument)
+    private DomNode DetachChild(DomNode child, bool staysIndexed)
     {
         ArgumentNullException.ThrowIfNull(child);
 
@@ -535,7 +536,7 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
         var previousSibling = child.PreviousSibling;
         var nextSibling = child.NextSibling;
 
-        if (IsInDocumentTree && !staysInDocument)
+        if (IsIndexed && !staysIndexed)
             document.UnindexSubtree(child);
 
         _children!.RemoveAt(child.IndexInParent);
@@ -843,7 +844,7 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
     /// queues one. That record's removed nodes all sat at index 0 with no siblings left, which is
     /// the shape live ranges and node iterators already resolve exactly as per-child removal would.
     /// </summary>
-    // Hairs-AI:           Origin=Original; IP=Low; Security=High; Resources=5; Fingerprint=D54620
+    // Hairs-AI:           Origin=Original; IP=Low; Security=High; Resources=5; Fingerprint=C4F7B2
     // Hairs-Falsified-If: Replacing all children removes them from the child list but leaves a removed node pointing to this parent or indexed in its document.
     // Hairs-Human:        PENDING
     private void ReplaceAllChildren(DomNode? node)
@@ -865,16 +866,17 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
         if (this is DomDocument && node is DomDocumentFragment replacement)
             ValidateDocumentChildren(replacement.ChildNodes);
 
-        var isIndexed = IsInDocumentTree;
         var removed = Children.ToArray();
 
+        // All of them before one leaves: this can drop the index, which goes through the whole tree.
         foreach (var child in removed)
         {
-            if (isIndexed)
+            if (IsIndexed)
                 document.UnindexSubtree(child);
-        
-            child.SetParent(null);
         }
+
+        foreach (var child in removed)
+            child.SetParent(null);
 
         _children?.Clear();
 
@@ -889,7 +891,7 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
             {
                 LinkChild(Children.Length, child);
             
-                if (isIndexed)
+                if (IsIndexed)
                     document.IndexSubtree(child);
             }
             
@@ -899,7 +901,7 @@ public abstract partial class DomNode(DomNodeType nodeType, DomDocument? ownerDo
         {
             LinkChild(0, node);
             
-            if (isIndexed)
+            if (IsIndexed)
                 document.IndexSubtree(node);
             
             added = [node];
