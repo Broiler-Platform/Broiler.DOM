@@ -286,8 +286,12 @@ public sealed class DomElementAttributeTests
         Assert.False(element.HasAttributes);
     }
 
-    [Fact(Timeout = 600000)]
-    public void Reading_An_Element_And_Toggling_An_Attribute_Allocate_Nothing()
+    [Theory(Timeout = 600000)]
+    [InlineData(DomNamespaces.Html, 0)]
+    [InlineData(DomNamespaces.Html, 40)]
+    [InlineData(DomNamespaces.Svg, 0)]
+    [InlineData(DomNamespaces.Svg, 40)]
+    public void Reading_An_Element_And_Toggling_An_Attribute_Allocate_Nothing(string elementNamespace, int otherAttributes)
     {
         // Selector matching asks these of every element, and Broiler.CSS pins that they cost no memory.
         // Measured on the second call, long before the JIT optimizes one: code it has optimized can do
@@ -295,11 +299,14 @@ public sealed class DomElementAttributeTests
         var document = new DomDocument();
         var parent = document.CreateElement("p");
         document.AppendChild(parent);
-        var element = document.CreateElement("input");
+        var element = document.CreateElementNS(elementNamespace, "input");
         parent.Append(document.CreateElement("b"), element, document.CreateElement("i"));
+        for (var i = 0; i < otherAttributes; i++)
+            element.SetAttribute("other" + i, "");
         element.SetAttribute("type", "checkbox");
         element.SetAttribute("disabled", "");
-        element.SetAttributeNS(DomNamespaces.XLink, "xlink:href", "#a");
+        var href = new DomName(DomNamespaces.XLink, "xlink:href");
+        element.SetAttribute(href, "#a");
 
         (string What, Func<object?> Do)[] operations =
         [
@@ -320,6 +327,12 @@ public sealed class DomElementAttributeTests
             {
                 element.RemoveAttribute("disabled");
                 element.SetAttribute("disabled", "");
+                return element;
+            }),
+            ("toggling, namespaced", () =>
+            {
+                element.RemoveAttribute("xlink:href");
+                element.SetAttribute(href, "#a");
                 return element;
             }),
         ];

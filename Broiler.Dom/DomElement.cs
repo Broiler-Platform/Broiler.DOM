@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   51
-// Annotated:        51/51
-// Exempt:           14
-// Human-reviewed:   0/51
+// Relevant units:   57
+// Annotated:        57/57
+// Exempt:           16
+// Human-reviewed:   0/57
 // IP risk:          Low
 // Security risk:    Medium
-// Criteria:         37/0
+// Criteria:         42/0
 // Resource impact:  4/10 max
-// Unverified:       51
+// Unverified:       57
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -147,7 +147,6 @@ public class DomElement : DomNode
 
         private DomAttribute[] _items = [];
         private bool _isListed; // whether a list may be going on over _items
-        private Dictionary<(string? NamespaceUri, string LocalName), int>? _index;
 
         // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=D11711
         // Hairs-Human:        PENDING
@@ -163,6 +162,12 @@ public class DomElement : DomNode
         }
 
         public int Count { get; private set; }
+
+        /// <summary>
+        /// Where the attributes are, by their names. Null while there are few, and also in a copy and after one in
+        /// the middle was removed, until the next is added. They are looked for in <see cref="Items"/> then.
+        /// </summary>
+        public AttributeIndex? Index { get; private set; }
 
         /// <summary>The attributes, for a caller that changes none of them while it reads.</summary>
         // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=36EA0F
@@ -196,13 +201,13 @@ public class DomElement : DomNode
         public DomAttribute this[(string? NamespaceUri, string LocalName) key] =>
             TryGetValue(key, out var attribute) ? attribute : throw new KeyNotFoundException($"There is no attribute '{key.LocalName}'.");
 
-        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=16925B
+        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=853E97
         // Hairs-Falsified-If: an attribute is found by its local name in another namespace than its own
         // Hairs-Human:        PENDING
         private int IndexOf((string? NamespaceUri, string LocalName) key)
         {
-            if (_index is not null)
-                return _index.TryGetValue(key, out var at) ? at : -1;
+            if (Index is not null)
+                return Index.Find(key);
 
             var items = Items;
             for (var i = 0; i < items.Length; i++)
@@ -230,7 +235,7 @@ public class DomElement : DomNode
             return at >= 0;
         }
 
-        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=3; Fingerprint=6F0E3C
+        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=3; Fingerprint=3574DD
         // Hairs-Falsified-If: an attribute that gets a new value is listed in another place than before
         // Hairs-Human:        PENDING
         public void Set((string? NamespaceUri, string LocalName) key, DomAttribute attribute)
@@ -238,7 +243,11 @@ public class DomElement : DomNode
             var at = IndexOf(key);
             if (at >= 0)
             {
+                // The key is the same, but SetAttributeNS can give an attribute another prefix, and so another name.
+                var isRenamed = _items[at].QualifiedName != attribute.QualifiedName;
                 _items[at] = attribute;
+                if (isRenamed && Index is not null)
+                    BuildIndex();
                 return;
             }
 
@@ -246,22 +255,22 @@ public class DomElement : DomNode
                 Array.Resize(ref _items, Count < 4 ? Count + 1 : Count * 2);
 
             _items[Count++] = attribute;
-            if (_index is not null)
-                _index.Add(key, Count - 1);
+            if (Index is not null)
+                Index.AddLast(attribute, Count - 1);
             else if (Count > LongestUnindexed)
                 BuildIndex();
         }
 
-        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=3; Fingerprint=C38925
+        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=3; Fingerprint=58CE0C
         // Hairs-Human:        PENDING
         private void BuildIndex()
         {
-            _index = new(_items.Length);
+            Index = new(_items.Length);
             for (var i = 0; i < Count; i++)
-                _index.Add((_items[i].NamespaceUri, _items[i].LocalName), i);
+                Index.AddLast(_items[i], i);
         }
 
-        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=3; Fingerprint=2D7E4A
+        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=3; Fingerprint=F2753D
         // Hairs-Falsified-If: removing an attribute while the attributes are listed makes the list skip one or show one twice
         // Hairs-Human:        PENDING
         public bool Remove((string? NamespaceUri, string LocalName) key, out DomAttribute attribute)
@@ -283,9 +292,9 @@ public class DomElement : DomNode
             // The places in the index stay right only when the last one goes. It is built again when it is
             // worth it, with the next attribute added.
             if (at == Count - 1)
-                _index?.Remove(key);
+                Index?.RemoveLast(attribute, at);
             else
-                _index = null;
+                Index = null;
 
             Array.Copy(_items, at + 1, _items, at, --Count - at);
             _items[Count] = default;
@@ -306,6 +315,78 @@ public class DomElement : DomNode
         // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=CA4912
         // Hairs-Human:        PENDING
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
+    /// <summary>
+    /// Where the attributes of an element with many of them are: by their key, which is the namespace and the local
+    /// name, and by the qualified name, for those that <see cref="FindAttributeByName"/> finds by that instead.
+    /// </summary>
+    /// <remarks>
+    /// Several attributes can have the same qualified name, and the first of them is found. They are added and
+    /// removed at the end only, so that one stays the first, and once it goes there is no other.
+    /// </remarks>
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.9; IP=None; Security=Medium; Resources=3; Fingerprint=67EC81
+    // Hairs-Falsified-If: a name finds another attribute on an element with 17 attributes than on its clone, which has no index
+    // Hairs-Human:        PENDING
+    private sealed class AttributeIndex(int capacity)
+    {
+        private readonly Dictionary<(string? NamespaceUri, string LocalName), int> _byKey = new(capacity);
+
+        // The first attribute of each qualified name, in ASCII lowercase, among those that a name does not find by
+        // their key: the ones in a namespace and the ones with a capital in their name. Few elements have any.
+        // Those with a capital are kept apart: they are found after the others, and not on an HTML element.
+        private Dictionary<(string Lowered, bool HasCapital), int>? _byName;
+
+        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=43B413
+        // Hairs-Human:        PENDING
+        public int Find((string? NamespaceUri, string LocalName) key) => _byKey.TryGetValue(key, out var at) ? at : -1;
+
+        /// <summary>
+        /// Where the attribute is that <paramref name="lowered"/>, a name in ASCII lowercase, finds when it is the
+        /// key of none, or -1. One with a capital in its name is found only if <paramref name="ignoreCase"/>.
+        /// </summary>
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.9; IP=None; Security=Medium; Resources=1; Fingerprint=3916A2
+        // Hairs-Falsified-If: asking an element with 10,000 attributes for one that it does not have goes through all of them
+        // Hairs-Human:        PENDING
+        public int FindBesidesKey(string lowered, bool ignoreCase) =>
+            _byName is not null &&
+            (_byName.TryGetValue((lowered, false), out var at) || ignoreCase && _byName.TryGetValue((lowered, true), out at))
+                ? at
+                : -1;
+
+        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=34D485
+        // Hairs-Falsified-If: of two attributes with the same qualified name in different namespaces, the second is found by it
+        // Hairs-Human:        PENDING
+        public void AddLast(DomAttribute attribute, int at)
+        {
+            _byKey.Add((attribute.NamespaceUri, attribute.LocalName), at);
+            if (NameBesidesKey(attribute) is { } name)
+                (_byName ??= []).TryAdd(name, at);
+        }
+
+        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=7D0F22
+        // Hairs-Falsified-If: when the second of two attributes with the same qualified name is removed, that name does not find the first any more
+        // Hairs-Human:        PENDING
+        public void RemoveLast(DomAttribute attribute, int at)
+        {
+            _byKey.Remove((attribute.NamespaceUri, attribute.LocalName));
+            if (NameBesidesKey(attribute) is { } name && _byName![name] == at)
+                _byName.Remove(name);
+        }
+
+        // Null for an attribute that its name finds by the key, and for a default DomName, which nothing finds.
+        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=4F8EC3
+        // Hairs-Falsified-If: an element with an attribute under a default DomName throws when it gets its seventeenth
+        // Hairs-Human:        PENDING
+        private static (string Lowered, bool HasCapital)? NameBesidesKey(DomAttribute attribute)
+        {
+            if (attribute.QualifiedName is not { } name)
+                return null;
+
+            var lowered = DomNameComparer.ToAsciiLower(name);
+            var hasCapital = lowered != name;
+            return hasCapital || attribute.NamespaceUri is not null ? (lowered, hasCapital) : null;
+        }
     }
 
     // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=4; Fingerprint=0D34FC
@@ -380,7 +461,7 @@ public class DomElement : DomNode
     /// script-built SVG element is still stored lowercase.
     /// </para>
     /// </remarks>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.9; IP=Low; Security=Medium; Resources=2; Fingerprint=4DE9FA
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.9; IP=Low; Security=Medium; Resources=2; Fingerprint=491CAA
     // Hairs-Falsified-If: on an SVG element holding a viewBox attribute, GetAttribute("viewBox") returns null, or on an element holding an XLink-namespace href GetAttribute("xlink:href") returns null
     // Hairs-Human:        PENDING
     private DomAttribute? FindAttributeByName(string qualifiedName)
@@ -394,6 +475,10 @@ public class DomElement : DomNode
             return attribute;
 
         var foreign = !string.Equals(NamespaceUri, DomNamespaces.Html, StringComparison.Ordinal);
+        // Among many attributes, the index knows which one the loop below would find.
+        if (_attributes.Index is { } index)
+            return index.FindBesidesKey(lowered, ignoreCase: foreign) is >= 0 and var at ? _attributes.Items[at] : null;
+
         DomAttribute? caseless = null;
         foreach (ref readonly var candidate in _attributes.Items)
         {
