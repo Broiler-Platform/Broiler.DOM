@@ -35,19 +35,16 @@ public static class HtmlFragmentParsing
     /// names are trimmed of ASCII white space and converted to ASCII lower case.
     /// </summary>
     /// <remarks>
-    /// Other white space is a part of the name. A U+00A0 right after the <c>svg</c> of a tag makes an unknown element
-    /// of it, and what is parsed for that element is not the content of an <c>svg</c>.
+    /// Any other space belongs to the name. The markup <c>&lt;svg &gt;</c> with a no-break space (U+00A0) in it makes an
+    /// unknown element, and what is parsed for that is not the content of an <c>svg</c>.
     /// </remarks>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=65FFC3
-    // Hairs-Falsified-If: a padded or upper-case text-only name such as ' TEXTAREA ' normalises to a name that no longer selects the text state, or a name that ends in U+00A0 to the one without it
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=59BAFD
+    // Hairs-Falsified-If: a padded or upper-case text-only name such as ' TEXTAREA ' normalises to a name that no longer selects the text state, or svg and U+00A0 to svg
     // Hairs-Human:        PENDING
     public static string NormalizeContextTag(string? contextTag)
     {
-        if (string.IsNullOrWhiteSpace(contextTag))
-            return "div";
-
-        var trimmed = contextTag.Trim('\t', '\n', '\f', '\r', ' ');
-        if (trimmed.StartsWith('#'))
+        var trimmed = contextTag?.Trim('\t', '\n', '\f', '\r', ' ');
+        if (string.IsNullOrEmpty(trimmed) || trimmed.StartsWith('#'))
             return "div";
 
         return DomNameComparer.ToAsciiLower(trimmed);

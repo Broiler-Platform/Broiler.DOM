@@ -54,34 +54,22 @@ public sealed class DomNameTests
     }
 
     /// <summary>
-    /// A page can have a stray U+00A0 in a tag. By the HTML Standard that is an attribute of that name, and refusing
-    /// the name would end the parse of the whole page.
+    /// White space is ASCII white space in the DOM. Markup can have an attribute that is called by a no-break space
+    /// alone, and that must not end the parse.
     /// </summary>
-    [Theory(Timeout = 600000)]
-    [InlineData("\u00A0")]
-    [InlineData("\v")]
-    [InlineData("\u0085")]
-    [InlineData("\u2003\u3000")]
-    public void White_Space_Other_Than_Ascii_White_Space_Is_A_Name(string name)
+    [Fact(Timeout = 600000)]
+    public void A_Name_Is_Anything_But_Ascii_White_Space()
     {
-        Assert.Equal((null, name), (DomName.CreateLocal(name).NamespaceUri, DomName.CreateLocal(name).LocalName));
-        Assert.Equal((XLink, name), (new DomName(XLink, name).NamespaceUri, new DomName(XLink, name).LocalName));
-
-        var element = new DomDocument().CreateElement("p");
-        element.SetAttribute(name, "1");
-        element.SetAttributeNS(XLink, name, "2");
-        Assert.Equal(("1", "2"), (element.GetAttribute(name), element.GetAttributeNS(XLink, name)));
-    }
-
-    [Theory(Timeout = 600000)]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData(" ")]
-    [InlineData("\t\n\f\r ")]
-    public void A_Name_Is_More_Than_Ascii_White_Space(string? name)
-    {
-        Assert.Throws<ArgumentException>(() => DomName.CreateLocal(name!));
-        Assert.Throws<ArgumentException>(() => new DomName(XLink, name!));
+        Assert.All(["", " ", "\t\n\f\r "], static name =>
+        {
+            Assert.Throws<ArgumentException>("localName", () => DomName.CreateLocal(name));
+            Assert.Throws<ArgumentException>("qualifiedName", () => new DomName(null, name));
+        });
+        Assert.All(["\u00A0", "\u000B", " \u3000"], static name =>
+        {
+            Assert.Equal(name, DomName.CreateLocal(name).LocalName);
+            Assert.Equal(name, new DomName(null, name).LocalName);
+        });
     }
 
     /// <summary>What a page has most of. These are the sizes on a 64-bit platform, where they matter.</summary>

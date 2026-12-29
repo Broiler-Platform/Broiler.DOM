@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   28
-// Annotated:        28/28
+// Relevant units:   27
+// Annotated:        27/27
 // Exempt:           4
-// Human-reviewed:   0/28
+// Human-reviewed:   0/27
 // IP risk:          Low
 // Security risk:    High
 // Criteria:         22/18
 // Resource impact:  3/10 max
-// Unverified:       28
+// Unverified:       27
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -492,14 +492,6 @@ public sealed partial class HtmlDocumentParser
         var shown = string.Join(", ", names.Take(5).Select(name => $"<{name}>"));
         return names.Count > 5 ? $"{shown} and {names.Count - 5} more" : shown;
     }
-
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=E1A4A8
-    // Hairs-Human:        PENDING
-    private static string TrailingSolidusMessage(string tag) =>
-        tag is "title"
-            ? "<title/> is not a void element: the '/' is ignored and the title stays open."
-            : $"<{tag}/> is not a void element: a browser ignores the '/' and leaves the element open, where this " +
-              "parser closes it at once, so the content after it can end up in a different parent.";
 
     // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=EDC480
     // Hairs-Human:        PENDING

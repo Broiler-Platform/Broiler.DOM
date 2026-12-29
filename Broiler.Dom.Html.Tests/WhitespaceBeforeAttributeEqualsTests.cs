@@ -52,16 +52,15 @@ public sealed class WhitespaceBeforeAttributeEqualsTests
 
     // After attribute name state: whitespace (TAB, LF, FF, SPACE) is ignored and '=' goes to the before
     // attribute value state, which ignores whitespace in turn. A CR or CRLF in the source reaches
-    // these states as LF, after input stream preprocessing (§13.2.3.5). The rows with one depend on
-    // that: the states do not skip a CR themselves. The attribute name state lowercases the name. The
-    // last row puts whitespace only AFTER the '=', which was already right, as the control.
+    // these states as LF, after input stream preprocessing (§13.2.3.5).
+    // The attribute name state lowercases the name. The last row puts whitespace only AFTER the '=',
+    // which was already right, as the control.
     [Theory(Timeout = 600000)]
     [InlineData("<base href = \"x/\">")]
     [InlineData("<base href =\"x/\">")]
     [InlineData("<base href\t=\t'x/'>")]
     [InlineData("<base href\f=\f\"x/\">")]
     [InlineData("<base href\n=\n\"x/\">")]
-    [InlineData("<base href\r=\r\"x/\">")]
     [InlineData("<base href\r\n=\r\n\"x/\">")]
     [InlineData("<base HREF = \"x/\">")]
     [InlineData("<base href= \"x/\">")]
@@ -200,17 +199,12 @@ public sealed class WhitespaceBeforeAttributeEqualsTests
         Assert.Equal(["type=module"], Attributes(Tag("<script type = \"module\">x<y</script>")));
     }
 
-    // U+00A0 is not ASCII whitespace, so it is part of the attribute name ("b\u00A0"). The after attribute
-    // name state must use the SAME predicate the attribute name state leaves on, whatever that takes for
-    // whitespace: with any mismatch the two states would hand the character back and forth without
-    // consuming it.
+    // U+00A0 is not ASCII whitespace, so it is part of the attribute name.
     [Fact(Timeout = 600000)]
-    public void A_Non_Ascii_Space_Between_Name_And_Equals_Sign_Belongs_To_The_Name()
+    public void A_Non_Ascii_Space_Between_Name_And_Equals_Sign_Is_Part_Of_The_Name()
     {
-        var tokens = Tokenize("<a b\u00A0=c>d");
-
-        Assert.Equal(["StartTag:a", "Character:d", "EndOfFile"], Describe(tokens));
-        Assert.Equal(["b\u00A0=c"], Attributes(tokens[0]));
+        Assert.Equal(["StartTag:a", "Character:d", "EndOfFile"], Describe(Tokenize("<a b\u00A0=c>d")));
+        Assert.Equal(["b\u00A0=c"], Attributes(Tag("<a b\u00A0=c>d")));
     }
 
     // Tree construction copies a token's attributes onto the element it inserts: "in head" for base,

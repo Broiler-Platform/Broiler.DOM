@@ -33,12 +33,12 @@ public readonly record struct DomName
     // Hairs-Human:        PENDING
     private sealed record PrefixedName(string Prefix, string LocalName, string QualifiedName);
 
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=D5B059
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=1CBB02
     // Hairs-Falsified-If: an unprefixed name other than xmlns, such as foo, is accepted in the XMLNS namespace instead of raising NamespaceError
     // Hairs-Human:        PENDING
     public DomName(string? namespaceUri, string qualifiedName)
     {
-        if (IsMissing(qualifiedName))
+        if (IsBlank(qualifiedName))
             throw new ArgumentException("A qualified name is required.", nameof(qualifiedName));
 
         var separator = qualifiedName.IndexOf(':');
@@ -111,32 +111,24 @@ public readonly record struct DomName
     /// rejects a colon; only <c>createElementNS</c> does namespace-aware validation
     /// (the constructor above).
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=8489CA
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=208A75
     // Hairs-Falsified-If: a local name holding a colon, such as xlink:href, is split into a prefix and a local name instead of being kept whole
     // Hairs-Human:        PENDING
     public static DomName CreateLocal(string? namespaceUri, string localName)
     {
-        if (IsMissing(localName))
+        if (IsBlank(localName))
             throw new ArgumentException("A local name is required.", nameof(localName));
 
         return new DomName(namespaceUri, localName, Unsplit.Name);
     }
 
-    // A name needs a character that is not ASCII white space, and any other will do. A page can have a U+00A0 on
-    // its own in a tag, which is an attribute of that name to the HTML Standard, and it must not end the parse.
-    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=CB1974
-    // Hairs-Falsified-If: a parse throws for a tag that has an attribute named U+00A0 or U+000B, or an attribute can be named by a space
+    // White space is ASCII white space in the DOM. A no-break space on its own in a tag is the name of an
+    // attribute, and the parser has to get one.
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.9; IP=None; Security=Medium; Resources=1; Fingerprint=45889E
+    // Hairs-Falsified-If: U+00A0 is blank, so the parse of a page with one on its own in a tag ends in an exception, or a space is not
     // Hairs-Human:        PENDING
-    private static bool IsMissing(string? name)
-    {
-        foreach (var c in name.AsSpan())
-        {
-            if (c is not ('\t' or '\n' or '\f' or '\r' or ' '))
-                return false;
-        }
-
-        return true;
-    }
+    private static bool IsBlank(string? name) =>
+        string.IsNullOrWhiteSpace(name) && string.IsNullOrEmpty(name?.Trim('\t', '\n', '\f', '\r', ' '));
 
     public string? NamespaceUri { get; }
 

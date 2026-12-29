@@ -335,7 +335,7 @@ public sealed partial class HtmlDocumentParser
     /// decodes to U+000D. A <c>&lt;?xml ...?&gt;</c> produces no token here at all (the spec's bogus
     /// comment would be a comment token), so it keeps the mode either way.
     /// <para>
-    /// The answer is only as good as the token stream, and one tokenizer departure reaches it. Whitespace
+    /// The answer is only as good as the token stream, and a tokenizer departure reaches it. Whitespace
     /// spelled as <c>&amp;Tab;</c> or <c>&amp;NewLine;</c> is text here, so it ends the mode where the
     /// Standard's ignored whitespace would not: the names are outside the platform's table, which stays
     /// the platform's. A DOCTYPE after it is ignored.

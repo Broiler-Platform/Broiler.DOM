@@ -216,7 +216,7 @@ public static class HtmlSerializer
         public readonly bool RawText = rawText;
     }
 
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.3; IP=Low; Security=High; Resources=4; Fingerprint=3B357D
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.3; IP=Low; Security=High; Resources=4; Fingerprint=E83C45
     // Hairs-Falsified-If: a text child of an SVG-namespace style element built through the DOM, such as <img src=x onerror=f()>, is written unescaped, so a spec parser reading the output again creates an img element
     // Hairs-Human:        PENDING
     private static void Append<TNode>(TNode root, HtmlSerializationAdapter<TNode> adapter, HtmlSerializationOptions options, StringBuilder builder, int depth)
@@ -262,7 +262,7 @@ public static class HtmlSerializer
             if (kind == HtmlSerializationNodeKind.DocumentType)
             {
                 var name = adapter.GetName(node);
-                builder.Append("<!DOCTYPE ").Append(string.IsNullOrWhiteSpace(name) ? "html" : name).Append('>');
+                builder.Append("<!DOCTYPE ").Append(string.IsNullOrEmpty(name) ? "html" : name).Append('>');
                 continue;
             }
 

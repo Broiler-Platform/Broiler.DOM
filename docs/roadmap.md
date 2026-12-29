@@ -294,9 +294,9 @@ fix once the package is bumped.
   leaves the text only when it is the appropriate one: the same name in any ASCII case,
   then tab, LF, FF, space, `/`, or `>`. Script text uses the same test now, so
   `</script\v>` no longer ends a script. Tokenized on its own, the switch is still keyed by
-  tag name, so a token scan reads `<svg><title>` as RCDATA and `<svg><style>` as RAWTEXT,
-  and it does not apply to a self-closing start tag. A parse asks the tree builder first
-  (next item).
+  tag name, so a token scan reads `<svg><title>` as RCDATA and `<svg><style>` as RAWTEXT.
+  Only a `<title/>`, a `<style/>` and a `<script/>` do not switch while an `<svg>` or a `<math>`
+  is open. A parse asks the tree builder first (next item).
 - `HtmlDocumentParser` builds foreign content (HTML §13.2.6.5): `<svg>` and `<math>` and
   their descendants are created in the SVG and MathML namespaces, with the SVG tag names in
   their camel case (`foreignObject`, `linearGradient`, …), the SVG and MathML attribute
@@ -452,23 +452,32 @@ fix once the package is bumped.
     this parser, and `HtmlTag` first: with `HtmlParser` alone, the copy would throw for `É` and `é` too.
   - HtmlBridge lower-cases the names of elements itself, with `ToLowerInvariant`, in about thirty places. It
     still gives the unknown element the properties of a `link` (`NodeInterfaces.cs`).
-- A tag begins at an ASCII letter, and only tab, line feed, form feed and space divide it (HTML §13.2.5). Any
-  letter used to begin one, and any Unicode white space to divide it. `<é onclick=f()>` was an element with a
-  handler, where a browser has text. So was `<p a\u00A0onclick=f()>`, where a browser has one attribute with a
-  no-break space in its name. A filter that had read the markup by the Standard before had let both pass. For
-  the consumers this means:
-  - `</é>` is a comment. It was an end tag, after which a DOCTYPE did not count.
-  - A name can have a no-break space in it, or be nothing else: `<p \u00A0>` has an attribute named U+00A0, as
-    in a browser. `DomName` refused such a name and takes it now. No consumer may refuse one or trim it.
-  - `<!DOCTYPE html\u00A0>` is not named `html`, which is quirks mode. A DOCTYPE with a no-break space in front
-    of `PUBLIC` or of the identifier has no identifier now. In a browser that is quirks mode too, by the
-    force-quirks flag. There is no such flag here, so an HTML 4.0 page with that mistake is in standards mode.
-  - HtmlBridge reads the `nonce` of a script with this tokenizer (`ExtractNonceFromAttributes`). One behind a
-    no-break space no longer counts. The remarks there still say that any Unicode white space divides
-    attributes.
-  - `Broiler.Cli` finds scripts and their `src` with regular expressions (`CaptureService.cs`), whose `\s`
-    takes a no-break space for white space. It still loads `x.js` for `<script a\u00A0src=x.js>`, which has no
-    `src` in a browser or in this parser. `HtmlScriptScanner` reads it right.
+- White space in a tag and in a DOCTYPE is tab, line feed, form feed and space, and a tag begins with one of the
+  letters A to Z (HTML §13.2.5). The tokenizer went by `char.IsWhiteSpace` and `char.IsLetter`, which take many
+  more. In `<p title=x onclick=f()>` with a no-break space (U+00A0) in front of `onclick`, a browser reads all
+  of the rest as the title, and here it was a title and a handler. `<é onclick=f()>` is text, and was an
+  element with a handler. A page that has such a space between two attributes loses the second one, as in a
+  browser: its name begins with the space now. A consumer sees names with such characters in them, and also
+  names that are one of these spaces alone, which `DomName.CreateLocal` takes. It must not go by
+  `string.IsNullOrWhiteSpace` to find out whether there is a name.
+- An `=` where the name of an attribute begins is the first character of the name (HTML §13.2.5.32). It was
+  dropped, and what follows it was taken for a value, so `<p ="a"onclick=f()>` had an `onclick`. A browser reads
+  `="a"onclick` as one name, and so does the tokenizer now.
+- The end tag that ends a text element is read as any other tag (HTML §13.2.5.11, §13.2.5.14 and §13.2.5.17). It
+  used to end at the first `>`, also at one in the quotes of an attribute, so what follows that one in
+  `</style x="><img onerror=f()>">` became markup, where a browser drops it with the tag.
+- A script can have another one in it (HTML §13.2.5.15 to §13.2.5.31). Between a `<!--` in a script and the next
+  `-->`, a `<script>` takes the next `</script>` for itself. The first `</script>` used to end the outer script in
+  any case, so the image in `<script><!--<script></script><img onerror=f()></script>` was an element.
+  `HtmlScriptScanner` finds one script there now, where it found one that ends too early.
+- A `/>` closes an element in SVG and MathML only (HTML §13.2.6). On an HTML element it has no effect, so
+  `<a href="…"/>FAQ</a>` is a link with a text, and what follows a `<style/>`, a `<title/>` or a `<template/>` is in
+  that element. It used to close every element at once, as in XML: the link was empty, and an image with a
+  handler after a `<style/>` was an element. 18 of 258 real pages have such a tag. The scans of the source
+  follow, so `HtmlScriptScanner` no longer finds the script in `<style/><script>…</script></style>`.
+  - A consumer that gives XHTML to this parser gets the tree now that a browser makes of the file as
+    `text/html`. A `<div/>` there has to be written as `<div></div>`, or closed before the parse.
+  - A consumer that reads `HtmlToken.SelfClosing` must not take it for the end of an HTML element.
 
 **API:**
 
