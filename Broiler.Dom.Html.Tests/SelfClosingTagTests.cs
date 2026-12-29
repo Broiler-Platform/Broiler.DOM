@@ -144,7 +144,6 @@ public sealed class SelfClosingTagTests
     [InlineData("<svg><foreignObject>x</foreignObject><title/></svg>")]
     [InlineData("<svg><svg><title/></svg><title/></svg>")]
     [InlineData("<math><mi>x</mi><title/></math>")]
-    [InlineData("<svg><title/>")]
     public void A_Scan_Reads_On_After_A_Self_Closing_Svg_Title_Or_Style(string icon)
     {
         Assert.Equal(["f()"], Scripts($"{icon}<script>f()</script>"));
@@ -152,8 +151,7 @@ public sealed class SelfClosingTagTests
     }
 
     /// <summary>
-    /// Where the tags leave a doubt, the scan takes the element for HTML. It would find a script otherwise that is
-    /// text in a browser, as in each of these.
+    /// The tags alone do not say whether the <c>&lt;title/&gt;</c> is HTML in these. It is, so the script is its text.
     /// </summary>
     [Theory(Timeout = 600000)]
     [InlineData("<svg></svg>")]
@@ -171,7 +169,7 @@ public sealed class SelfClosingTagTests
     [InlineData("<math><annotation-xml encoding='text/html'>")]
     [InlineData("<svg><style><p></style>")]
     [InlineData("<svg><title><b></title>")]
-    public void A_Scan_In_Doubt_Takes_The_Element_For_Html(string before)
+    public void A_Scan_Knows_When_The_Element_Is_Html(string before)
     {
         var html = $"{before}<title/><script>f()</script></title>";
 

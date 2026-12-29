@@ -19,12 +19,12 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 | Files scanned | 47 |
 | Files not covered | 0 |
 | Files carrying an annotation | 47 |
-| Code units | 900 |
-| Relevant | 695 |
-| Exempt by predicate | 205 |
-| Annotated | 695 of 695 (100%) |
-| Human reviewed | 0 of 695 (0%) |
-| Unverified | 695 |
+| Code units | 907 |
+| Relevant | 698 |
+| Exempt by predicate | 209 |
+| Annotated | 698 of 698 (100%) |
+| Human reviewed | 0 of 698 (0%) |
+| Unverified | 698 |
 
 ## Review states
 
@@ -32,18 +32,18 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 695 |
+| HUMAN_PENDING | 698 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
-| EXEMPT | 205 |
+| EXEMPT | 209 |
 
 ## IP risk
 
 | Value | Units |
 |---|---:|
-| None | 277 |
-| Low | 427 |
+| None | 278 |
+| Low | 429 |
 | Medium | 0 |
 | High | 0 |
 | Unknown | 0 |
@@ -56,7 +56,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 | None | 15 |
 | Low | 83 |
 | Medium | 364 |
-| High | 242 |
+| High | 245 |
 | Critical | 0 |
 | *not annotated* | 0 |
 
@@ -66,7 +66,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | Maximum | 6 / 10 |
 | Average over annotated units | 2.5 / 10 |
-| Units scored | 695 |
+| Units scored | 698 |
 
 ## High-security review areas
 
@@ -147,6 +147,8 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IHtmlTokenizerFeedback.IsHtmlContent(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.BuildDocument(string)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.BuildFragment(string)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.LiveElements(string, string, LiveScope)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsLive(HtmlToken, bool, LiveScope)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.Process(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsForColumnGroup(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.LeaveInitialInsertionMode(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
@@ -171,6 +173,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.FosterPlace()` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsHtmlTablePart(DomElement)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsInTemplate()` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsInHead()` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CreateElement(DomDocument, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CopyAttributes(DomElement, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ShadowRootModes` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, human line PENDING
@@ -191,8 +194,8 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 - `Broiler.Dom.Html.HtmlDocumentParser.MoveChildren(DomNode, DomNode)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.DefaultOptions` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.StaysInInitialInsertionMode(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
-- `Broiler.Dom.Html.HtmlDocumentParser.LiveTokens(string, bool)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
-- `Broiler.Dom.Html.HtmlDocumentParser.HeadTokens(IEnumerable<HtmlToken>)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.LiveScope` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.LiveElements(string, string, LiveScope)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentParser.IsWhitespace(string?)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentQueries` in `Broiler.Dom.Html/HtmlDocumentQueries.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlDocumentQueries.AsciiWhitespace` in `Broiler.Dom.Html/HtmlDocumentQueries.cs` - Security=High, human line PENDING
@@ -317,8 +320,8 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 
 | Metric | Value |
 |---|---:|
-| Units carrying a criterion | 557 |
-| Units required to carry one | 242 |
+| Units carrying a criterion | 560 |
+| Units required to carry one | 245 |
 | Required and missing | 0 |
 
 A `// Hairs-Falsified-If:` line states, at the declaration, the observation that would make
@@ -344,8 +347,8 @@ that the rule is reviewable in one place rather than in several hundred.
 | CompilerSuppliedRecordOrEnumMember | 8 |
 | DelegatingOverrideOrOperator | 1 |
 | InsideAssemblyMarker | 0 |
-| FieldDeclaringStorage | 81 |
-| EnumMemberOfADeclaredVocabulary | 57 |
+| FieldDeclaringStorage | 82 |
+| EnumMemberOfADeclaredVocabulary | 60 |
 | DeclaredInSource | 0 |
 
 ## Per-unit exemptions
@@ -369,7 +372,7 @@ through a `<Compile Include>` it states, is left out of the record.
 ## Change detection
 
 `assurance.manifest.json` lists **every** code unit in the 2 covered assemblies -
-900 of them, exempt and relevant alike - with the fingerprint of its declaration.
+907 of them, exempt and relevant alike - with the fingerprint of its declaration.
 This manifest is a change-detection record, not a review. A unit listed there is watched, not reviewed:
 the entry records what the declaration's tokens hashed to when the generator last ran, and
 nothing else. What the manifest adds is that a unit the exemption predicate treats as

@@ -47,16 +47,19 @@ public sealed class HtmlMetaScannerTests
     private static string Meta(string name, string content) => $"<meta http-equiv={name} content=\"{content}\">";
 
     /// <summary>
-    /// A meta element has an effect in the tree of the document only. One in a template used to be found all the same.
+    /// A meta element has an effect in the tree of the document only. One in a template used to be found all the same, and
+    /// so was what only looks like one, in the text of an SVG.
     /// </summary>
     [Theory(Timeout = 600000)]
     [InlineData("<template>*</template>")]
     [InlineData("<TEMPLATE title='</template>'>*</Template >")]
     [InlineData("<template><template></template>*</template>")]
     [InlineData("<div><template shadowrootmode=open>*</template></div>")]
-    public void A_Meta_Element_In_A_Template_Has_No_Effect(string template)
+    [InlineData("<svg><![CDATA[>*]]></svg>")]
+    [InlineData("<svg><style><a title='</style>*'></a></style></svg>")]
+    public void A_Meta_Element_In_A_Template_Or_In_Text_Has_No_Effect(string template)
     {
-        template = template.Replace("*", Meta("refresh", "0; url=/a"));
+        template = template.Replace("*", "<meta http-equiv=refresh content=0;url=/a>");
         var page = template + Meta("refresh", "0; url=/b");
 
         Assert.Equal(["0; url=/b"], HtmlMetaScanner.FindAllHttpEquivContents(page, "refresh"));
@@ -77,6 +80,8 @@ public sealed class HtmlMetaScannerTests
     [InlineData("</p></div>*", true)]
     [InlineData("<head></head><template><p>x</p></template>*", true)]
     [InlineData("\uFEFF<!DOCTYPE html>\0&#32;*", true)]
+    [InlineData("<template><svg><title></template>*", true)]
+    [InlineData("<template><svg><template><p></template>*", true)]
     [InlineData("<body>*", false)]
     [InlineData("<head>x*", false)]
     [InlineData("<title>x</title>x*", false)]
@@ -90,6 +95,8 @@ public sealed class HtmlMetaScannerTests
     [InlineData("<frameset>*", false)]
     [InlineData("<template>*</template>", false)]
     [InlineData("<template><template></template>*</template>", false)]
+    [InlineData("<template></body></template><template>*</template>", false)]
+    [InlineData("<template><svg><title><![CDATA[</title></template>*", false)]
     public void A_Policy_Counts_In_The_Head_Only(string page, bool isInHead)
     {
         page = page.Replace("*", Meta("Content-Security-Policy", "script-src 'none'"));

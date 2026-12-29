@@ -26,7 +26,7 @@ public sealed class ImageStartTagTests
     [InlineData("<image>a</image>b", "<body><img>ab</body>")]
     [InlineData("<b><p>a</b><image>", "<body><b></b><p><b>a</b><img></p></body>")]
     [InlineData("<table><image><tr><td><image></table>", "<body><img><table><tbody><tr><td><img></td></tr></tbody></table></body>")]
-    [InlineData("<template><image>a</template>", "<body><template><img>a</template></body>")]
+    [InlineData("<p><template><image>a</template>", "<body><p><template><img>a</template></p></body>")]
     [InlineData("<picture><source srcset=\"a\"><image src=\"b\"></picture>c",
         "<body><picture><source srcset=\"a\"><img src=\"b\"></picture>c</body>")]
     [InlineData("<svg><foreignObject><image src=\"a\">b</foreignObject></svg>",

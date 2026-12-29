@@ -5,7 +5,7 @@ GENERATED - DO NOT EDIT MANUALLY. Regenerate with
 `CODE-ASSURANCE.md`, `assurance.manifest.json` and every generated source header from the
 product tree.
 
-> **Status: PENDING.** Human-reviewed: 0 of 695 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
+> **Status: PENDING.** Human-reviewed: 0 of 698 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
 > fails while any relevant unit is without a decision bound to its current fingerprint.
 
 ## 1. How To Use This File
@@ -50,12 +50,12 @@ did, which is the narrower and the more useful of the two.
 | Metric | Value |
 |---|---:|
 | Files scanned | 47 |
-| Code units | 900 |
-| Relevant | 695 |
-| Exempt | 205 |
-| Assessed | 695 of 695 (100%) |
-| Human reviewed | 0 of 695 (0%) |
-| Unverified | 695 |
+| Code units | 907 |
+| Relevant | 698 |
+| Exempt | 209 |
+| Assessed | 698 of 698 (100%) |
+| Human reviewed | 0 of 698 (0%) |
+| Unverified | 698 |
 | Aliases naming a decision | 0 |
 
 ## 4. Review States
@@ -67,11 +67,11 @@ annotations and the current fingerprints; nothing stores them.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 695 |
+| HUMAN_PENDING | 698 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
-| EXEMPT | 205 |
+| EXEMPT | 209 |
 
 ## 5. Aliases In The Tree
 
@@ -91,8 +91,8 @@ relevant units in a state that blocks a release.
 | `Broiler.Dom.Html/HtmlDocumentParser.ForeignContent.cs` | 8 | 8 | 0 | 8 | Low | High | 7/7 |
 | `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` | 15 | 14 | 1 | 14 | Low | High | 12/11 |
 | `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` | 19 | 19 | 0 | 19 | Low | High | 18/18 |
-| `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` | 62 | 42 | 20 | 42 | Low | High | 41/40 |
-| `Broiler.Dom.Html/HtmlDocumentParser.cs` | 26 | 21 | 5 | 21 | Low | High | 19/18 |
+| `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` | 66 | 45 | 21 | 45 | Low | High | 44/43 |
+| `Broiler.Dom.Html/HtmlDocumentParser.cs` | 29 | 21 | 8 | 21 | Low | High | 19/18 |
 | `Broiler.Dom.Html/HtmlDocumentQueries.cs` | 13 | 13 | 0 | 13 | Low | High | 8/6 |
 | `Broiler.Dom.Html/HtmlElementNames.cs` | 4 | 4 | 0 | 4 | Low | High | 4/2 |
 | `Broiler.Dom.Html/HtmlElementQueries.cs` | 6 | 6 | 0 | 6 | Low | Medium | 5/0 |
@@ -192,9 +192,9 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a stray </span> reaches past an open <div> or <td> and closes a <span> outside it
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `5DFCC0`, PENDING
   - Falsified if: an end tag closes the body, or the element that a fragment is parsed for
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ProcessEndTag(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `5B1E6F`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ProcessEndTag(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `CA4B6B`, PENDING
   - Falsified if: a </p> before the body starts inserts an empty paragraph
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseByEndTag(string, HtmlToken, HtmlParseErrorSink?)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `B63D7A`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseByEndTag(string, HtmlToken, HtmlParseErrorSink?)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `75F2DC`, PENDING
   - Falsified if: a </p> before the body starts inserts an empty paragraph
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseFrom(int)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `AB49EF`, PENDING
   - Falsified if: a <b> that is not closed in one cell makes the text of the next cell bold
@@ -284,7 +284,7 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: two parses at once share state, so that the open elements or flags of one show in the tree of the other
 - `Broiler.Dom.Html.HtmlDocumentParser.StructuralTags` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `358985`, PENDING
   - Falsified if: a second <body> start tag creates a new body element, or overwrites an attribute the existing one has, instead of adding the attributes that are missing there
-- `Broiler.Dom.Html.HtmlDocumentParser.HeadMetadataElements` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `2F7BFD`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.HeadMetadataElements` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `5D7FF3`, PENDING
   - Falsified if: a <div> or <img> start tag before any body content is appended to the head instead of the body
 - `Broiler.Dom.Html.HtmlDocumentParser.TableElements` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `CDAAAB`, PENDING
   - Falsified if: non-whitespace text whose current node is a table, tbody or tr becomes a child of that element instead of being fostered out
@@ -302,6 +302,10 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: markup between a <template>'s tags changes the live document, as a <body onload> start tag inside a template copies onload onto the document's body
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.BuildFragment(string)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.4, `7A9841`, PENDING
   - Falsified if: the b of title.innerHTML = "a</title>b" is lost, or markup set on a textarea opens an element, as the img of "</textarea><img src=x onerror=f()>"
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.LiveElements(string, string, LiveScope)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6, `726BDE`, PENDING
+  - Falsified if: it returns the script in "<svg><style><a title='</style><script>f()</script>'>" or in "<svg><script>f()</svg>", or f() as the text of "<svg><script><g>f()</g></script>"
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsLive(HtmlToken, bool, LiveScope)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s4.12.3, `032372`, PENDING
+  - Falsified if: it is true for a base in an svg or for a script in a math element, or false for a script in an svg
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.Process(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6, `0829A6`, PENDING
   - Falsified if: a U+00A0 before the first tag leaves the parse in the initial insertion mode
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsForColumnGroup(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.12, `7CC525`, PENDING
@@ -310,15 +314,15 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a source without a DOCTYPE is put in standards mode
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ProcessDoctype(HtmlToken, bool)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.1, `F960D1`, PENDING
   - Falsified if: a DOCTYPE after content becomes the document's DocumentType
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ProcessStartTag(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `86EB93`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ProcessStartTag(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `23C438`, PENDING
   - Falsified if: a <meta> or <title> start tag before the body starts leaves the head without that element
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.MergeStructuralTag(string, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `185B22`, PENDING
   - Falsified if: a second <body> or <html> start tag overwrites an attribute the element already has instead of only adding missing ones, or a second <head> adds any
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.InsertTitle(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `F22C3E`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.InsertTitle(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `23C99C`, PENDING
   - Falsified if: a <title> in the body is moved into the head, or one in a template becomes the document's title
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.InsertMetadata(string, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.4, `C5D6AA`, PENDING
-  - Falsified if: a <script> before the body starts goes into the body
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.InsertElement(string, HtmlToken, bool)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `EE3F39`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.InsertMetadata(string, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.4, `F504E1`, PENDING
+  - Falsified if: a <script> or a <template> before the body starts goes into the body, or the <title> after "<template><p></p></template>" does
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.InsertElement(string, HtmlToken, bool)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `F9C0C8`, PENDING
   - Falsified if: a <tr> directly inside a <table> is not put into a tbody, or a <div> there is not fostered out, or the text in <a/>x</a> is not in the link
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.Open(DomElement, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `C55A0F`, PENDING
   - Falsified if: an element still open at the end of the input is reported there although its start tag was written
@@ -326,17 +330,17 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: the second <nobr> of "<div><nobr>a</div><nobr>b" goes into the one that was opened again in front of it
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.RemoveOpen(int)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `548EEB`, PENDING
   - Falsified if: the <body class=x> after "<template></template>" is ignored, as if the template were still open
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CountOpen(DomElement, int)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `E25938`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CountOpen(DomElement, int)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `4DB937`, PENDING
   - Falsified if: an SVG element called template counts as one, so the <body class=x> in "<svg><template><foreignObject><body class=x>" is ignored
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsOpen(string)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `A33EAD`, PENDING
   - Falsified if: an end tag that is written in another ASCII case than the start tag leaves the element open
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ProcessCharacters(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `8D889D`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ProcessCharacters(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `6C657B`, PENDING
   - Falsified if: text before an implied body, such as "a<p>b", is left out of the body
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ProcessComment(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `06E5D2`, PENDING
   - Falsified if: a comment before any body content goes into the body
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.InsertText(DomNode, DomNode?, string)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.1, `5FBB08`, PENDING
   - Falsified if: the text on both sides of a CDATA section in an svg becomes more than one text node
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.InsertClosedElement(string)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `5C99DD`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.InsertClosedElement(string)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `486C82`, PENDING
   - Falsified if: the br of a </br> takes what follows it as children
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.Insert(DomNode, DomElement, bool)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.1, `C07ED9`, PENDING
   - Falsified if: a <div> between a <table> and its first <tr> goes into the table or behind it
@@ -350,13 +354,15 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: text inside an SVG element named tr is fostered out of the svg instead of becoming that element's child
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsInTemplate()` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `8DD371`, PENDING
   - Falsified if: a <title> inside a <template> that is not the current node, as in <template><div><title>, is moved into the document head
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsInHead()` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.6, `237DE7`, PENDING
+  - Falsified if: it is false for the <title> in "</head><title>" or "<template><p></p></template><title>", or true for the one in "<template><title>" or "x<title>"
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CreateElement(DomDocument, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `2C8DD0`, PENDING
   - Falsified if: a tag name holding U+212A KELVIN SIGN, such as lin followed by that sign, yields an element whose local name is the ASCII link
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CopyAttributes(DomElement, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `A539B8`, PENDING
   - Falsified if: an attribute of the token is missing on the element, or has another value there
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ShadowRootModes` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `FA97CB`, PENDING
   - Falsified if: the value closed maps to an open shadow root, so the host's ShadowRoot property exposes a tree declared closed
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.TryAttachDeclarativeShadowRoot(DomElement, HtmlToken, List<HtmlParseDiagnostic>, out DomShadowRoot?)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.4, `558B83`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.TryAttachDeclarativeShadowRoot(DomElement, HtmlToken, List<HtmlParseDiagnostic>, out DomShadowRoot?)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.4, `098B1F`, PENDING
   - Falsified if: a shadowrootmode value other than open or closed in any case, such as none or " open", attaches a shadow root instead of leaving an ordinary template
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.FindTitle()` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s4.2.2, `6485E4`, PENDING
   - Falsified if: the title of "<table><tr><td><title>a</title></td></tr><title>b</title></table>" is a, or finding it takes four times as long when a page of nested titles is twice as long
@@ -390,17 +396,17 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: DefaultOptions allows declarative shadow roots, so a parse given null options attaches one for a template whose shadowrootmode is open
 - `Broiler.Dom.Html.HtmlDocumentParser.StaysInInitialInsertionMode(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.1, `025F54`, PENDING
   - Falsified if: a character token holding U+00A0 or U+FEFF keeps the initial insertion mode, so a later DOCTYPE still becomes the DocumentType
-- `Broiler.Dom.Html.HtmlDocumentParser.LiveTokens(string, bool)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=WHATWG-HTML s4.12.3, `6F572A`, PENDING
-  - Falsified if: the script is yielded for "<template><script>", "<ul><template shadowrootmode=open><script>" or "<p><b></p><div> <template shadowrootmode=open><script>", or is not for "<div><template shadowrootmode=open><script>" with inShadowRoots
-- `Broiler.Dom.Html.HtmlDocumentParser.HeadTokens(IEnumerable<HtmlToken>)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.6, `D0F9C1`, PENDING
-  - Falsified if: the meta tag in "<title>x</title></head><noframes>x</noframes><meta>" is left out, or the one in "x<meta>", "<p><meta>", "</body><meta>" or "<frameset><meta>" is not
+- `Broiler.Dom.Html.HtmlDocumentParser.LiveScope` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `BB22D1`, PENDING
+  - Falsified if: a scan of the document finds what is in a declarative shadow root, or one of the head what is in the body
+- `Broiler.Dom.Html.HtmlDocumentParser.LiveElements(string, string, LiveScope)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=WHATWG-HTML s13.2.6, `36714C`, PENDING
+  - Falsified if: it returns an element that is not in the document that ParseDocument makes of the same source, or that is in a template there
 - `Broiler.Dom.Html.HtmlDocumentParser.IsWhitespace(string?)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `75D31C`, PENDING
   - Falsified if: a U+00A0 counts as white space, so "<table><tr>&nbsp;<td>" gets a text node in its row
 - `Broiler.Dom.Html.HtmlDocumentQueries` in `Broiler.Dom.Html/HtmlDocumentQueries.cs` - Security=High, Spec=none cited, `ECECF1`, PENDING
   - Falsified if: a <base href> inside a <template>, as a DOM element or between <template> and </template> in raw source, is returned as the document's base URL
 - `Broiler.Dom.Html.HtmlDocumentQueries.AsciiWhitespace` in `Broiler.Dom.Html/HtmlDocumentQueries.cs` - Security=High, Spec=none cited, `1F9568`, PENDING
   - Falsified if: the constant holds a character beyond tab, LF, FF, CR and space, so source starting with U+00A0 or U+000B before <!DOCTYPE html> reports an html doctype
-- `Broiler.Dom.Html.HtmlDocumentQueries.GetEffectiveBaseHref(string)` in `Broiler.Dom.Html/HtmlDocumentQueries.cs` - Security=High, Spec=WHATWG-HTML s4.2.3, `1299B9`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentQueries.GetEffectiveBaseHref(string)` in `Broiler.Dom.Html/HtmlDocumentQueries.cs` - Security=High, Spec=WHATWG-HTML s4.2.3, `5A4B01`, PENDING
   - Falsified if: a <base href> between a <template> start tag and its </template> in the raw source is returned as the base URL
 - `Broiler.Dom.Html.HtmlDocumentQueries.TryGetEffectiveBaseHref(string, out string?)` in `Broiler.Dom.Html/HtmlDocumentQueries.cs` - Security=High, Spec=none cited, `C15A9D`, PENDING
   - Falsified if: source whose only <base href> sits between <template> and </template> returns true
@@ -452,7 +458,7 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: The first-result scan and the all-results scan disagree on the first eligible value for the same document, header name, and matching mode.
 - `Broiler.Dom.Html.HtmlMetaScanner.FindHttpEquivContent(string, string, bool)` in `Broiler.Dom.Html/HtmlMetaScanner.cs` - Security=High, Spec=none cited, `0A625C`, PENDING
   - Falsified if: a meta tag in a template, in a comment or in the text of a script, style, textarea or title is returned as the header's content
-- `Broiler.Dom.Html.HtmlMetaScanner.FindAllHttpEquivContents(string, string, bool)` in `Broiler.Dom.Html/HtmlMetaScanner.cs` - Security=High, Spec=none cited, `890231`, PENDING
+- `Broiler.Dom.Html.HtmlMetaScanner.FindAllHttpEquivContents(string, string, bool)` in `Broiler.Dom.Html/HtmlMetaScanner.cs` - Security=High, Spec=none cited, `451DCA`, PENDING
   - Falsified if: a meta tag in a template, in a comment or in the text of a script, style, textarea or title is yielded as a header value, or a policy in the body is
 - `Broiler.Dom.Html.HtmlMetaScanner.FindCspPolicyContent(string)` in `Broiler.Dom.Html/HtmlMetaScanner.cs` - Security=High, Spec=none cited, `0733C9`, PENDING
   - Falsified if: when a document carries two Content-Security-Policy meta tags only the first policy is returned, so the second is never enforced
@@ -465,9 +471,9 @@ written out, so a unit that becomes `High` joins it at the next generation.
 - `Broiler.Dom.Html.HtmlMetaScanner.IsInShadowTree(DomNode)` in `Broiler.Dom.Html/HtmlMetaScanner.cs` - Security=High, Spec=none cited, `DEB753`, PENDING
   - Falsified if: a meta under a DomShadowRoot or a '#shadow-root' element reached by the scan is reported as outside any shadow tree
 - `Broiler.Dom.Html.HtmlScriptScanner` in `Broiler.Dom.Html/HtmlScriptScanner.cs` - Security=High, Spec=none cited, `70FE97`, PENDING
-  - Falsified if: a script in the contents of a template is yielded as a document script although it never runs, or one in "<div><template shadowrootmode=open>" is not
-- `Broiler.Dom.Html.HtmlScriptScanner.EnumerateScripts(string)` in `Broiler.Dom.Html/HtmlScriptScanner.cs` - Security=High, Spec=none cited, `CAE81D`, PENDING
-  - Falsified if: a script in the contents of a template is yielded as a document script although it never runs, or one in "<div><template shadowrootmode=open>" is not
+  - Falsified if: a script in the contents of a template is yielded as a document script although it never runs, or one in "<div><template shadowrootmode=open>" is not, or the script in "<svg><style><a title='</style><script>f()</script>'>" is yielded
+- `Broiler.Dom.Html.HtmlScriptScanner.EnumerateScripts(string)` in `Broiler.Dom.Html/HtmlScriptScanner.cs` - Security=High, Spec=none cited, `CF20BF`, PENDING
+  - Falsified if: a script in the contents of a template is yielded as a document script although it never runs, or one in "<div><template shadowrootmode=open>" is not, or the script in "<svg><style><a title='</style><script>f()</script>'>" is yielded
 - `Broiler.Dom.Html.HtmlSerializationAdapter<TNode>` in `Broiler.Dom.Html/HtmlSerializer.cs` - Security=High, Spec=none cited, `D1AF44`, PENDING
   - Falsified if: an adapter's GetRawInnerHtml or GetName hands back character data taken from the tree, and it reaches the output as markup without passing Encode
 - `Broiler.Dom.Html.HtmlSerializationAdapter.GetNamespace` in `Broiler.Dom.Html/HtmlSerializer.cs` - Security=High, Spec=WHATWG-HTML s13.3, `D128EE`, PENDING
@@ -648,5 +654,5 @@ An assessment is a comment, so changing one moves no fingerprint anywhere, and n
 mechanical checks that it is right; the check holds its values to their vocabularies and no
 further.
 
-664 of the 695 assessed units declare `Origin=AI`. Reading a declaration is the only thing
+667 of the 698 assessed units declare `Origin=AI`. Reading a declaration is the only thing
 that makes it read.

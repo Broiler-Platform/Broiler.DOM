@@ -70,6 +70,20 @@ public sealed class HtmlDocumentQueriesTests
         Assert.Null(HtmlDocumentQueries.GetEffectiveBaseHref((string)null!));
     }
 
+    /// <summary>An element in SVG or MathML that is only called a base is none.</summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("<svg><base href=a></svg>", null)]
+    [InlineData("<svg><base href='a'/></svg>", null)]
+    [InlineData("<math><base href=a></math><base href=b>", "b")]
+    [InlineData("<svg><desc><base href=a></desc></svg>", "a")]
+    [InlineData("<svg><![CDATA[><base href=a>]]></svg>", null)]
+    [InlineData("<svg><title/><base href=a>", null)]
+    public void Both_GetEffectiveBaseHref_Overloads_Count_Html_Only(string html, string? href)
+    {
+        Assert.Equal(href, HtmlDocumentQueries.GetEffectiveBaseHref(html));
+        Assert.Equal(href, HtmlDocumentQueries.GetEffectiveBaseHref(HtmlDocumentParser.ParseDocument(html).Document));
+    }
+
     [Theory(Timeout = 600000)]
     [InlineData("<!DOCTYPE html><html></html>", true)]
     [InlineData("<!doctype HTML><html></html>", true)]

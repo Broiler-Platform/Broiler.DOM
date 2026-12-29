@@ -241,10 +241,10 @@ public sealed class HtmlTokenizer
         // switches textarea to RCDATA, xmp, iframe and noembed to RAWTEXT, and plaintext to PLAINTEXT.
         //
         // The switch stays here, keyed by name, because this tokenizer is a public API in its own
-        // right. HtmlScriptScanner and the host's pre-parse scans (base href, CSP and refresh metas,
-        // preload, doctype) read its tokens with no tree builder behind them, the way a browser's
-        // preload scanner does, and they must not find a script spelled in a textarea any more than
-        // the tree may hold one.
+        // right. A host's pre-parse scans read its tokens with no tree builder behind them, the way a
+        // browser's preload scanner does, and they must not find a script spelled in a textarea any
+        // more than the tree may hold one. The scans of this library have a tree builder behind them
+        // (HtmlDocumentParser.LiveElements).
         //
         // The Standard switches only for an element inserted under the rules for HTML content; in
         // SVG or MathML (§13.2.6.5, foreign content) these names are ordinary foreign elements and
@@ -579,8 +579,7 @@ public sealed class HtmlTokenizer
             // MathML element there, and a "/>" closes it. A tree builder, when there is one, knows whether the
             // element is HTML.
             //
-            // A scan without one (HtmlScriptScanner, HtmlMetaScanner, HtmlDocumentQueries) cannot always
-            // tell, and either error has its price:
+            // A host's scan that reads the tokens without one cannot always tell, and either error has its price:
             // - To read on as markup after an HTML `<textarea/>` finds a script, a base or a refresh in what a
             //   browser only shows as text. The host runs that script, which a filter has let pass as text.
             // - To read on as text after an SVG `<title/>` misses what follows, up to the next `</title>`, so
