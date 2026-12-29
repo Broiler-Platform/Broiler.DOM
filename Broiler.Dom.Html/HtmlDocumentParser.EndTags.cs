@@ -269,14 +269,14 @@ public sealed partial class HtmlDocumentParser
         /// Handles a <c>&lt;/form&gt;</c> outside of a template (HTML §13.2.6.4.7). It ends the form, but not
         /// a block that is still open in it, which goes on inside.
         /// </summary>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=EE272E
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=26407A
         // Hairs-Falsified-If: the b of "<form><div>a</form>b</div>c" is outside of the div, or the c is in the form
         // Hairs-Human:        PENDING
         private void CloseForm(HtmlToken token)
         {
             var form = _form;
             _form = null;
-            var index = form is null ? -1 : _openElements.LastIndexOf(form);
+            var index = form is not null && _formIsOpen ? _openElements.LastIndexOf(form) : -1;
             if (index < 1 || FindScopeBoundaryIn(index) >= 0)
             {
                 _errors?.Report("unexpected-end-tag", "</form> matches no open element and is ignored.", token.SourceOffset);

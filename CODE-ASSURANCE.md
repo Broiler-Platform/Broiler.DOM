@@ -19,9 +19,9 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 | Files scanned | 47 |
 | Files not covered | 0 |
 | Files carrying an annotation | 47 |
-| Code units | 915 |
+| Code units | 917 |
 | Relevant | 704 |
-| Exempt by predicate | 211 |
+| Exempt by predicate | 213 |
 | Annotated | 704 of 704 (100%) |
 | Human reviewed | 0 of 704 (0%) |
 | Unverified | 704 |
@@ -36,7 +36,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
-| EXEMPT | 211 |
+| EXEMPT | 213 |
 
 ## IP risk
 
@@ -347,7 +347,7 @@ that the rule is reviewable in one place rather than in several hundred.
 | CompilerSuppliedRecordOrEnumMember | 8 |
 | DelegatingOverrideOrOperator | 1 |
 | InsideAssemblyMarker | 0 |
-| FieldDeclaringStorage | 83 |
+| FieldDeclaringStorage | 85 |
 | EnumMemberOfADeclaredVocabulary | 60 |
 | DeclaredInSource | 0 |
 
@@ -372,7 +372,7 @@ through a `<Compile Include>` it states, is left out of the record.
 ## Change detection
 
 `assurance.manifest.json` lists **every** code unit in the 2 covered assemblies -
-915 of them, exempt and relevant alike - with the fingerprint of its declaration.
+917 of them, exempt and relevant alike - with the fingerprint of its declaration.
 This manifest is a change-detection record, not a review. A unit listed there is watched, not reviewed:
 the entry records what the declaration's tokens hashed to when the generator last ran, and
 nothing else. What the manifest adds is that a unit the exemption predicate treats as

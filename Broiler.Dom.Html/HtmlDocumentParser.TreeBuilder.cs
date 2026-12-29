@@ -5,7 +5,7 @@
 // --------------------
 // Relevant units:   45
 // Annotated:        45/45
-// Exempt:           21
+// Exempt:           23
 // Human-reviewed:   0/45
 // IP risk:          Low
 // Security risk:    High
@@ -94,8 +94,9 @@ public sealed partial class HtmlDocumentParser
         // The stack of open elements, the current node last. The first stays for the whole parse, so there is
         // always a current node: the body, or the context of a fragment. No tag in the markup closes it; the
         // fragment parsing algorithm (§13.4) does not put the context on the stack at all. An element comes
-        // and goes through Push and RemoveOpen, which count it below. Only the copy of a formatting element
-        // takes the place of the original without them: it has the same name.
+        // and goes through Push and RemoveOpen, which keep the count and the places below. Only the copy of a
+        // formatting element takes the place of the original without them: it has the same name, and no part
+        // of a table is open in the original.
         private readonly List<DomElement> _openElements = [];
 
         // How many HTML elements of each name are open. The tokenizer has the ASCII letters of a name in lower
@@ -104,6 +105,12 @@ public sealed partial class HtmlDocumentParser
         // item before it. Going through all open elements for each made a page of 300 KB, whose elements
         // are nested deeply, take many seconds.
         private readonly Dictionary<string, int> _openNames = new(StringComparer.Ordinal);
+
+        // Where the tables, their parts and the templates are among the open elements. What a tag does in a
+        // table depends on the nearest of them, and a page can nest anything in that, as deep as it likes. A
+        // part goes straight into a table, another part or a template, so there are three of them at most
+        // between one table or template and the next.
+        private readonly List<int> _openTableParts = [];
 
         // Parse errors, when they are asked for, and where each element opened by a start tag began,
         // so that one still open at end of input is reported at its start tag rather than at the end.
@@ -128,6 +135,10 @@ public sealed partial class HtmlDocumentParser
         // element pointer"): from its start tag to the next </form>. In a fragment for a form it is that one
         // from the beginning.
         private DomElement? _form;
+
+        // Whether that form is open, so that a </form> has to look for it. One between the parts of a table
+        // never is, and any other can end with an element around it before its own end tag comes.
+        private bool _formIsOpen;
 
         // The document's head and body exist from the start here, so these two flags stand in for
         // the insertion modes that decide where inter-element whitespace belongs (HTML §13.2.6.4):
@@ -568,7 +579,7 @@ public sealed partial class HtmlDocumentParser
                 Open(metadata, token);
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=6; Fingerprint=F9C0C8
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=6; Fingerprint=F43126
         // Hairs-Falsified-If: a <tr> directly inside a <table> is not put into a tbody, or a <div> there is not fostered out, or the text in <a/>x</a> is not in the link
         // Hairs-Human:        PENDING
         private void InsertElement(string tag, HtmlToken token, bool foreignRoot)
@@ -607,7 +618,7 @@ public sealed partial class HtmlDocumentParser
             // A form that the fragment is parsed for is only a copy here, and no control belongs to that. They get
             // into the form itself with the fragment.
             if (tag is "form" && !IsInTemplate())
-                _form = element;
+                (_form, _formIsOpen) = (element, !emptyInTable);
             else if (_form is not null && !ReferenceEquals(_form, _body) && HtmlFormQueries.IsListedFormControl(element) && !IsInTemplate())
                 HtmlFormQueries.SetParserFormOwner(element, _form);
 
@@ -636,22 +647,41 @@ public sealed partial class HtmlDocumentParser
                 RememberFormattingElement(element);
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=4458E4
-        // Hairs-Falsified-If: the second <nobr> of "<div><nobr>a</div><nobr>b" goes into the one that was opened again in front of it
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=F58D5F
+        // Hairs-Falsified-If: the second <nobr> of "<div><nobr>a</div><nobr>b" goes into the one that was opened again in front of it, or the <form> of "<svg><tr><foreignObject><form>a" stays empty as in a table
         // Hairs-Human:        PENDING
         private void Push(DomElement element)
         {
+            if (element.LocalName is "table" or "tbody" or "tfoot" or "thead" or "tr" or "colgroup" or "td" or "th" or "caption" or "template" &&
+                HtmlForeignContent.IsHtml(element))
+            {
+                _openTableParts.Add(_openElements.Count);
+            }
+
             _openElements.Add(element);
             CountOpen(element, 1);
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=548EEB
-        // Hairs-Falsified-If: the <body class=x> after "<template></template>" is ignored, as if the template were still open
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=1DBB0C
+        // Hairs-Falsified-If: the <body class=x> after "<template></template>" is ignored, as if the template were still open, or the <tr> of "<a><table><a><tr>", as if the table were not
         // Hairs-Human:        PENDING
         private void RemoveOpen(int index)
         {
-            CountOpen(_openElements[index], -1);
+            var element = _openElements[index];
+            CountOpen(element, -1);
+            if (ReferenceEquals(element, _form))
+                _formIsOpen = false;
+
             _openElements.RemoveAt(index);
+
+            // What is open in it moves one place down. A table is among that only when a link ends around it.
+            for (var i = _openTableParts.Count - 1; i >= 0 && _openTableParts[i] >= index; i--)
+            {
+                if (_openTableParts[i] == index)
+                    _openTableParts.RemoveAt(i);
+                else
+                    _openTableParts[i]--;
+            }
         }
 
         // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=4DB937
