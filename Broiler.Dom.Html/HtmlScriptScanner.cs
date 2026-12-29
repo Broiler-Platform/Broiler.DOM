@@ -58,7 +58,7 @@ public static class HtmlScriptScanner
     /// its end tag; an unterminated final script yields its content to end-of-input (matching
     /// parser behaviour).
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=572F8D
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=CAE81D
     // Hairs-Falsified-If: a script in the contents of a template is yielded as a document script although it never runs, or one in "<div><template shadowrootmode=open>" is not
     // Hairs-Human:        PENDING
     public static IEnumerable<HtmlScriptTag> EnumerateScripts(string html)
@@ -72,7 +72,7 @@ public static class HtmlScriptScanner
         HtmlToken? open = null;
         var content = new StringBuilder();
 
-        foreach (var token in HtmlDocumentParser.LiveTokens(html))
+        foreach (var token in HtmlDocumentParser.LiveTokens(html, inShadowRoots: true))
         {
             if (open != null)
             {

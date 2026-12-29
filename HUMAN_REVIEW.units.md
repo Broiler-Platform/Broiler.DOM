@@ -390,15 +390,15 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: DefaultOptions allows declarative shadow roots, so a parse given null options attaches one for a template whose shadowrootmode is open
 - `Broiler.Dom.Html.HtmlDocumentParser.StaysInInitialInsertionMode(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.1, `025F54`, PENDING
   - Falsified if: a character token holding U+00A0 or U+FEFF keeps the initial insertion mode, so a later DOCTYPE still becomes the DocumentType
-- `Broiler.Dom.Html.HtmlDocumentParser.LiveTokens(string)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=WHATWG-HTML s4.12.3, `253D19`, PENDING
-  - Falsified if: the script is yielded for "<template><script>", "<ul><template shadowrootmode=open><script>" or "<p><b></p><div> <template shadowrootmode=open><script>", or is not for "<div><template shadowrootmode=open><script>"
+- `Broiler.Dom.Html.HtmlDocumentParser.LiveTokens(string, bool)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=WHATWG-HTML s4.12.3, `6F572A`, PENDING
+  - Falsified if: the script is yielded for "<template><script>", "<ul><template shadowrootmode=open><script>" or "<p><b></p><div> <template shadowrootmode=open><script>", or is not for "<div><template shadowrootmode=open><script>" with inShadowRoots
 - `Broiler.Dom.Html.HtmlDocumentParser.IsWhitespace(string?)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `75D31C`, PENDING
   - Falsified if: a U+00A0 counts as white space, so "<table><tr>&nbsp;<td>" gets a text node in its row
 - `Broiler.Dom.Html.HtmlDocumentQueries` in `Broiler.Dom.Html/HtmlDocumentQueries.cs` - Security=High, Spec=none cited, `ECECF1`, PENDING
   - Falsified if: a <base href> inside a <template>, as a DOM element or between <template> and </template> in raw source, is returned as the document's base URL
 - `Broiler.Dom.Html.HtmlDocumentQueries.AsciiWhitespace` in `Broiler.Dom.Html/HtmlDocumentQueries.cs` - Security=High, Spec=none cited, `1F9568`, PENDING
   - Falsified if: the constant holds a character beyond tab, LF, FF, CR and space, so source starting with U+00A0 or U+000B before <!DOCTYPE html> reports an html doctype
-- `Broiler.Dom.Html.HtmlDocumentQueries.GetEffectiveBaseHref(string)` in `Broiler.Dom.Html/HtmlDocumentQueries.cs` - Security=High, Spec=WHATWG-HTML s4.2.3, `B0844A`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentQueries.GetEffectiveBaseHref(string)` in `Broiler.Dom.Html/HtmlDocumentQueries.cs` - Security=High, Spec=WHATWG-HTML s4.2.3, `1299B9`, PENDING
   - Falsified if: a <base href> between a <template> start tag and its </template> in the raw source is returned as the base URL
 - `Broiler.Dom.Html.HtmlDocumentQueries.TryGetEffectiveBaseHref(string, out string?)` in `Broiler.Dom.Html/HtmlDocumentQueries.cs` - Security=High, Spec=none cited, `C15A9D`, PENDING
   - Falsified if: source whose only <base href> sits between <template> and </template> returns true
@@ -449,9 +449,9 @@ written out, so a unit that becomes `High` joins it at the next generation.
 - `Broiler.Dom.Html.HtmlMetaScanner` in `Broiler.Dom.Html/HtmlMetaScanner.cs` - Security=High, Spec=none cited, `7129E3`, PENDING
   - Falsified if: The first-result scan and the all-results scan disagree on the first eligible value for the same document, header name, and matching mode.
 - `Broiler.Dom.Html.HtmlMetaScanner.FindHttpEquivContent(string, string, bool)` in `Broiler.Dom.Html/HtmlMetaScanner.cs` - Security=High, Spec=none cited, `0A625C`, PENDING
-  - Falsified if: a meta tag spelled inside a comment or inside a script, style, textarea or title body is returned as the header's content
-- `Broiler.Dom.Html.HtmlMetaScanner.FindAllHttpEquivContents(string, string, bool)` in `Broiler.Dom.Html/HtmlMetaScanner.cs` - Security=High, Spec=none cited, `7D87FA`, PENDING
-  - Falsified if: a meta tag spelled inside a comment or inside a script, style, textarea or title body is yielded as a header value
+  - Falsified if: a meta tag in a template, in a comment or in the text of a script, style, textarea or title is returned as the header's content
+- `Broiler.Dom.Html.HtmlMetaScanner.FindAllHttpEquivContents(string, string, bool)` in `Broiler.Dom.Html/HtmlMetaScanner.cs` - Security=High, Spec=none cited, `CE40BC`, PENDING
+  - Falsified if: a meta tag in a template, in a comment or in the text of a script, style, textarea or title is yielded as a header value
 - `Broiler.Dom.Html.HtmlMetaScanner.FindCspPolicyContent(string)` in `Broiler.Dom.Html/HtmlMetaScanner.cs` - Security=High, Spec=none cited, `0733C9`, PENDING
   - Falsified if: when a document carries two Content-Security-Policy meta tags only the first policy is returned, so the second is never enforced
 - `Broiler.Dom.Html.HtmlMetaScanner.FindMetaRefreshContent(string)` in `Broiler.Dom.Html/HtmlMetaScanner.cs` - Security=High, Spec=none cited, `D23C11`, PENDING
@@ -464,7 +464,7 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a meta under a DomShadowRoot or a '#shadow-root' element reached by the scan is reported as outside any shadow tree
 - `Broiler.Dom.Html.HtmlScriptScanner` in `Broiler.Dom.Html/HtmlScriptScanner.cs` - Security=High, Spec=none cited, `70FE97`, PENDING
   - Falsified if: a script in the contents of a template is yielded as a document script although it never runs, or one in "<div><template shadowrootmode=open>" is not
-- `Broiler.Dom.Html.HtmlScriptScanner.EnumerateScripts(string)` in `Broiler.Dom.Html/HtmlScriptScanner.cs` - Security=High, Spec=none cited, `572F8D`, PENDING
+- `Broiler.Dom.Html.HtmlScriptScanner.EnumerateScripts(string)` in `Broiler.Dom.Html/HtmlScriptScanner.cs` - Security=High, Spec=none cited, `CAE81D`, PENDING
   - Falsified if: a script in the contents of a template is yielded as a document script although it never runs, or one in "<div><template shadowrootmode=open>" is not
 - `Broiler.Dom.Html.HtmlSerializationAdapter<TNode>` in `Broiler.Dom.Html/HtmlSerializer.cs` - Security=High, Spec=none cited, `D1AF44`, PENDING
   - Falsified if: an adapter's GetRawInnerHtml or GetName hands back character data taken from the tree, and it reaches the output as markup without passing Encode

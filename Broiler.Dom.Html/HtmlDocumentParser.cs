@@ -353,17 +353,22 @@ public sealed partial class HtmlDocumentParser
 
     /// <summary>
     /// The tokens of <paramref name="html"/> that are in no template, for a scan that builds no tree. The contents of a
-    /// template are inert, so a script in there never runs (HTML §4.12.3).
+    /// template are inert: a script in there never runs, and a meta or base element has no effect (HTML §4.12.3).
     /// </summary>
+    /// <param name="html">The source text.</param>
+    /// <param name="inShadowRoots">
+    /// Whether the tokens in a declarative shadow root are among them. A script runs there too, but a meta or base element
+    /// counts in the tree of the document only.
+    /// </param>
     /// <remarks>
     /// A template with a <c>shadowrootmode</c> can make the shadow root of its parent, and what is in that is live. It
     /// counts as such a one only where the tags leave no doubt about the parent. In doubt it counts as inert: a script
     /// that a scan misses does less harm than one that is run although a browser leaves it alone.
     /// </remarks>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.12.3; IP=Low; Security=High; Resources=4; Fingerprint=253D19
-    // Hairs-Falsified-If: the script is yielded for "<template><script>", "<ul><template shadowrootmode=open><script>" or "<p><b></p><div> <template shadowrootmode=open><script>", or is not for "<div><template shadowrootmode=open><script>"
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.12.3; IP=Low; Security=High; Resources=4; Fingerprint=6F572A
+    // Hairs-Falsified-If: the script is yielded for "<template><script>", "<ul><template shadowrootmode=open><script>" or "<p><b></p><div> <template shadowrootmode=open><script>", or is not for "<div><template shadowrootmode=open><script>" with inShadowRoots
     // Hairs-Human:        PENDING
-    internal static IEnumerable<HtmlToken> LiveTokens(string html)
+    internal static IEnumerable<HtmlToken> LiveTokens(string html, bool inShadowRoots)
     {
         // How many templates are open, from the first one on whose contents are inert.
         var inertTemplates = 0;
@@ -376,7 +381,8 @@ public sealed partial class HtmlDocumentParser
         {
             if (token is { Type: TokenType.StartTag, Name: "template" })
             {
-                var isShadowRoot = inertTemplates == 0 && parent is not null && token.Attributes.ContainsKey("shadowrootmode") &&
+                var isShadowRoot = inShadowRoots && inertTemplates == 0 && parent is not null &&
+                    token.Attributes.ContainsKey("shadowrootmode") &&
                     TreeBuilder.TryAttachDeclarativeShadowRoot(new DomDocument().CreateElement(parent), token, [], out _);
                 if (!isShadowRoot)
                     inertTemplates++;

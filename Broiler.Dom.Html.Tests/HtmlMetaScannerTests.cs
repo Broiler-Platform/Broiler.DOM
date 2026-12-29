@@ -44,6 +44,28 @@ public sealed class HtmlMetaScannerTests
         Assert.Equal(["1", "2; url=/next"], contents);
     }
 
+    /// <summary>
+    /// A meta element has an effect in the tree of the document only. One in a template used to be found all the same,
+    /// and where it came first, its policy was returned in place of the one that the page has.
+    /// </summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("<template>*</template>")]
+    [InlineData("<TEMPLATE title='</template>'>*</Template >")]
+    [InlineData("<template><template></template>*</template>")]
+    [InlineData("<div><template shadowrootmode=open>*</template></div>")]
+    public void A_Meta_Element_In_A_Template_Has_No_Effect(string template)
+    {
+        static string Meta(string name, string content) => $"<meta http-equiv={name} content=\"{content}\">";
+        template = template.Replace("*", Meta("refresh", "0; url=/a") + Meta("Content-Security-Policy", "script-src *"));
+        var page = template + Meta("refresh", "0; url=/b") + Meta("Content-Security-Policy", "script-src 'none'");
+
+        Assert.Equal(["0; url=/b"], HtmlMetaScanner.FindAllHttpEquivContents(page, "refresh"));
+        Assert.Equal("0; url=/b", HtmlMetaScanner.FindMetaRefreshContent(page));
+        Assert.Equal("script-src 'none'", HtmlMetaScanner.FindCspPolicyContent(page));
+        Assert.Null(HtmlMetaScanner.FindMetaRefreshContent(template));
+        Assert.Null(HtmlMetaScanner.FindCspPolicyContent(template));
+    }
+
     [Fact(Timeout = 600000)]
     public void FindMetaColorScheme_Finds_First_Valid_Outside_Shadow_Tree()
     {
