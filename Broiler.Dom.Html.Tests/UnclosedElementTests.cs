@@ -117,6 +117,18 @@ public sealed class UnclosedElementTests
     public void Other_Content_Between_The_Parts_Of_A_Table_Does_Not_Take_Its_Rows(string html, string body) =>
         Assert.Equal(body, Body(html));
 
+    /// <summary>In a caption the rules of the body apply, and what is in a template is in no table around that.</summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("<table><caption>a<table><tr><td>b</table>c<tr><td>d</table>e",
+        "<body><table><caption>a<table><tbody><tr><td>b</td></tr></tbody></table>c</caption><tbody><tr><td>d</td></tr></tbody></table>e</body>")]
+    [InlineData("<table><tr><td><template><tr><table><td>a</template>b</table>c",
+        "<body><table><tbody><tr><td><template><tr><td>a</td></tr></template>b</td></tr></tbody></table>c</body>")]
+    // An SVG element that is only called tr is no row.
+    [InlineData("<svg><tr><foreignObject><form>a</form>b</foreignObject></tr></svg>c",
+        "<body><svg><tr><foreignObject><form>a</form>b</foreignObject></tr></svg>c</body>")]
+    public void The_Nearest_Part_Of_A_Table_Decides_What_A_Table_Or_A_Form_Does(string html, string body) =>
+        Assert.Equal(body, Body(html));
+
     [Theory(Timeout = 600000)]
     [InlineData("<div><tr><td>a</td></tr>b</div>", "<body><div>ab</div></body>")]
     [InlineData("<p><tbody><caption>a<col>b", "<body><p>ab</p></body>")]
@@ -141,6 +153,7 @@ public sealed class UnclosedElementTests
     [InlineData("option", "a<option>b<option>c", "a<option>b</option><option>c</option>")]
     [InlineData("h1", "a<h2>b</h2>", "a<h2>b</h2>")]
     [InlineData("table", "<tr><td>a<tr><td>b", "<tbody><tr><td>a</td></tr><tr><td>b</td></tr></tbody>")]
+    [InlineData("table", "<tr><td>a</td></tr><table><tr><td>b", "<tbody><tr><td>a</td></tr><tr><td>b</td></tr></tbody>")]
     [InlineData("tbody", "<tr><td>a<tr><td>b<tbody>", "<tr><td>a</td></tr><tr><td>b</td></tr>")]
     [InlineData("tr", "<td>a<td>b", "<td>a</td><td>b</td>")]
     [InlineData("tr", "<table><td>a", "<td>a</td>")]
