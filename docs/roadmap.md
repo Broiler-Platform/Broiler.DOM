@@ -499,6 +499,8 @@ fix once the package is bumped.
 - A `<head>` start tag counts only where nothing has opened the head or the body yet (HTML §13.2.6.4.3). Any later
   one added its attributes, so `x<head onclick=f()>` put a handler on the head. A `</body>` or `</html>` opens the
   body now if nothing has, so what follows goes there and not into the head.
+- The spaces around the value of a `shadowrootmode` count (HTML §2.3.3). They were trimmed, so a template with
+  `shadowrootmode=" open"` made a shadow root. It is an ordinary template now, as in a browser.
 
 **API:**
 

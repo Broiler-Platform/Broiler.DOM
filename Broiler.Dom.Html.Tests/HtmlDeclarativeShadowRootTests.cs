@@ -75,8 +75,8 @@ public sealed class HtmlDeclarativeShadowRootTests
 
     [Theory(Timeout = 600000)]
     [InlineData("OPEN", DomShadowRootMode.Open)]
-    [InlineData(" closed ", DomShadowRootMode.Closed)]
-    public void The_Mode_Attribute_Is_Matched_Case_Insensitively_And_Trimmed(string mode, DomShadowRootMode expected)
+    [InlineData("Closed", DomShadowRootMode.Closed)]
+    public void The_Mode_Attribute_Is_Matched_Case_Insensitively(string mode, DomShadowRootMode expected)
     {
         var host = ParseHost($"<body><div><template shadowrootmode=\"{mode}\"></template></div></body>", Allowed);
 
@@ -99,6 +99,8 @@ public sealed class HtmlDeclarativeShadowRootTests
     [InlineData("")]
     [InlineData("none")]
     [InlineData("auto")]
+    [InlineData(" open")]
+    [InlineData("closed\n")]
     public void An_Unrecognised_Mode_Leaves_An_Ordinary_Template(string mode)
     {
         var host = ParseHost($"<body><div><template shadowrootmode=\"{mode}\"><p>x</p></template></div></body>", Allowed);

@@ -356,8 +356,8 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: an attribute of the token is missing on the element, or has another value there
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ShadowRootModes` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `FA97CB`, PENDING
   - Falsified if: the value closed maps to an open shadow root, so the host's ShadowRoot property exposes a tree declared closed
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.TryAttachDeclarativeShadowRoot(DomElement, HtmlToken, List<HtmlParseDiagnostic>, out DomShadowRoot?)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.4, `0AE17B`, PENDING
-  - Falsified if: a shadowrootmode value other than open or closed once trimmed, such as none or auto, attaches a shadow root instead of leaving an ordinary template
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.TryAttachDeclarativeShadowRoot(DomElement, HtmlToken, List<HtmlParseDiagnostic>, out DomShadowRoot?)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.4, `098B1F`, PENDING
+  - Falsified if: a shadowrootmode value other than open or closed in any case, such as none or " open", attaches a shadow root instead of leaving an ordinary template
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.FindTitle()` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s4.2.2, `6485E4`, PENDING
   - Falsified if: the title of "<table><tr><td><title>a</title></td></tr><title>b</title></table>" is a, or finding it takes four times as long when a page of nested titles is twice as long
 - `Broiler.Dom.Html.HtmlParseOptions` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `FDAC26`, PENDING

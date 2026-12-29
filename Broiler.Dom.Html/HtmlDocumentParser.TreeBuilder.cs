@@ -842,8 +842,8 @@ public sealed partial class HtmlDocumentParser
         /// refusing over one template a browser would simply leave alone.
         /// </para>
         /// </remarks>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.4; IP=Low; Security=High; Resources=3; Fingerprint=0AE17B
-        // Hairs-Falsified-If: a shadowrootmode value other than open or closed once trimmed, such as none or auto, attaches a shadow root instead of leaving an ordinary template
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.4; IP=Low; Security=High; Resources=3; Fingerprint=098B1F
+        // Hairs-Falsified-If: a shadowrootmode value other than open or closed in any case, such as none or " open", attaches a shadow root instead of leaving an ordinary template
         // Hairs-Human:        PENDING
         private static bool TryAttachDeclarativeShadowRoot(
             DomElement intendedParent,
@@ -854,7 +854,7 @@ public sealed partial class HtmlDocumentParser
             shadowRoot = null;
             if (!string.Equals(token.Name, "template", StringComparison.OrdinalIgnoreCase) ||
                 !token.Attributes.TryGetValue("shadowrootmode", out var declaredMode) ||
-                !ShadowRootModes.TryGetValue(declaredMode?.Trim() ?? string.Empty, out var mode))
+                !ShadowRootModes.TryGetValue(declaredMode, out var mode))
             {
                 return false;
             }
