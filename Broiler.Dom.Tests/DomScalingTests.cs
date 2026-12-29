@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Broiler Platform contributors
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 
 namespace Broiler.Dom.Tests;
@@ -302,6 +303,106 @@ public sealed class DomScalingTests
 
         Assert.Null(from.ParentNode);
         Assert.Same(element, document.GetElementById("x"));
+    }
+
+    /// <summary>
+    /// The index is dropped when more has left it since it was built than it covers, and is built again for the
+    /// next question.
+    /// </summary>
+    [Theory(Timeout = 600000)]
+    [InlineData(1, true)]
+    [InlineData(10, true)]
+    [InlineData(10, false)]
+    [InlineData(300, true)]
+    public void Ids_Are_Found_However_Rarely_Somebody_Asks(int askEvery, bool observed)
+    {
+        // Compared with going through the whole tree.
+        var random = new Random(askEvery);
+        var document = CreateDocument(out var root);
+        if (observed)
+            document.Mutated += static _ => { };
+        var elements = Enumerable.Range(0, 60).Select(_ => document.CreateElement("i")).Prepend(root).ToArray();
+        for (var step = 1; step <= 6000; step++)
+        {
+            var (element, place) = (elements[random.Next(1, elements.Length)], elements[random.Next(elements.Length)]);
+            switch (random.Next(8))
+            {
+                case 0:
+                    element.Id = "x" + random.Next(8);
+                    break;
+                case 1:
+                    element.RemoveAttribute("id");
+                    break;
+                case 2 when random.Next(3) == 0:
+                    element.Remove();
+                    break;
+                case 3 when random.Next(6) == 0 && !element.Contains(place):
+                    place.ReplaceChildren(element);
+                    break;
+                case > 3 when !element.Contains(place):
+                    place.AppendChild(element);
+                    break;
+            }
+
+            if (step % askEvery == 0)
+            {
+                var id = "x" + random.Next(8);
+                Assert.Same(document.Descendants().OfType<DomElement>().FirstOrDefault(found => found.Id == id), document.GetElementById(id));
+            }
+        }
+    }
+
+    /// <summary>It can also be dropped while all children of a node are replaced, and then all of it is.</summary>
+    [Fact(Timeout = 600000)]
+    public void Nothing_Stays_In_The_Index_When_A_Replacement_Drops_It()
+    {
+        var document = CreateDocument(out var root);
+        var place = root.AppendChild(document.CreateElement("div"));
+        var after = root.AppendChild(document.CreateElement("div"));
+        for (var i = 0; i < 20; i++)
+            place.AppendChild(document.CreateElement("p"));
+        place.ReplaceChildren();
+
+        var element = document.CreateElement("p");
+        element.Id = "x";
+        after.AppendChild(element);
+        after.Remove();
+
+        Assert.Null(document.GetElementById("x"));
+        root.AppendChild(after);
+        Assert.Same(element, document.GetElementById("x"));
+    }
+
+    [Fact(Timeout = 600000)]
+    public void Threads_That_Ask_For_An_Id_At_Once_Find_It()
+    {
+        var document = CreateDocument(out var root);
+        var block = root.AppendChild(document.CreateElement("div"));
+        for (var i = 0; i < 2000; i++)
+            ((DomElement)block.AppendChild(document.CreateElement("p"))).Id = "p" + i;
+
+        // Nearly all of the document leaves and comes back while the threads wait, which drops the index.
+        using var together = new Barrier(4, _ =>
+        {
+            block.Remove();
+            root.AppendChild(block);
+        });
+        var failures = new ConcurrentQueue<Exception>();
+        var threads = Enumerable.Range(0, 4).Select(first => new Thread(() =>
+        {
+            for (var i = first; i < 400; i += 4)
+            {
+                together.SignalAndWait();
+                if (Record.Exception(() => Assert.Same(block.ChildNodes[i], document.GetElementById("p" + i))) is { } failure)
+                    failures.Enqueue(failure);
+            }
+        })).ToArray();
+        foreach (var thread in threads)
+            thread.Start();
+        foreach (var thread in threads)
+            thread.Join();
+
+        Assert.Empty(failures);
     }
 
     [Theory(Timeout = 600000)]
