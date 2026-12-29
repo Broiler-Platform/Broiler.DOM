@@ -96,6 +96,29 @@ public sealed class HtmlDocumentParserTests
         Assert.Equal("ltr", document.DocumentElement.GetAttribute("dir"));
     }
 
+    /// <summary>
+    /// A head tag counts only as long as nothing has opened the head or the body (HTML §13.2.6.4.3). A later one adds no
+    /// attributes, which put an event handler on the head that is not there in a browser.
+    /// </summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("<head onclick=f()>", true)]
+    [InlineData(" <!-- x --> <!DOCTYPE html><html><head onclick=f()>", true)]
+    [InlineData("</p></div><head onclick=f()>", true)]
+    [InlineData("<head><head onclick=f()>", false)]
+    [InlineData("<head></head><head onclick=f()>", false)]
+    [InlineData("</head><head onclick=f()>", false)]
+    [InlineData("<title>x</title><head onclick=f()>", false)]
+    [InlineData("<meta><head onclick=f()>", false)]
+    [InlineData("x<head onclick=f()>", false)]
+    [InlineData("<p><head onclick=f()>", false)]
+    [InlineData("<svg><head onclick=f()>", false)]
+    [InlineData("<body><head onclick=f()>", false)]
+    [InlineData("</body><head onclick=f()>", false)]
+    [InlineData("</html><head onclick=f()>", false)]
+    [InlineData("</br><head onclick=f()>", false)]
+    public void Only_The_First_Head_Tag_Counts(string html, bool counts) =>
+        Assert.Equal(counts ? ["onclick"] : [], HtmlDocumentParser.ParseDocument(html).Document.Head!.AttributeQualifiedNames);
+
     [Fact(Timeout = 600000)]
     public void Leading_Text_Without_Body_Tag_Opens_The_Body()
     {
@@ -124,6 +147,7 @@ public sealed class HtmlDocumentParserTests
     [InlineData(" \n\t<p>x</p>", "<html><head></head><body><p>x</p></body></html>")]
     [InlineData("&nbsp;<p>x</p>", "<html><head></head><body>&#160;<p>x</p></body></html>")]
     [InlineData("<head></head>\n<body>x", "<html><head></head>\n<body>x</body></html>")]
+    [InlineData("<head></head>\n</html>\n<title>x</title>", "<html><head></head>\n<body>\n<title>x</title></body></html>")]
     public void Only_Ascii_White_Space_Does_Not_Begin_The_Body(string html, string expected) =>
         Assert.Equal(expected, HtmlSerializer.Serialize(HtmlDocumentParser.ParseDocument(html).Document.DocumentElement!));
 

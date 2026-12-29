@@ -179,7 +179,7 @@ public sealed partial class HtmlDocumentParser
     // Hairs-Human:        PENDING
     private sealed partial class TreeBuilder
     {
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=00F79D
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=5B1E6F
         // Hairs-Falsified-If: a </p> before the body starts inserts an empty paragraph
         // Hairs-Human:        PENDING
         private void ProcessEndTag(HtmlToken token)
@@ -192,8 +192,12 @@ public sealed partial class HtmlDocumentParser
                 return;
             }
 
+            // These open what the page has left out in front of them: </head> the head, and the other two the
+            // body as well (HTML §13.2.6.4.2 to §13.2.6.4.6).
             if (tag is "head")
                 _headClosed = true;
+            else if (tag is "body" or "html")
+                _bodyOpened = true;
 
             if (StructuralTags.Contains(tag) || VoidElements.Contains(tag))
             {

@@ -5,7 +5,7 @@ GENERATED - DO NOT EDIT MANUALLY. Regenerate with
 `CODE-ASSURANCE.md`, `assurance.manifest.json` and every generated source header from the
 product tree.
 
-> **Status: PENDING.** Human-reviewed: 0 of 692 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
+> **Status: PENDING.** Human-reviewed: 0 of 693 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
 > fails while any relevant unit is without a decision bound to its current fingerprint.
 
 ## 1. How To Use This File
@@ -50,12 +50,12 @@ did, which is the narrower and the more useful of the two.
 | Metric | Value |
 |---|---:|
 | Files scanned | 47 |
-| Code units | 897 |
-| Relevant | 692 |
+| Code units | 898 |
+| Relevant | 693 |
 | Exempt | 205 |
-| Assessed | 692 of 692 (100%) |
-| Human reviewed | 0 of 692 (0%) |
-| Unverified | 692 |
+| Assessed | 693 of 693 (100%) |
+| Human reviewed | 0 of 693 (0%) |
+| Unverified | 693 |
 | Aliases naming a decision | 0 |
 
 ## 4. Review States
@@ -67,7 +67,7 @@ annotations and the current fingerprints; nothing stores them.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 692 |
+| HUMAN_PENDING | 693 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
@@ -106,7 +106,7 @@ relevant units in a state that blocks a release.
 | `Broiler.Dom.Html/HtmlSelectQueries.cs` | 13 | 13 | 0 | 13 | Low | Medium | 12/0 |
 | `Broiler.Dom.Html/HtmlSerializer.cs` | 31 | 19 | 12 | 19 | Low | High | 20/15 |
 | `Broiler.Dom.Html/HtmlTableOperations.cs` | 25 | 25 | 0 | 25 | Low | Medium | 25/0 |
-| `Broiler.Dom.Html/HtmlTokenizer.cs` | 75 | 45 | 30 | 45 | Low | High | 36/34 |
+| `Broiler.Dom.Html/HtmlTokenizer.cs` | 76 | 46 | 30 | 46 | Low | High | 37/35 |
 | `Broiler.Dom/DomAttribute.cs` | 4 | 1 | 3 | 1 | None | None | 0/0 |
 | `Broiler.Dom/DomCharacterData.cs` | 21 | 20 | 1 | 20 | Low | Medium | 9/0 |
 | `Broiler.Dom/DomDocument.cs` | 41 | 34 | 7 | 34 | Low | Medium | 23/0 |
@@ -192,7 +192,7 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a stray </span> reaches past an open <div> or <td> and closes a <span> outside it
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `5DFCC0`, PENDING
   - Falsified if: an end tag closes the body, or the element that a fragment is parsed for
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ProcessEndTag(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `00F79D`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ProcessEndTag(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `5B1E6F`, PENDING
   - Falsified if: a </p> before the body starts inserts an empty paragraph
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseByEndTag(string, HtmlToken, HtmlParseErrorSink?)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `B63D7A`, PENDING
   - Falsified if: a </p> before the body starts inserts an empty paragraph
@@ -312,8 +312,8 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a DOCTYPE after content becomes the document's DocumentType
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ProcessStartTag(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `86EB93`, PENDING
   - Falsified if: a <meta> or <title> start tag before the body starts leaves the head without that element
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.MergeStructuralTag(string, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `AD058E`, PENDING
-  - Falsified if: a second <body> or <html> start tag overwrites an attribute the element already has instead of only adding missing ones
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.MergeStructuralTag(string, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `185B22`, PENDING
+  - Falsified if: a second <body> or <html> start tag overwrites an attribute the element already has instead of only adding missing ones, or a second <head> adds any
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.InsertTitle(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `F22C3E`, PENDING
   - Falsified if: a <title> in the body is moved into the head, or one in a template becomes the document's title
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.InsertMetadata(string, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.4, `C5D6AA`, PENDING
@@ -526,12 +526,14 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a greater-than sign inside a quoted value ends the tag, or the value of "<base href = x>" is lost, or <p ="a"onclick=f()> has an onclick attribute
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.AddAttribute(ReadOnlySpan<char>, int, int)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5, `69C275`, PENDING
   - Falsified if: a repeated attribute replaces the first value, so <a href=x href=y> yields an href of y
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.Tag(bool)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=none cited, `4859C9`, PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.Tag(bool)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=none cited, `26CF85`, PENDING
   - Falsified if: an end tag such as </textarea> switches the tokenizer into RCDATA, so the markup after it is read as text, or the script in "<style/><script>f()</script></style>" is a tag
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.FollowForeignContent(HtmlToken)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.5, `789A79`, PENDING
+  - Falsified if: an element is still taken for open at the <textarea/> of "<svg><p><textarea/>", "<svg></p><textarea/>" or "<svg><desc><textarea/>", which is HTML content in a browser
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.AppropriateEndTagOrEnd()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5.9, `471A2B`, PENDING
   - Falsified if: the text of "<title>a</b></title>" ends at the </b>, or a run without an end tag is not reported at its start tag
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.ScriptEndTagOrEnd()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5.27, `43A287`, PENDING
-  - Falsified if: the img is an element in "<script><!--<script></script><img onerror=f()></script>", or the </script> in "<script><!--<script>--></script>" ends nothing
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.ScriptEndTagOrEnd()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5.27, `919861`, PENDING
+  - Falsified if: the img is an element in "<script><!--<script></script><img onerror=f()></script>", or the </script> in "<script><!--<script>--></script>" ends nothing, or a page of <script><!--</script> takes four times as long when it is twice as long
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.IsAppropriateEndTag(int)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=none cited, `98589D`, PENDING
   - Falsified if: a script run ends at </scriptx> or at </script followed by U+00A0
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.IsRunName(int)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5.11, `BE3B1D`, PENDING
@@ -642,5 +644,5 @@ An assessment is a comment, so changing one moves no fingerprint anywhere, and n
 mechanical checks that it is right; the check holds its values to their vocabularies and no
 further.
 
-661 of the 692 assessed units declare `Origin=AI`. Reading a declaration is the only thing
+662 of the 693 assessed units declare `Origin=AI`. Reading a declaration is the only thing
 that makes it read.
