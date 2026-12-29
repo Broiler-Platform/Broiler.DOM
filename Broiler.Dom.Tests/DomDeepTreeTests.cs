@@ -167,7 +167,7 @@ public sealed class DomDeepTreeTests
 
     // A machine that is busy with something else makes a run longer, and none shorter. So the shortest of
     // several counts, and only a multiple that no such thing explains is a failure.
-    private static void AssertTakesNoLonger(Action plain, Action action)
+    internal static void AssertTakesNoLonger(Action plain, Action action)
     {
         var (plainTime, time) = (TimeSpan.MaxValue, TimeSpan.MaxValue);
         for (var run = 0; run < 3 || (run < 6 && time > 30 * plainTime); run++)

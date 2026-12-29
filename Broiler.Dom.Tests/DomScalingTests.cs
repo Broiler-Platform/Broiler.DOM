@@ -108,6 +108,61 @@ public sealed class DomScalingTests
         }
     }
 
+    [Theory(Timeout = 600000)]
+    [InlineData(DomNamespaces.Html)]
+    [InlineData(DomNamespaces.Svg)]
+    public void A_Name_Finds_The_Same_Attribute_Among_Many_As_Among_Few(string elementNamespace)
+    {
+        // Some of these have the same namespace and local name, so that one takes the place of the other, and
+        // some the same qualified name in some case. The first is no name, and nothing finds it.
+        DomName[] names =
+        [
+            default, DomName.CreateLocal("a"), DomName.CreateLocal("A"), DomName.CreateLocal("p:a"), DomName.CreateLocal("P:a"),
+            new("urn:1", "a"), new("urn:1", "p:a"), new("urn:1", "P:a"), new("urn:1", "q:a"),
+            new("urn:2", "a"), new("urn:2", "A"), new("urn:2", "p:a"), new("urn:2", "p:A"), DomName.CreateLocal("urn:2", "p:a"),
+        ];
+        var random = new Random(1);
+        for (var round = 0; round < 100; round++)
+        {
+            // With up to 29 others, as the map has an index from 17 attributes on.
+            var element = new DomDocument().CreateElementNS(elementNamespace, "a");
+            for (var i = random.Next(30); i > 0; i--)
+                element.SetAttribute("other" + i, "");
+
+            for (var step = 0; step < 60; step++)
+            {
+                var name = names[random.Next(names.Length)];
+                switch (random.Next(4))
+                {
+                    case 0:
+                        element.RemoveAttributeNS(name.NamespaceUri, name.LocalName);
+                        break;
+                    case 1 when element.HasAttributes:
+                        var last = element.Attributes.Values.Last();
+                        element.RemoveAttributeNS(last.NamespaceUri, last.LocalName);
+                        break;
+                    default:
+                        element.SetAttribute(name, "v" + step);
+                        break;
+                }
+
+                foreach (var asked in new[] { "a", "A", "p:a", "P:a", "q:a", "Q:A", "other1", "OTHER1", "b" })
+                    Assert.Equal((round, step, asked, Find(asked)), (round, step, asked, element.GetAttribute(asked)));
+            }
+
+            // What the summary of FindAttributeByName says, by going through all attributes for each part of it.
+            string? Find(string asked)
+            {
+                var (all, lowered) = (element.Attributes.Values, asked.ToLowerInvariant());
+                return all.Where(attribute => attribute.NamespaceUri is null && attribute.LocalName == lowered)
+                    .Concat(all.Where(attribute => attribute.NamespaceUri is not null && attribute.QualifiedName == lowered))
+                    .Concat(all.Where(attribute => elementNamespace != DomNamespaces.Html && lowered.Equals(attribute.QualifiedName, StringComparison.OrdinalIgnoreCase)))
+                    .Select(attribute => attribute.Value)
+                    .FirstOrDefault();
+            }
+        }
+    }
+
     [Fact(Timeout = 600000)]
     public void Attributes_Of_A_Copy_Are_Its_Own()
     {
