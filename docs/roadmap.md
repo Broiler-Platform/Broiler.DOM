@@ -390,7 +390,7 @@ fix once the package is bumped.
   document's own elements, so `<template><body onload=…>` put that `onload` on the page's body.
   Outside a template, a second `<html>` or `<body>` start tag now only adds the attributes its
   element does not have; it used to overwrite the ones it has. A second `<head>` start tag, which
-  the Standard ignores, still adds its attributes.
+  the Standard ignores, adds none.
 - A `head` context is parsed "in body" (HTML §13.2.4.1), so `head.innerHTML = '<div>a</div>b'` holds all of
   it. What does not belong in a head was lost. An HTML element that is only called `svg` or `math`, as
   `document.createElement('svg')` makes one, holds HTML and not a drawing; the string overloads still take
@@ -481,6 +481,9 @@ fix once the package is bumped.
     and the bridge's own) cannot always tell an SVG `<title/>` from an HTML one. Where the tags leave a doubt, the
     scan now takes it for HTML, and misses what follows, up to the next `</title>`. An icon as drawing programs
     write them leaves no doubt, and does not hide the scripts behind it.
+- A `<head>` start tag counts only where nothing has opened the head or the body yet (HTML §13.2.6.4.3). Any later
+  one added its attributes, so `x<head onclick=f()>` put a handler on the head. A `</body>` or `</html>` opens the
+  body now if nothing has, so what follows goes there and not into the head.
 
 **API:**
 

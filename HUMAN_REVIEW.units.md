@@ -192,7 +192,7 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a stray </span> reaches past an open <div> or <td> and closes a <span> outside it
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `5DFCC0`, PENDING
   - Falsified if: an end tag closes the body, or the element that a fragment is parsed for
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ProcessEndTag(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `00F79D`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ProcessEndTag(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `5B1E6F`, PENDING
   - Falsified if: a </p> before the body starts inserts an empty paragraph
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseByEndTag(string, HtmlToken, HtmlParseErrorSink?)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `B63D7A`, PENDING
   - Falsified if: a </p> before the body starts inserts an empty paragraph
@@ -312,8 +312,8 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a DOCTYPE after content becomes the document's DocumentType
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ProcessStartTag(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `86EB93`, PENDING
   - Falsified if: a <meta> or <title> start tag before the body starts leaves the head without that element
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.MergeStructuralTag(string, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `AD058E`, PENDING
-  - Falsified if: a second <body> or <html> start tag overwrites an attribute the element already has instead of only adding missing ones
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.MergeStructuralTag(string, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `185B22`, PENDING
+  - Falsified if: a second <body> or <html> start tag overwrites an attribute the element already has instead of only adding missing ones, or a second <head> adds any
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.InsertTitle(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `F22C3E`, PENDING
   - Falsified if: a <title> in the body is moved into the head, or one in a template becomes the document's title
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.InsertMetadata(string, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.4, `C5D6AA`, PENDING

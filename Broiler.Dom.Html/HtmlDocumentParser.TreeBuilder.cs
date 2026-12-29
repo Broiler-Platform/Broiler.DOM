@@ -129,11 +129,12 @@ public sealed partial class HtmlDocumentParser
         // The document's head and body exist from the start here, so these two flags stand in for
         // the insertion modes that decide where inter-element whitespace belongs (HTML §13.2.6.4):
         // "before html"/"before head" ignore it, "in head" keeps it in the head, and "after head"
-        // puts it in the html element, between head and body.
+        // puts it in the html element, between head and body. A <head> start tag counts only in the
+        // first two of these modes.
         private bool _headOpened;
         private bool _headClosed;
 
-        // Whether anything has gone into the body, or its start tag has been met.
+        // Whether anything has gone into the body, or a tag that opens it has been met.
         private bool _bodyOpened;
 
         // Whether the last token was a <pre>, a <listing> or a <textarea>, so that a line feed right after
@@ -431,8 +432,8 @@ public sealed partial class HtmlDocumentParser
 
         // The html, head and body elements exist from the start, so their start tags open nothing and
         // only add attributes.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=AD058E
-        // Hairs-Falsified-If: a second <body> or <html> start tag overwrites an attribute the element already has instead of only adding missing ones
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=185B22
+        // Hairs-Falsified-If: a second <body> or <html> start tag overwrites an attribute the element already has instead of only adding missing ones, or a second <head> adds any
         // Hairs-Human:        PENDING
         private void MergeStructuralTag(string tag, HtmlToken token)
         {
@@ -441,6 +442,14 @@ public sealed partial class HtmlDocumentParser
             // fragment that has none of these elements it ignores them too.
             if (IsInTemplate() || ReferenceEquals(_root, _body))
                 return;
+
+            // A <head> counts only as long as nothing else has opened the head or the body (HTML §13.2.6.4.3).
+            // Any later one is ignored, and does not add its attributes as a second <html> or <body> does.
+            if (tag is "head" && (_headOpened || _headClosed || _bodyOpened))
+            {
+                _errors?.Report("unexpected-start-tag", "<head> is ignored: the head has already begun.", token.SourceOffset);
+                return;
+            }
 
             var target = tag switch { "html" => _root, "head" => _head, _ => _body };
             _headOpened |= tag is "head";
