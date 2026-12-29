@@ -50,6 +50,7 @@ public sealed class HtmlParseErrorTests
     [InlineData("<a href=\"x\"\u00A0title=\"y\"></a>", "missing-whitespace-between-attributes")]
     [InlineData("<a href=></a>", "missing-attribute-value")]
     [InlineData("<a b\"c></a>", "unexpected-character-in-attribute-name")]
+    [InlineData("<a \"b></a>", "unexpected-character-in-attribute-name")]
     [InlineData("<a href=x\"y></a>", "unexpected-character-in-unquoted-attribute-value")]
     [InlineData("<a / href=x></a>", "unexpected-solidus-in-tag")]
     [InlineData("<a =x></a>", "unexpected-equals-sign-before-attribute-name")]

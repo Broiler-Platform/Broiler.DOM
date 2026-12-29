@@ -520,11 +520,11 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: RAWTEXT text containing &lt; is emitted decoded as a less-than sign, or a parse error in RCDATA is not placed at its ampersand
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadMarkup()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5.6, `E8E47A`, PENDING
   - Falsified if: the '<' of "a < b" or of "a </" is lost, or the text after "</ x>" or "<?x>" begins with what they are made of, or a letter outside ASCII begins a tag
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadTag(bool)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5.8, `FA4D24`, PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadTag(bool)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5.8, `14CBF3`, PENDING
   - Falsified if: an attribute or the self-closing flag of one tag appears on the next tag token, or an attribute after a '/' inside the tag is lost
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadAttribute()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5.33, `F0E7D1`, PENDING
-  - Falsified if: a greater-than sign inside a quoted value ends the tag, or the value of "<base href = x>" is lost
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.AddAttribute(ReadOnlySpan<char>, int, int)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5, `362806`, PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadAttribute()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5.33, `9A5FBA`, PENDING
+  - Falsified if: a greater-than sign inside a quoted value ends the tag, or the value of "<base href = x>" is lost, or <p ="a"onclick=f()> has an onclick attribute
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.AddAttribute(ReadOnlySpan<char>, int, int)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5, `69C275`, PENDING
   - Falsified if: a repeated attribute replaces the first value, so <a href=x href=y> yields an href of y
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.Tag(bool)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=none cited, `269E09`, PENDING
   - Falsified if: an end tag such as </textarea> switches the tokenizer into RCDATA, so the markup after it is read as text

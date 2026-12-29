@@ -460,6 +460,9 @@ fix once the package is bumped.
   browser: its name begins with the space now. A consumer sees names with such characters in them, and also
   names that are one of these spaces alone, which `DomName.CreateLocal` takes. It must not go by
   `string.IsNullOrWhiteSpace` to find out whether there is a name.
+- An `=` where the name of an attribute begins is the first character of the name (HTML §13.2.5.32). It was
+  dropped, and what follows it was taken for a value, so `<p ="a"onclick=f()>` had an `onclick`. A browser reads
+  `="a"onclick` as one name, and so does the tokenizer now.
 
 **API:**
 

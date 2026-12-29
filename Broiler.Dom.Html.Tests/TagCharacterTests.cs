@@ -51,9 +51,34 @@ public sealed class TagCharacterTests
 
             Assert.Equal(isSpace || c == '/' ? ["x=", "y="] : c == '=' ? ["x=y"] : c == '>' ? ["x="] : [$"x{lowered}y="], Attributes($"<p x{c}y>"));
             Assert.Equal(isSpace ? ["x=a", "y="] : c == '>' ? ["x=a"] : [$"x=a{c}y"], Attributes($"<p x=a{c}y>"));
-            if (c is not '=')
-                Assert.Equal(isSpace || c == '/' ? ["x=a", "y="] : c == '>' ? ["x=a"] : ["x=a", $"{lowered}y="], Attributes($"<p x='a'{c}y>"));
+            Assert.Equal(isSpace || c == '/' ? ["x=a", "y="] : c == '>' ? ["x=a"] : ["x=a", $"{lowered}y="], Attributes($"<p x='a'{c}y>"));
         }
+    }
+
+    /// <summary>
+    /// An equals sign where the name of an attribute begins is its first character (HTML §13.2.5.32). It was dropped,
+    /// and what follows it was taken for a value. So <c>="a"onclick=f()</c> was a value in quotes and then a handler,
+    /// where a browser reads <c>="a"onclick</c> as one name.
+    /// </summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("<p =\"a\"onclick=f()>", "=\"a\"onclick", "f()")]
+    [InlineData("<p ='a'onclick=f()>", "='a'onclick", "f()")]
+    [InlineData("<p a=\"b\"=\"c\"onclick=f()>", "a", "b", "=\"c\"onclick", "f()")]
+    [InlineData("<p a/=\"b\"onclick=f()>", "a", "", "=\"b\"onclick", "f()")]
+    [InlineData("<p =A onclick=f()>", "=a", "", "onclick", "f()")]
+    [InlineData("<p =>", "=", "")]
+    [InlineData("<p ==x>", "=", "x")]
+    [InlineData("<p = x>", "=", "", "x", "")]
+    [InlineData("<p = =x>", "=", "x")]
+    [InlineData("<p =a=b>", "=a", "b")]
+    [InlineData("<p a = b>", "a", "b")]
+    public void An_Equals_Sign_Without_A_Name_Begins_One(string tag, params string[] namesAndValues)
+    {
+        Assert.Equal(namesAndValues, First(tag).Attributes.SelectMany(static attribute => new[] { attribute.Key, attribute.Value }));
+
+        // What is written is read the same again.
+        var page = Parse(tag + "t");
+        Assert.Equal(page, Parse(page));
     }
 
     /// <summary>Text that is copied into a tag brings such spaces along, and one can stand on its own there.</summary>

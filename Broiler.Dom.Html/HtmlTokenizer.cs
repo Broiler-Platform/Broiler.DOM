@@ -405,7 +405,7 @@ public sealed class HtmlTokenizer
         /// (HTML §13.2.5.8, §13.2.5.32 and §13.2.5.40). Gives nothing for one that the input ends in
         /// (eof-in-tag): that tag is never emitted.
         /// </summary>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.8; IP=Low; Security=High; Resources=3; Fingerprint=FA4D24
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.8; IP=Low; Security=High; Resources=3; Fingerprint=14CBF3
         // Hairs-Falsified-If: an attribute or the self-closing flag of one tag appears on the next tag token, or an attribute after a '/' inside the tag is lost
         // Hairs-Human:        PENDING
         private HtmlToken? ReadTag(bool isEndTag)
@@ -444,7 +444,7 @@ public sealed class HtmlTokenizer
                         continue;
 
                     case '=':
-                        errors?.Report("unexpected-equals-sign-before-attribute-name", $"An '=' in <{_tagName}> has no attribute name before it.", _pos);
+                        errors?.Report("unexpected-equals-sign-before-attribute-name", $"An '=' in <{_tagName}> has no attribute name before it; it begins one.", _pos);
                         break;
                 }
 
@@ -454,19 +454,22 @@ public sealed class HtmlTokenizer
         }
 
         /// <summary>
-        /// Reads an attribute: its name, and its value if an <c>=</c> follows (HTML §13.2.5.33 to §13.2.5.39).
+        /// Reads an attribute: its name, and its value if an <c>=</c> follows (HTML §13.2.5.32 to §13.2.5.39).
         /// </summary>
         /// <remarks>
         /// White space between a name and its <c>=</c> belongs to neither, so <c>href = "x/"</c> gives href the
-        /// value x/.
+        /// value x/. An <c>=</c> with no name before it is the first character of one, so
+        /// <c>="a"onclick=f()</c> is a single attribute with quotes in its name, and not a handler.
         /// </remarks>
         /// <returns><see langword="false"/> when the input ends right after the <c>=</c>, or inside the quotes.</returns>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.33; IP=Low; Security=High; Resources=3; Fingerprint=F0E7D1
-        // Hairs-Falsified-If: a greater-than sign inside a quoted value ends the tag, or the value of "<base href = x>" is lost
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.33; IP=Low; Security=High; Resources=3; Fingerprint=9A5FBA
+        // Hairs-Falsified-If: a greater-than sign inside a quoted value ends the tag, or the value of "<base href = x>" is lost, or <p ="a"onclick=f()> has an onclick attribute
         // Hairs-Human:        PENDING
         private bool ReadAttribute()
         {
             var start = _pos;
+            if (input[_pos] == '=')
+                _pos++;
             for (; _pos < input.Length && input[_pos] is not ('/' or '>' or '=') && !IsWhiteSpace(input[_pos]); _pos++)
             {
                 if (input[_pos] is '"' or '\'' or '<')
@@ -522,15 +525,12 @@ public sealed class HtmlTokenizer
         // so the DOM holds the value the attribute *means*, not the source text that spelled it. No
         // one decodes it again: that would eat a level of escaping.
         //
-        // The first of two attributes of a name counts, and an '=' without a name before it gives none.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=3; Fingerprint=362806
+        // The first of two attributes of a name counts.
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=3; Fingerprint=69C275
         // Hairs-Falsified-If: a repeated attribute replaces the first value, so <a href=x href=y> yields an href of y
         // Hairs-Human:        PENDING
         private void AddAttribute(ReadOnlySpan<char> name, int start, int end)
         {
-            if (name.IsEmpty)
-                return;
-
             var attributeName = Name(name);
             _attributes ??= new(DomNameComparer.AsciiIgnoreCase);
             if (!_attributes.TryAdd(attributeName, HtmlCharacterReferences.Decode(input[start..end], inAttribute: true, errors, start)))
