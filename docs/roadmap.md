@@ -499,6 +499,18 @@ fix once the package is bumped.
 - A `<head>` start tag counts only where nothing has opened the head or the body yet (HTML §13.2.6.4.3). Any later
   one added its attributes, so `x<head onclick=f()>` put a handler on the head. A `</body>` or `</html>` opens the
   body now if nothing has, so what follows goes there and not into the head.
+- `HtmlScriptScanner` leaves out the scripts in a template, whose contents are inert (HTML §4.12.3). It found them, and
+  a host runs what the scan finds, so scripts ran that no browser runs. Those in a declarative shadow root do run in a
+  browser. The scan finds them where the tags leave no doubt that the template makes one: in
+  `<x-a> <template shadowrootmode=open>`, but not in `<div><p></p><template shadowrootmode=open>`.
+  - A page that puts a copy of the contents into the document runs the scripts in it then. That is for the bridge to
+    do, as with any other script that a page inserts.
+- `HtmlMetaScanner` leaves out what is in a template too, as the `GetEffectiveBaseHref` for source text did already. It
+  returned the refresh and the policy in there, and `FindCspPolicyContent` returned such a policy in place of the
+  page's own where it came first. A meta element counts in the tree of the document only, so one in a declarative
+  shadow root is left out as well.
+- The spaces around the value of a `shadowrootmode` count (HTML §2.3.3). They were trimmed, so a template with
+  `shadowrootmode=" open"` made a shadow root. It is an ordinary template now, as in a browser.
 
 **API:**
 

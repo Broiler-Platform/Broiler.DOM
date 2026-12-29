@@ -39,7 +39,7 @@ public static class HtmlMetaScanner
     /// Returns <see langword="null"/> if none is present or if its <c>content</c> is whitespace.
     /// </summary>
     // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=0A625C
-    // Hairs-Falsified-If: a meta tag spelled inside a comment or inside a script, style, textarea or title body is returned as the header's content
+    // Hairs-Falsified-If: a meta tag in a template, in a comment or in the text of a script, style, textarea or title is returned as the header's content
     // Hairs-Human:        PENDING
     public static string? FindHttpEquivContent(string html, string headerName, bool trimHeader = false) =>
         FindAllHttpEquivContents(html, headerName, trimHeader).FirstOrDefault();
@@ -47,9 +47,10 @@ public static class HtmlMetaScanner
     /// <summary>
     /// Enumerates the <c>content</c> attribute values of all <c>&lt;meta http-equiv="..."&gt;</c>
     /// tags in <paramref name="html"/> matching <paramref name="headerName"/> (case-insensitive).
+    /// One in a template or in a declarative shadow root has no effect, and is left out.
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=7D87FA
-    // Hairs-Falsified-If: a meta tag spelled inside a comment or inside a script, style, textarea or title body is yielded as a header value
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=CE40BC
+    // Hairs-Falsified-If: a meta tag in a template, in a comment or in the text of a script, style, textarea or title is yielded as a header value
     // Hairs-Human:        PENDING
     public static IEnumerable<string> FindAllHttpEquivContents(string html, string headerName, bool trimHeader = false)
     {
@@ -60,7 +61,7 @@ public static class HtmlMetaScanner
         if (html?.Contains("http-equiv", StringComparison.OrdinalIgnoreCase) != true)
             yield break;
 
-        foreach (var token in HtmlTokenizer.Tokenize(html))
+        foreach (var token in HtmlDocumentParser.LiveTokens(html, inShadowRoots: false))
         {
             if (token.Type != TokenType.StartTag ||
                 !string.Equals(token.Name, "meta", StringComparison.OrdinalIgnoreCase))
