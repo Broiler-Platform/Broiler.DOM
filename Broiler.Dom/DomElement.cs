@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   58
-// Annotated:        58/58
-// Exempt:           18
-// Human-reviewed:   0/58
+// Relevant units:   61
+// Annotated:        61/61
+// Exempt:           19
+// Human-reviewed:   0/61
 // IP risk:          Low
 // Security risk:    Medium
-// Criteria:         43/0
+// Criteria:         46/0
 // Resource impact:  4/10 max
-// Unverified:       58
+// Unverified:       61
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -236,7 +236,7 @@ public class DomElement : DomNode
             return at >= 0;
         }
 
-        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=3; Fingerprint=3574DD
+        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=3; Fingerprint=16B631
         // Hairs-Falsified-If: an attribute that gets a new value is listed in another place than before
         // Hairs-Human:        PENDING
         public void Set((string? NamespaceUri, string LocalName) key, DomAttribute attribute)
@@ -245,10 +245,9 @@ public class DomElement : DomNode
             if (at >= 0)
             {
                 // The key is the same, but SetAttributeNS can give an attribute another prefix, and so another name.
-                var isRenamed = _items[at].QualifiedName != attribute.QualifiedName;
+                if (_items[at].QualifiedName != attribute.QualifiedName)
+                    Index?.Rename(_items[at], attribute, at);
                 _items[at] = attribute;
-                if (isRenamed && Index is not null)
-                    BuildIndex();
                 return;
             }
 
@@ -324,8 +323,9 @@ public class DomElement : DomNode
     /// <see cref="FindAttributeByQualifiedName"/> goes by both.
     /// </summary>
     /// <remarks>
-    /// Several attributes can have the same qualified name, and the first of them is found. They are added and
-    /// removed at the end only, so that one stays the first, and once it goes there is no other.
+    /// Several attributes can have the same qualified name, and the first of them is found. Attributes are added and
+    /// removed at the end only, but any of them can get another name, and the next one with the old name is the
+    /// first then.
     /// </remarks>
     // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.9; IP=None; Security=Medium; Resources=3; Fingerprint=67EC81
     // Hairs-Falsified-If: a name finds another attribute on an element with 17 attributes than on its clone, which has no index
@@ -343,6 +343,10 @@ public class DomElement : DomNode
         // Those with a capital are kept apart: they are found after the others, and not on an HTML element.
         private Dictionary<string, int>? _byName;
         private Dictionary<string, int>? _byNameWithCapital;
+
+        // Where all attributes with one of those names are, if more than one has it. They differ in their namespace
+        // then, or in the case of a letter. Hardly any element has such attributes.
+        private Dictionary<(string Lowered, bool HasCapital), SortedSet<int>>? _sharedNames;
 
         // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=C82187
         // Hairs-Human:        PENDING
@@ -392,7 +396,7 @@ public class DomElement : DomNode
                 places is not null && places.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(name, out var at) ? at : int.MaxValue;
         }
 
-        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=412A40
+        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=4B6C59
         // Hairs-Falsified-If: of two attributes with the same qualified name in different namespaces, the second is found by it
         // Hairs-Human:        PENDING
         public void AddLast(DomAttribute attribute, int at)
@@ -402,11 +406,10 @@ public class DomElement : DomNode
             else
                 (_byKey ??= []).Add((attribute.NamespaceUri, attribute.LocalName), at);
 
-            if (NameBesidesKey(attribute) is var (lowered, hasCapital))
-                ((hasCapital ? ref _byNameWithCapital : ref _byName) ??= []).TryAdd(lowered, at);
+            AddName(attribute, at);
         }
 
-        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=10B9F7
+        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=F8CE19
         // Hairs-Falsified-If: when the second of two attributes with the same qualified name is removed, that name does not find the first any more
         // Hairs-Human:        PENDING
         public void RemoveLast(DomAttribute attribute, int at)
@@ -416,12 +419,57 @@ public class DomElement : DomNode
             else
                 _byKey!.Remove((attribute.NamespaceUri, attribute.LocalName));
 
-            if (NameBesidesKey(attribute) is var (lowered, hasCapital))
+            RemoveName(attribute, at);
+        }
+
+        /// <summary>For an attribute that keeps its key and its place, and gets another prefix.</summary>
+        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=6E8EE5
+        // Hairs-Falsified-If: changing the prefix of an attribute takes longer the more attributes the element has
+        // Hairs-Human:        PENDING
+        public void Rename(DomAttribute attribute, DomAttribute renamed, int at)
+        {
+            RemoveName(attribute, at);
+            AddName(renamed, at);
+        }
+
+        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=DD9C1B
+        // Hairs-Falsified-If: an attribute that gets the name of a later one is not found by it
+        // Hairs-Human:        PENDING
+        private void AddName(DomAttribute attribute, int at)
+        {
+            if (NameBesidesKey(attribute) is not { } name)
+                return;
+
+            var byName = (name.HasCapital ? ref _byNameWithCapital : ref _byName) ??= [];
+            if (byName.TryAdd(name.Lowered, at))
+                return;
+
+            _sharedNames ??= [];
+            if (!_sharedNames.TryGetValue(name, out var places))
+                _sharedNames.Add(name, places = [byName[name.Lowered]]);
+            places.Add(at);
+            byName[name.Lowered] = places.Min;
+        }
+
+        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=8059AB
+        // Hairs-Falsified-If: when the first of three attributes with the same name gets another prefix, the name finds none or the last of them
+        // Hairs-Human:        PENDING
+        private void RemoveName(DomAttribute attribute, int at)
+        {
+            if (NameBesidesKey(attribute) is not { } name)
+                return;
+
+            var byName = (name.HasCapital ? _byNameWithCapital : _byName)!;
+            if (_sharedNames is null || !_sharedNames.TryGetValue(name, out var places))
             {
-                var byName = (hasCapital ? _byNameWithCapital : _byName)!;
-                if (byName[lowered] == at)
-                    byName.Remove(lowered);
+                byName.Remove(name.Lowered);
+                return;
             }
+
+            places.Remove(at);
+            byName[name.Lowered] = places.Min;
+            if (places.Count == 1)
+                _sharedNames.Remove(name);
         }
 
         // Null for an attribute that its name finds by the key, and for a default DomName, which nothing finds.

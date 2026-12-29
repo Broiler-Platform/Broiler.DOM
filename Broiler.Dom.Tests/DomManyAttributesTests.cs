@@ -4,13 +4,14 @@
 namespace Broiler.Dom.Tests;
 
 /// <summary>
-/// An attribute that is added or asked for by its name does not pay for all the others of its element. A tag can
-/// have as many as it likes, and would take time in the square of its length otherwise.
+/// An attribute that is added, asked for by its name or given another prefix does not pay for all the others of its
+/// element. A tag can have as many as it likes, and would take time in the square of its length otherwise.
 /// </summary>
 /// <remarks>
 /// Going through the attributes allocates nothing, so these tests go by time: they compare with the methods that
-/// take a namespace, which never did that. By name, it took hundreds of times as long, and takes a few times as
-/// long at most now. No other test runs at the same time as those of this collection.
+/// take a namespace, which never did that, or with an element that has few attributes. It took hundreds or thousands
+/// of times as long, and takes a few times as long at most now. No other test runs at the same time as those of this
+/// collection.
 /// </remarks>
 [Collection(nameof(DomDeepTreeTests))]
 public sealed class DomManyAttributesTests
@@ -108,5 +109,46 @@ public sealed class DomManyAttributesTests
 
         void Ask(string[] present, Func<string, bool> has) =>
             Assert.Equal((asked, 0), (present.TakeLast(asked).Count(has), missing.Count(has)));
+    }
+
+    /// <summary>
+    /// A prefix is part of the qualified name, so an attribute that gets another one is found by another name. When
+    /// several have the same name, each in its namespace, the old name then finds the next of them.
+    /// </summary>
+    [Theory(Timeout = 600000)]
+    [InlineData(DomNamespaces.Html, "a name of its own")]
+    [InlineData(DomNamespaces.Html, "a name that two have")]
+    [InlineData(DomNamespaces.Html, "a name that all have")]
+    [InlineData(DomNamespaces.Svg, "a name of its own")]
+    [InlineData(DomNamespaces.Svg, "a name that two have")]
+    [InlineData(DomNamespaces.Svg, "a name that all have")]
+    public void An_Attribute_Gets_Another_Prefix_Among_Many_Like_Among_Few(string elementNamespace, string what)
+    {
+        DomDeepTreeTests.AssertTakesNoLonger(ChangePrefixes(20), ChangePrefixes(Count));
+
+        // Of the first half of the attributes, one after the other, and back when each has another. Where two have the
+        // same name, the second is in the other half, and so there are many in between.
+        Action ChangePrefixes(int count)
+        {
+            var (element, half, turn) = (CreateElement(elementNamespace), count / 2, 0);
+            var names = Enumerable.Range(0, count).Select(i => what switch
+            {
+                "a name of its own" => ("urn:x", "a" + i),
+                "a name that two have" => ("urn:" + i / half, "a" + i % half),
+                _ => ("urn:" + i, "a"),
+            }).ToArray();
+            foreach (var (attributeNamespace, name) in names)
+                element.SetAttributeNS(attributeNamespace, "p:" + name, "");
+
+            return () =>
+            {
+                for (var i = 0; i < 500; i++, turn++)
+                {
+                    var (attributeNamespace, name) = names[turn % half];
+                    element.SetAttributeNS(attributeNamespace, (turn / half % 2 == 0 ? "q:" : "p:") + name, "");
+                }
+                Assert.Equal(count + 2, element.Attributes.Count);
+            };
+        }
     }
 }

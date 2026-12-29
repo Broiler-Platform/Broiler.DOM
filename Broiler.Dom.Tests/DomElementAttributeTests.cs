@@ -307,6 +307,7 @@ public sealed class DomElementAttributeTests
         element.SetAttribute("disabled", "");
         var href = new DomName(DomNamespaces.XLink, "xlink:href");
         element.SetAttribute(href, "#a");
+        var hrefWithOtherPrefix = new DomName(DomNamespaces.XLink, "x:href");
         var longName = new string('A', 1000);
 
         (string What, Func<object?> Do)[] operations =
@@ -336,6 +337,12 @@ public sealed class DomElementAttributeTests
             ("toggling, namespaced", () =>
             {
                 element.RemoveAttribute("xlink:href");
+                element.SetAttribute(href, "#a");
+                return element;
+            }),
+            ("changing a prefix", () =>
+            {
+                element.SetAttribute(hrefWithOtherPrefix, "#a");
                 element.SetAttribute(href, "#a");
                 return element;
             }),
