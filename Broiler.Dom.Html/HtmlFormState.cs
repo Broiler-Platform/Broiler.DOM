@@ -498,13 +498,14 @@ public sealed class HtmlFormState
     /// Enforces the invariant that at most one radio button in any radio group is checked within
     /// <paramref name="scope"/>, keeping the last checked member in tree order (HTML §4.10.5.1.16).
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=EFCC57
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=CE7125
     // Hairs-Falsified-If: two checked radios of one named group and form owner inside the scope both stay checked
     // Hairs-Human:        PENDING
     public void EnforceRadioGroupExclusivity(DomElement scope)
     {
         ArgumentNullException.ThrowIfNull(scope);
         Dictionary<(DomElement? FormOwner, string Name), DomElement>? lastChecked = null;
+        var search = new HtmlFormQueries.FormSearch(scope);
 
         foreach (var element in scope.InclusiveDescendants().OfType<DomElement>())
         {
@@ -519,7 +520,7 @@ public sealed class HtmlFormState
                 continue;
 
             lastChecked ??= [];
-            var formOwner = HtmlFormQueries.GetFormOwner(element);
+            var formOwner = HtmlFormQueries.GetFormOwner(element, search);
             var key = (FormOwner: formOwner, Name: name);
 
             if (lastChecked.TryGetValue(key, out var previous))

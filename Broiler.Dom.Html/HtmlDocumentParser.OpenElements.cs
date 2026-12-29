@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   22
-// Annotated:        22/22
-// Exempt:           32
-// Human-reviewed:   0/22
+// Relevant units:   23
+// Annotated:        23/23
+// Exempt:           33
+// Human-reviewed:   0/23
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         21/21
-// Resource impact:  1/10 max
-// Unverified:       22
+// Criteria:         22/21
+// Resource impact:  2/10 max
+// Unverified:       23
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -142,6 +142,13 @@ public sealed partial class HtmlDocumentParser
         /// <see langword="null"/> when this one is HTML.
         /// </summary>
         public OpenElement? ForeignRoot { get; private set; }
+
+        /// <summary>
+        /// The nearest form around what goes into this element, which can be the element itself, or
+        /// <see langword="null"/>. It can also be a form that a <c>&lt;/form&gt;</c> has ended: what was open in it then
+        /// is still in it. What goes into a template belongs to no form, whatever this says there.
+        /// </summary>
+        public DomElement? Form { get; set; }
 
         /// <summary>Whether it is the first, which no tag closes: the body, or the context of a fragment.</summary>
         // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.4; IP=None; Security=High; Resources=0; Fingerprint=1C9F61
@@ -318,6 +325,33 @@ public sealed partial class HtmlDocumentParser
             Link(element, block);
         }
 
+        /// <summary>
+        /// Finds the nearest form of <paramref name="block"/> again, and of what is open in it, after the adoption agency
+        /// has taken the block out of a formatting element.
+        /// </summary>
+        /// <remarks>
+        /// A <c>&lt;/form&gt;</c> can have ended a form between the two, and the block leaves that. A form that is still
+        /// open is never left: it is a special element, so it would be the block, and takes along what is in it.
+        /// </remarks>
+        /// <param name="outermost">The outermost of the formatting elements that went with the block, or the block itself.</param>
+        /// <param name="block">The block.</param>
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=Medium; Resources=2; Fingerprint=2BFC45
+        // Hairs-Falsified-If: after "<b><form><div></form></b><table><form><tr><td><input></table>" the input does not belong to the second form
+        // Hairs-Human:        PENDING
+        public static void LeaveEndedForms(OpenElement outermost, OpenElement block)
+        {
+            var form = outermost.Outer!.Form;
+            for (var open = outermost; !ReferenceEquals(open, block); open = open.Inner!)
+                open.Form = form;
+
+            var left = block.Form;
+            if (ReferenceEquals(left, form) || ReferenceEquals(left, block.Element))
+                return;
+
+            for (OpenElement? open = block; open is not null && ReferenceEquals(open.Form, left); open = open.Inner)
+                open.Form = form;
+        }
+
         /// <summary>The nearest open HTML element of the name, the first one included.</summary>
         // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=7908AF
         // Hairs-Falsified-If: an end tag that is written in another ASCII case than the start tag leaves the element open
@@ -365,7 +399,7 @@ public sealed partial class HtmlDocumentParser
             one is null || other?.IsInside(one) == true ? other : one;
 
         // Puts an element right inside of another, between that and what is open in it.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=7ACF87
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=C5991B
         // Hairs-Falsified-If: an element that is pushed has not the greatest order of all that are open
         // Hairs-Human:        PENDING
         private void Link(OpenElement element, OpenElement outer)
@@ -374,6 +408,7 @@ public sealed partial class HtmlDocumentParser
             element.Order = inner is null ? outer.Order + 1 : outer.Order;
             element.Outer = outer;
             element.Inner = inner;
+            element.Form = element.Element.HasTag("form") ? element.Element : outer.Form;
             outer.Inner = element;
             if (inner is null)
                 Current = element;

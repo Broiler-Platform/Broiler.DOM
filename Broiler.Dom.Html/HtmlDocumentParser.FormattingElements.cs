@@ -276,7 +276,7 @@ public sealed partial class HtmlDocumentParser
         /// </summary>
         /// <param name="element">The formatting element.</param>
         /// <param name="block">The outermost special element that is open in it.</param>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=5; Fingerprint=D64F41
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=5; Fingerprint=3D084F
         // Hairs-Falsified-If: in "<b><i><p>a</b>c" the paragraph stays in the <b>, or its text is not in an <i> any more
         // Hairs-Human:        PENDING
         private void TakeBlockOutOf(OpenElement element, OpenElement block)
@@ -306,6 +306,7 @@ public sealed partial class HtmlDocumentParser
             // next round closes it, but in a block that is nested deeper than there are rounds it goes on.
             element.Element = CopyOf(element.Element);
             _openElements.MoveInto(element, block);
+            OpenElements.LeaveEndedForms(moved[^1], block);
             var entry = _formattingElements.LastIndexOf(element);
             _formattingElements.RemoveAt(entry);
             if (moved.Count > 1)

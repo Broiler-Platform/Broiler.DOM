@@ -561,7 +561,7 @@ public sealed partial class HtmlDocumentParser
                 Open(metadata, token);
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=6; Fingerprint=675D91
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=6; Fingerprint=D7D811
         // Hairs-Falsified-If: a <tr> directly inside a <table> is not put into a tbody, or a <div> there is not fostered out, or the text in <a/>x</a> is not in the link
         // Hairs-Human:        PENDING
         private void InsertElement(string tag, HtmlToken token, bool foreignRoot)
@@ -598,11 +598,12 @@ public sealed partial class HtmlDocumentParser
             Insert(element, parent, fosters: !emptyInTable && !TableChildElements.Contains(tag));
 
             // A form that the fragment is parsed for is only a copy here, and no control belongs to that. They get
-            // into the form itself with the fragment.
+            // into the form itself with the fragment. The nearest form around a control is that of the current node, also
+            // when the control went in front of a table: no form between the parts of one is ever open.
             if (tag is "form" && !IsInTemplate())
                 _form = element;
             else if (_form is not null && !ReferenceEquals(_form, _body) && HtmlFormQueries.IsListedFormControl(element) && !IsInTemplate())
-                HtmlFormQueries.SetParserFormOwner(element, _form);
+                HtmlFormQueries.SetParserFormOwner(element, _form, _openElements.Current.Form);
 
             // A "/>" closes only the element that begins foreign content. On an HTML element it has no effect.
             if (!emptyInTable && !VoidElements.Contains(tag) && !(foreignRoot && token.SelfClosing))

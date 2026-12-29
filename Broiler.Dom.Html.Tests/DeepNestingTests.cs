@@ -64,6 +64,18 @@ public sealed class DeepNestingTests
     public void An_End_Tag_Finds_Its_Element(string start, string nested, string repeated) =>
         AssertParsedLikePlainElements(start, nested, repeated);
 
+    /// <summary>A control belongs to the form that is open, and has to know whether another one is around it.</summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("<form>", "<div><input>", "")]
+    [InlineData("<form>", "<div>", "<input>")]
+    [InlineData("<form>", "<fieldset>", "")]
+    // The form is empty, and none is around the controls.
+    [InlineData("<table><form><tr><td>", "<div><input>", "")]
+    // One is, which has ended.
+    [InlineData("<form><div></form><table><form><tr><td>", "<div><input>", "")]
+    public void A_Control_Knows_The_Form_Around_It(string start, string nested, string repeated) =>
+        AssertParsedLikePlainElements(start, nested, repeated);
+
     /// <summary>The report of an error names the element that is in the way, and the one that is out of reach.</summary>
     [Theory(Timeout = 600000)]
     [InlineData("<div><table><td>", "<span>", "</div>")]

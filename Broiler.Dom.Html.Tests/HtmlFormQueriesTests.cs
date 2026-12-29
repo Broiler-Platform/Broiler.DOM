@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using Broiler.Dom;
 using Xunit;
 
@@ -87,6 +88,20 @@ public sealed class HtmlFormQueriesTests
     [InlineData("<form><div></form><table><form><tr><td><input></table>", "1", "; 0")]
     // The third form of this page is ignored, being in one.
     [InlineData("<form><input></form><table><form><tr><td><form><input></table>", "0,1", "0; 1")]
+    // The first form has ended in front of the </b>, so that takes the div out of it, with all that is open in the div.
+    [InlineData("<b><form><div></form></b><table><form><tr><td><input></table>", "1", "; 0")]
+    [InlineData("<b><form><i><div></form></b></div><table><form><tr><td><input></table>", "1", "; 0")]
+    [InlineData("<div><form><b><section></form></b><table><form><tr><td><input></table>", "1", "; 0")]
+    [InlineData("<b><form><div><div><div><div><div><div><div><div><div></form></b><table><form><tr><td><input></table>", "1", "; 0")]
+    // It takes no more than eight blocks out, so the ninth stays in the second form.
+    [InlineData("<b><form><div></form><div><div><div><div><div><div><div><form><div></form></b><table><form><tr><td><input></table>", "2", "; ; 0")]
+    // A form that is still open leaves the <b> itself, with the input in it.
+    [InlineData("<b><form><table><td></form></table><table><form></table></b><input>", "1", "; 0")]
+    // An SVG element of the name does not take the control from the form.
+    [InlineData("<form><svg><form><foreignObject><input>", "0", "0; ")]
+    // A form's controls are at any depth, also after one that is nested deeper.
+    [InlineData("<form><div><div><input><div><input></div></div><input></div></form><input>", "0,0,0,-", "0,1,2")]
+    [InlineData("<form><div></form><form><div><input></div></form><table><form><tr><td><input></table><input>", "1,2,2", "; 0; 1,2")]
     public void The_Parser_Gives_A_Control_The_Form_That_Is_Open(string html, string owners, string elements)
     {
         var all = HtmlDocumentParser.ParseDocument("<!DOCTYPE html>" + html).Document.Descendants().OfType<DomElement>().ToList();
@@ -97,6 +112,55 @@ public sealed class HtmlFormQueriesTests
             HtmlFormQueries.GetFormOwner(control) is { } form ? forms.IndexOf(form).ToString() : "-")));
         Assert.Equal(elements, string.Join("; ", forms.Select(form =>
             string.Join(",", HtmlFormQueries.GetFormElements(form).Select(control => controls.IndexOf(control))))));
+    }
+
+    /// <summary>
+    /// A query for many controls remembers what it has found out about their tree. Each still has the owner that it has
+    /// when it is asked for alone: in a document, in a fragment, and in a copy that is in a document or in none.
+    /// </summary>
+    [Theory(Timeout = 600000)]
+    // Forms in forms, which a page gets by leaving something open in one that ends.
+    [InlineData("<r><form><div><r><section><r></form><form><div><r></form><r></div><r></section><r></div><r>", "-,0,0,1,1,0,0,-", "-,0,0,1,1,0,0,-")]
+    [InlineData("<form><div></form><table><form><tr><td><r><div><r></form></table><r></div><r><form><r>", "1,1,0,-,2", "1,1,0,-,2")]
+    // Two forms have the id that a control names, and none has it.
+    [InlineData("<r form=f><form id=f><r><r form=f></form><form id=f><r form=f><r form=g></form><r form=g><form id=g></form><r form=h>",
+        "0,0,0,0,2,2,-", "0,0,0,0,2,2,-")]
+    // Another element has it before the form does. Only the index of a document finds that one.
+    [InlineData("<p id=f></p><r form=f><form id=f><r></form><r form=f>", "-,0,-", "0,0,0")]
+    public void Many_Controls_Have_The_Owners_That_Each_Has_Alone(string html, string inDocument, string inFragment)
+    {
+        AssertAllOwners(html.Replace("<r", "<input type=radio name=r"), inDocument, inFragment);
+
+        // Only what is far from the forms is remembered.
+        var (start, end) = (string.Concat(Enumerable.Repeat("<div>", 20)), string.Concat(Enumerable.Repeat("</div>", 20)));
+        AssertAllOwners(Regex.Replace(html, "<r([^>]*)>", $"{start}<input type=radio name=r$1>{end}"), inDocument, inFragment);
+    }
+
+    private static void AssertAllOwners(string html, string inDocument, string inFragment)
+    {
+        var document = HtmlDocumentParser.ParseDocument("<!DOCTYPE html>" + html).Document;
+        var fragment = HtmlDocumentParser.ParseFragment(html, "div").Fragment;
+        var copy = new DomDocument();
+        copy.AppendChild(copy.ImportNode(document.DocumentElement!, deep: true));
+
+        AssertOwners(document, inDocument);
+        AssertOwners(fragment, inFragment);
+        AssertOwners(copy);
+        AssertOwners(copy.DocumentElement!.CloneNode(deep: true));
+
+        static void AssertOwners(DomNode tree, string? expected = null)
+        {
+            var elements = tree.InclusiveDescendants().OfType<DomElement>().ToList();
+            var forms = elements.Where(element => element.LocalName == "form").ToList();
+            var radios = elements.Where(HtmlFormQueries.IsRadioInput).ToList();
+            var owners = radios.Select(HtmlFormQueries.GetFormOwner).ToList();
+
+            if (expected is not null)
+                Assert.Equal(expected, string.Join(",", owners.Select(owner => owner is null ? "-" : forms.IndexOf(owner).ToString())));
+            Assert.All(forms, form => Assert.Equal(radios.Where((_, i) => owners[i] == form), HtmlFormQueries.GetFormElements(form)));
+            Assert.All(radios, (radio, index) =>
+                Assert.Equal(radios.Where((_, i) => owners[i] == owners[index]), HtmlFormQueries.GetRadioGroupElements(radio)));
+        }
     }
 
     [Fact(Timeout = 600000)]
