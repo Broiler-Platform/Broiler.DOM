@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   46
-// Annotated:        46/46
-// Exempt:           24
-// Human-reviewed:   0/46
+// Relevant units:   44
+// Annotated:        44/44
+// Exempt:           21
+// Human-reviewed:   0/44
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         45/44
+// Criteria:         43/42
 // Resource impact:  6/10 max
-// Unverified:       46
+// Unverified:       44
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -19,7 +19,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-using System.Runtime.InteropServices;
 
 namespace Broiler.Dom.Html;
 
@@ -94,30 +93,8 @@ public sealed partial class HtmlDocumentParser
         // The stack of open elements, the current node last. The first stays for the whole parse, so there is
         // always a current node: the body, or the context of a fragment. No tag in the markup closes it; the
         // fragment parsing algorithm (§13.4) does not put the context on the stack at all. An element comes
-        // and goes through Push and RemoveOpen, which keep the count and the places below. Only the copy of a
-        // formatting element takes the place of the original without them: it has the same name, and no part
-        // of a table is open in the original.
-        //
-        // One that goes while others above it stay open leaves a gap, a null, so that those keep their places:
-        // the lists of formatting elements and of table parts know them. Below leads past the gaps.
-        private readonly List<DomElement> _openElements = [];
-
-        // For each place on that stack: the next lower one that is no gap; the nearest one from there down whose
-        // element bounds a scope; and whether that list had no more room for the formatting element here.
-        private readonly List<(int Below, int Scope, bool IsForgotten)> _openLinks = [];
-
-        // How many HTML elements of each name are open. The tokenizer has the ASCII letters of a name in lower
-        // case, and two names that still differ, such as É and é, are the names of different elements. Most
-        // tags look for one that is not open: an end tag that matches nothing, or an <li> without a list
-        // item before it. Going through all open elements for each made a page of 300 KB, whose elements
-        // are nested deeply, take many seconds.
-        private readonly Dictionary<string, int> _openNames = new(StringComparer.Ordinal);
-
-        // Where the tables, their parts and the templates are among the open elements. What a tag does in a
-        // table depends on the nearest of them, and a page can nest anything in that, as deep as it likes. A
-        // part goes straight into a table, another part or a template, so there are three of them at most
-        // between one table or template and the next.
-        private readonly List<int> _openTableParts = [];
+        // and goes through Push and RemoveOpen, which count the templates below.
+        private readonly OpenElements _openElements = new();
 
         // Parse errors, when they are asked for, and where each element opened by a start tag began,
         // so that one still open at end of input is reported at its start tag rather than at the end.
@@ -131,7 +108,9 @@ public sealed partial class HtmlDocumentParser
         // TemplateContents.
         private readonly Dictionary<DomElement, DomDocumentFragment> _contents = [];
 
-        // How many of the open templates are in _contents, so that what is in them is a shadow tree and not inert.
+        // How many templates are open, the context of a fragment included, and how many of these are in
+        // _contents, so that what is in them is a shadow tree and not inert.
+        private int _openTemplates;
         private int _openShadowRoots;
 
         // Whether the markup has an HTML title anywhere, if only in a template. Without one, the tree is
@@ -142,10 +121,6 @@ public sealed partial class HtmlDocumentParser
         // element pointer"): from its start tag to the next </form>. In a fragment for a form it is that one
         // from the beginning.
         private DomElement? _form;
-
-        // Whether that form is open, so that a </form> has to look for it. One between the parts of a table
-        // never is, and any other can end with an element around it before its own end tag comes.
-        private bool _formIsOpen;
 
         // The document's head and body exist from the start here, so these two flags stand in for
         // the insertion modes that decide where inter-element whitespace belongs (HTML §13.2.6.4):
@@ -232,9 +207,9 @@ public sealed partial class HtmlDocumentParser
             Push(_body);
         }
 
-        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=607C6B
+        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=86BEC6
         // Hairs-Human:        PENDING
-        private DomElement CurrentNode => _openElements[^1];
+        private DomElement CurrentNode => _openElements.Current.Element;
 
         // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=0; Fingerprint=9A8BF2
         // Hairs-Falsified-If: The feedback reports an HTML current node as foreign, allowing the tokenizer to interpret a CDATA opener as a section in HTML content.
@@ -321,7 +296,7 @@ public sealed partial class HtmlDocumentParser
         }
 
         /// <summary>Whether the element that <paramref name="startTag"/> is about to open has an effect in <paramref name="scope"/>.</summary>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.12.3; IP=Low; Security=High; Resources=1; Fingerprint=032372
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.12.3; IP=Low; Security=High; Resources=1; Fingerprint=A659FF
         // Hairs-Falsified-If: it is true for a base in an svg or for a script in a math element, or false for a script in an svg
         // Hairs-Human:        PENDING
         private bool IsLive(HtmlToken startTag, bool isForeign, LiveScope scope)
@@ -330,11 +305,11 @@ public sealed partial class HtmlDocumentParser
                 return false;
 
             return scope == LiveScope.DocumentAndShadowRoots
-                ? _openNames.GetValueOrDefault("template") == _openShadowRoots
+                ? _openTemplates == _openShadowRoots
                 : !IsInTemplate();
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6; IP=Low; Security=High; Resources=6; Fingerprint=0829A6
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6; IP=Low; Security=High; Resources=6; Fingerprint=3FC4C2
         // Hairs-Falsified-If: a U+00A0 before the first tag leaves the parse in the initial insertion mode
         // Hairs-Human:        PENDING
         private void Process(HtmlToken token)
@@ -360,10 +335,10 @@ public sealed partial class HtmlDocumentParser
             // else has a place.
             if (HtmlForeignContent.IsHtml(CurrentNode, "colgroup") && !IsForColumnGroup(token))
             {
-                if (_openElements.Count == 1)
+                if (_openElements.Current.IsFirst)
                     return;
 
-                CloseFrom(_openElements.Count - 1);
+                Close(_openElements.Current);
             }
 
             switch (token.Type)
@@ -586,7 +561,7 @@ public sealed partial class HtmlDocumentParser
                 Open(metadata, token);
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=6; Fingerprint=F43126
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=6; Fingerprint=675D91
         // Hairs-Falsified-If: a <tr> directly inside a <table> is not put into a tbody, or a <div> there is not fostered out, or the text in <a/>x</a> is not in the link
         // Hairs-Human:        PENDING
         private void InsertElement(string tag, HtmlToken token, bool foreignRoot)
@@ -607,7 +582,7 @@ public sealed partial class HtmlDocumentParser
             // HTML §13.2.6.4.4 does not attach one to the topmost element in the stack of open elements. In
             // a fragment that is the context, and in a document the html element, which is not on it here.
             if (_options.AllowDeclarativeShadowRoots &&
-                (_fragment is null || _openElements.Count > 1) &&
+                (_fragment is null || !_openElements.Current.IsFirst) &&
                 TryAttachDeclarativeShadowRoot(parent, token, _diagnostics, out var declarativeShadow))
             {
                 // HTML §13.2.6.4.4 inserts this template into the stack of open elements
@@ -625,7 +600,7 @@ public sealed partial class HtmlDocumentParser
             // A form that the fragment is parsed for is only a copy here, and no control belongs to that. They get
             // into the form itself with the fragment.
             if (tag is "form" && !IsInTemplate())
-                (_form, _formIsOpen) = (element, !emptyInTable);
+                _form = element;
             else if (_form is not null && !ReferenceEquals(_form, _body) && HtmlFormQueries.IsListedFormControl(element) && !IsInTemplate())
                 HtmlFormQueries.SetParserFormOwner(element, _form);
 
@@ -638,93 +613,49 @@ public sealed partial class HtmlDocumentParser
         }
 
         // Makes an element the current node, and remembers where its start tag was for the error report.
-        // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=8F4D48
+        // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=211889
         // Hairs-Falsified-If: an element still open at the end of the input is reported there although its start tag was written
         // Hairs-Human:        PENDING
         private void Open(DomElement element, HtmlToken token)
         {
-            Push(element);
+            var open = Push(element);
             _startTags?.TryAdd(element, token.SourceOffset);
-            if (!HtmlForeignContent.IsHtml(element))
-                return;
-
-            if (IsMarked(element))
-                _formattingElements.Add(default);
-            else if (FormattingElements.Contains(element.LocalName))
-                RememberFormattingElement(element);
+            if (open.Is(OpenElementKinds.Marked))
+                _formattingElements.Add(null);
+            else if (open.Is(OpenElementKinds.Formatting))
+                RememberFormattingElement(open);
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=737A71
-        // Hairs-Falsified-If: the second <nobr> of "<div><nobr>a</div><nobr>b" goes into the one that was opened again in front of it, or the <form> of "<svg><tr><foreignObject><form>a" stays empty as in a table
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=91E787
+        // Hairs-Falsified-If: the <body class=x> in "<template><div><body class=x>" gives the page's body that class
         // Hairs-Human:        PENDING
-        private void Push(DomElement element)
+        private OpenElement Push(DomElement element)
         {
-            var place = _openElements.Count;
-            if (element.LocalName is "table" or "tbody" or "tfoot" or "thead" or "tr" or "colgroup" or "td" or "th" or "caption" or "template" &&
-                HtmlForeignContent.IsHtml(element))
-            {
-                _openTableParts.Add(place);
-            }
-
-            var scope = place == 0 || IsBoundary(element, ScopeBoundaries, foreignBoundaries: true) ? place : _openLinks[^1].Scope;
-            _openElements.Add(element);
-            _openLinks.Add((place - 1, scope, false));
-            CountOpen(element, 1);
+            var open = _openElements.Push(element);
+            if (open.Is(OpenElementKinds.Template))
+                CountTemplate(element, 1);
+            return open;
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=F2930F
-        // Hairs-Falsified-If: the <body class=x> after "<template></template>" is ignored, as if the template were still open, or the <tr> of "<a><table><a><tr>", as if the table were not
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=76C1C8
+        // Hairs-Falsified-If: the <body class=x> after "<template></template>" is ignored, as if the template were still open
         // Hairs-Human:        PENDING
-        private void RemoveOpen(int index)
+        private void RemoveOpen(OpenElement element)
         {
-            var element = _openElements[index];
-            CountOpen(element, -1);
-            if (ReferenceEquals(element, _form))
-                _formIsOpen = false;
-
-            // A part of a table goes only as the current node, and is the last of them then.
-            if (_openTableParts.Count > 0 && _openTableParts[^1] == index)
-                _openTableParts.RemoveAt(_openTableParts.Count - 1);
-
-            var below = _openLinks[index].Below;
-            if (index == _openElements.Count - 1)
-            {
-                // The gaps below the current node go with it, so the last place is always that of an element.
-                _openElements.RemoveRange(below + 1, index - below);
-                _openLinks.RemoveRange(below + 1, index - below);
-            }
-            else
-            {
-                _openElements[index] = null!;
-                var above = _openElements.FindIndex(index, static open => open is not null);
-                _openLinks[above] = _openLinks[above] with { Below = below };
-            }
+            _openElements.Remove(element);
+            if (element.Is(OpenElementKinds.Template))
+                CountTemplate(element.Element, -1);
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=4DB937
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=D67D52
         // Hairs-Falsified-If: an SVG element called template counts as one, so the <body class=x> in "<svg><template><foreignObject><body class=x>" is ignored
         // Hairs-Human:        PENDING
-        private void CountOpen(DomElement element, int change)
+        private void CountTemplate(DomElement template, int change)
         {
-            if (!HtmlForeignContent.IsHtml(element))
-                return;
-
-            CollectionsMarshal.GetValueRefOrAddDefault(_openNames, element.LocalName, out _) += change;
-            if (_contents.Count > 0 && element.LocalName is "template" && _contents.ContainsKey(element))
+            _openTemplates += change;
+            if (_contents.ContainsKey(template))
                 _openShadowRoots += change;
         }
-
-        // The next lower place on the stack of open elements that is no gap, or -1 below the first.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=0; Fingerprint=C0CE67
-        // Hairs-Falsified-If: the c of "<b><span><div>a</b>b</div>c" is in the <span>
-        // Hairs-Human:        PENDING
-        private int Below(int place) => place > 0 && _openElements[place - 1] is not null ? place - 1 : _openLinks[place].Below;
-
-        /// <summary>Whether any HTML element of the name is open, the context of a fragment included.</summary>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=0; Fingerprint=A33EAD
-        // Hairs-Falsified-If: an end tag that is written in another ASCII case than the start tag leaves the element open
-        // Hairs-Human:        PENDING
-        private bool IsOpen(string name) => _openNames.GetValueOrDefault(name) > 0;
 
         // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=6C657B
         // Hairs-Falsified-If: text before an implied body, such as "a<p>b", is left out of the body
@@ -873,22 +804,20 @@ public sealed partial class HtmlDocumentParser
         /// fragment fosters into that template's contents or that fragment, at its end.
         /// </para>
         /// </remarks>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=High; Resources=3; Fingerprint=D6BA2C
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.1; IP=Low; Security=High; Resources=3; Fingerprint=194F14
         // Hairs-Falsified-If: fostered content, such as text between <table> and <tr>, is placed after the table in its parent rather than immediately before it
         // Hairs-Human:        PENDING
         private (DomNode Place, DomNode? Before) FosterPlace()
         {
-            var i = _openElements.Count - 1;
-            for (; i > 0; i = Below(i))
+            for (var part = _openElements.Current.TablePart; part is { IsFirst: false }; part = part.Outer!.TablePart)
             {
-                var element = _openElements[i];
-                if (HtmlForeignContent.IsHtml(element, "table") && element.ParentNode is { } parent)
-                    return (parent, element);
-                if (HtmlForeignContent.IsHtml(element, "template"))
-                    break;
+                if (part.Element.LocalName is "table" && part.Element.ParentNode is { } parent)
+                    return (parent, part.Element);
+                if (part.Element.LocalName is "template")
+                    return (InsertionPoint(part.Element), null);
             }
 
-            return (InsertionPoint(_openElements[i]), null);
+            return (InsertionPoint(_openElements.First.Element), null);
         }
 
         /// <summary>
@@ -909,10 +838,10 @@ public sealed partial class HtmlDocumentParser
         /// inert fragment the Standard just put it in — and, for a <c>&lt;title&gt;</c>, make markup
         /// that renders nothing the document's title.
         /// </remarks>
-        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=0; Fingerprint=8DD371
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=0; Fingerprint=C9343C
         // Hairs-Falsified-If: a <title> inside a <template> that is not the current node, as in <template><div><title>, is moved into the document head
         // Hairs-Human:        PENDING
-        private bool IsInTemplate() => IsOpen("template");
+        private bool IsInTemplate() => _openTemplates > 0;
 
         /// <summary>
         /// Whether what belongs in the head goes there now, also after its end tag (HTML §13.2.6.4.6): nothing has

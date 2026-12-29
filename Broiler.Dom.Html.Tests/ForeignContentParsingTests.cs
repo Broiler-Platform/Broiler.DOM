@@ -220,6 +220,8 @@ public sealed class ForeignContentParsingTests
     [InlineData("<div><svg><g></div>x", "<body><div><svg><g></g></svg></div>x</body>")]
     // An HTML </title> does not close an SVG title: the div at the integration point keeps it out.
     [InlineData("<svg><title><div>t</title></div></svg>x", "<body><svg><title><div>t</div></title></svg>x</body>")]
+    // Nor does an end tag in one SVG close an element of another around it.
+    [InlineData("<svg><path><foreignObject><p><svg></path>a", "<body><svg><path><foreignObject><p><svg>a</svg></p></foreignObject></path></svg></body>")]
     // A stray end tag inside SVG reaches the div, which no end tag with no rule of its own passes.
     [InlineData("<div><svg><g></path></g></svg>x</div>", "<body><div><svg><g></g></svg>x</div></body>")]
     public void An_End_Tag_In_Foreign_Content_Closes_Its_Element(string html, string body) =>

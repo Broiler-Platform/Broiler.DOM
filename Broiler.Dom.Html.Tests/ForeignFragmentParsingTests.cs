@@ -219,6 +219,14 @@ public sealed class ForeignFragmentParsingTests
         Assert.Equal("<rect/>&amp;", Assert.IsType<DomText>(Assert.Single(Parse("<rect/>&amp;", Owner.CreateElement(context)).ChildNodes)).Data);
     }
 
+    /// <summary>
+    /// With nothing but the context open, the Standard ignores an end tag (HTML §13.2.6.5, "fragment case"), also where start
+    /// tags and text are HTML. So the bold text goes on. Chromium 159 ends it.
+    /// </summary>
+    [Fact(Timeout = 600000)]
+    public void An_End_Tag_Right_In_A_ForeignObject_Is_Ignored() =>
+        Assert.Equal("<p><b>a</b></p><b>c</b>", HtmlSerializer.Serialize(Parse("<p><b>a</p></b>c", Svg("foreignObject"))));
+
     [Theory(Timeout = 600000)]
     [InlineData("svg", "path", "</path>X")]
     [InlineData("svg", "g", "<g></path>X")]

@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   18
-// Annotated:        18/18
+// Relevant units:   15
+// Annotated:        15/15
 // Exempt:           1
-// Human-reviewed:   0/18
+// Human-reviewed:   0/15
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         15/13
+// Criteria:         13/12
 // Resource impact:  5/10 max
-// Unverified:       18
+// Unverified:       15
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -49,30 +49,10 @@ public sealed partial class HtmlDocumentParser
 
         // The list of active formatting elements (HTML §13.2.4.3): those that no end tag has closed yet, in
         // the order of their start tags, whether they are still open or ended with the block around them.
-        // An entry without an element is a marker: what is in front of it is not opened again inside the cell,
-        // caption, object or template that begins there.
-        private readonly List<FormattingElement> _formattingElements = [];
-
-        /// <param name="Element">The element, or <see langword="null"/> for a marker.</param>
-        /// <param name="Place">Its place on the stack of open elements, as long as it is open.</param>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=Low; Resources=0; Fingerprint=5618C2
-        // Hairs-Human:        PENDING
-        private readonly record struct FormattingElement(DomElement? Element, int Place);
-
-        // Whether the element of an entry is still open. When it is not, another one can have its place.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=0; Fingerprint=AC6287
-        // Hairs-Falsified-If: in "<p><b>a</p><div><div>b" the text b is not bold, because the second <div> has the place that the <b> had
-        // Hairs-Human:        PENDING
-        private bool IsOpen(FormattingElement entry) =>
-            entry.Place < _openElements.Count && ReferenceEquals(_openElements[entry.Place], entry.Element);
-
-        // Whether the element is one of those that begin with a marker.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=1; Fingerprint=FFB372
-        // Hairs-Falsified-If: a <b> that is not closed in one cell makes the text of the next cell bold
-        // Hairs-Human:        PENDING
-        private static bool IsMarked(DomElement element) =>
-            element.LocalName is "td" or "th" or "caption" or "template" or "object" or "applet" or "marquee" &&
-            HtmlForeignContent.IsHtml(element);
+        // A null is a marker: what is in front of it is not opened again inside the cell, caption, object
+        // or template that begins there. Behind the last one there are no more than MaxFormattingElements,
+        // so a search that ends at it is short.
+        private readonly List<OpenElement?> _formattingElements = [];
 
         /// <summary>
         /// Adds an element to the list, of which at most three have the same tag since the last marker: the
@@ -83,33 +63,38 @@ public sealed partial class HtmlDocumentParser
         /// parser set one: with a thousand different fonts that are never closed, every paragraph after
         /// them would get a thousand elements, and a page of a few kilobytes takes all the memory there is.
         /// </remarks>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=3; Fingerprint=FE7299
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=3; Fingerprint=032011
         // Hairs-Falsified-If: a paragraph after four unclosed <b> tags gets more than three <b> elements, or one after a thousand different <font> tags more than a hundred
         // Hairs-Human:        PENDING
-        private void RememberFormattingElement(DomElement element)
+        private void RememberFormattingElement(OpenElement element)
         {
             var same = 0;
             var firstSame = 0;
             var i = _formattingElements.Count - 1;
-            for (; i >= 0 && _formattingElements[i].Element is { } earlier; i--)
+            for (; i >= 0 && _formattingElements[i] is { } earlier; i--)
             {
-                if (HasSameTag(earlier, element))
+                if (HasSameTag(earlier.Element, element.Element))
                 {
                     same++;
                     firstSame = i;
                 }
             }
 
-            var first = same >= 3 ? firstSame : i + 1;
-            if (same >= 3 || _formattingElements.Count - first >= MaxFormattingElements)
-            {
-                var forgotten = _formattingElements[first];
-                if (IsOpen(forgotten))
-                    _openLinks[forgotten.Place] = _openLinks[forgotten.Place] with { IsForgotten = true };
-                _formattingElements.RemoveAt(first);
-            }
+            if (same >= 3)
+                ForgetFormattingElement(firstSame);
+            else if (_formattingElements.Count - 1 - i >= MaxFormattingElements)
+                ForgetFormattingElement(i + 1);
+            _formattingElements.Add(element);
+            element.IsListed = true;
+        }
 
-            _formattingElements.Add(new FormattingElement(element, _openElements.Count - 1));
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=1; Fingerprint=1A40BD
+        // Hairs-Falsified-If: an element that is no longer in the list counts as one that is, so the first </b> of "<b><b><b><b>a</b>b" closes another <b> than the last
+        // Hairs-Human:        PENDING
+        private void ForgetFormattingElement(int entry)
+        {
+            _formattingElements[entry]!.IsListed = false;
+            _formattingElements.RemoveAt(entry);
         }
 
         // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=Low; Resources=3; Fingerprint=FBEB22
@@ -136,39 +121,26 @@ public sealed partial class HtmlDocumentParser
         }
 
         // HTML §13.2.4.3, "clear the list of active formatting elements up to the last marker".
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=3; Fingerprint=0D667A
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=3; Fingerprint=545EDA
         // Hairs-Falsified-If: a <b> that is not closed in the last cell makes the text after the table bold
         // Hairs-Human:        PENDING
         private void ForgetFormattingElementsOfScope()
         {
-            var from = Math.Max(_formattingElements.FindLastIndex(static entry => entry.Element is null), 0);
-            _formattingElements.RemoveRange(from, _formattingElements.Count - from);
+            while (_formattingElements.Count > 0 && _formattingElements[^1] is not null)
+                ForgetFormattingElement(_formattingElements.Count - 1);
+            if (_formattingElements.Count > 0)
+                _formattingElements.RemoveAt(_formattingElements.Count - 1);
         }
 
         /// <summary>Where the last element of the name is in the list, or -1 when there is none after the last marker.</summary>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=3; Fingerprint=C468A5
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=3; Fingerprint=A2088D
         // Hairs-Falsified-If: a </b> in a cell closes the <b> that is open around the table
         // Hairs-Human:        PENDING
         private int FindFormattingElement(string tag)
         {
-            for (var i = _formattingElements.Count - 1; i >= 0 && _formattingElements[i].Element is { } element; i--)
+            for (var i = _formattingElements.Count - 1; i >= 0 && _formattingElements[i] is { } entry; i--)
             {
-                if (element.LocalName == tag)
-                    return i;
-            }
-
-            return -1;
-        }
-
-        /// <summary>Where the element is in the list, or -1 when it is not there after the last marker.</summary>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=Medium; Resources=3; Fingerprint=6221F7
-        // Hairs-Falsified-If: it takes steps in proportion to the objects that are open around the element
-        // Hairs-Human:        PENDING
-        private int FindFormattingElement(DomElement element)
-        {
-            for (var i = _formattingElements.Count - 1; i >= 0 && _formattingElements[i].Element is { } listed; i--)
-            {
-                if (ReferenceEquals(listed, element))
+                if (entry.Element.LocalName == tag)
                     return i;
             }
 
@@ -180,21 +152,22 @@ public sealed partial class HtmlDocumentParser
         /// (HTML §13.2.4.3, "reconstruct the active formatting elements"): copies of them, with the same
         /// attributes.
         /// </summary>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=4; Fingerprint=560385
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.3; IP=Low; Security=High; Resources=4; Fingerprint=AB47C5
         // Hairs-Falsified-If: in "<p><i><b>a<p>b" the second paragraph is only bold, or its <i> is in the <b>
         // Hairs-Human:        PENDING
         private void ReopenFormattingElements()
         {
             var entry = _formattingElements.Count;
-            while (entry > 0 && _formattingElements[entry - 1] is { Element: not null } earlier && !IsOpen(earlier))
+            while (entry > 0 && _formattingElements[entry - 1] is { IsOpen: false })
                 entry--;
 
             for (; entry < _formattingElements.Count; entry++)
             {
-                var copy = CopyOf(_formattingElements[entry].Element!);
+                var copy = CopyOf(_formattingElements[entry]!.Element);
                 Insert(copy, CurrentNode);
-                Push(copy);
-                _formattingElements[entry] = new FormattingElement(copy, _openElements.Count - 1);
+                var open = Push(copy);
+                open.IsListed = true;
+                _formattingElements[entry] = open;
             }
         }
 
@@ -224,15 +197,15 @@ public sealed partial class HtmlDocumentParser
         /// <param name="tag">The name of the end tag, or of the start tag that stands for one.</param>
         /// <param name="token">The token, for the place of an error.</param>
         /// <param name="errors">Where to report the errors of an end tag; <see langword="null"/> for a start tag.</param>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=5; Fingerprint=F5ED8D
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=5; Fingerprint=E12DFC
         // Hairs-Falsified-If: "<b>a<p>b</b>c</p>" puts the c outside of the paragraph, or makes it bold
         // Hairs-Human:        PENDING
         private void CloseFormattingElement(string tag, HtmlToken token, HtmlParseErrorSink? errors)
         {
             // The current node can have the name without being in the list, which it then does not concern.
-            if (_openLinks[^1].IsForgotten && HtmlForeignContent.IsHtml(CurrentNode, tag))
+            if (_openElements.Current is { IsFirst: false, IsListed: false } && HtmlForeignContent.IsHtml(CurrentNode, tag))
             {
-                CloseFrom(_openElements.Count - 1);
+                Close(_openElements.Current);
                 return;
             }
 
@@ -246,48 +219,52 @@ public sealed partial class HtmlDocumentParser
                     return;
                 }
 
-                if (!IsOpen(_formattingElements[entry]))
+                var element = _formattingElements[entry]!;
+                if (!element.IsOpen)
                 {
                     errors?.Report("unexpected-end-tag", $"</{tag}> matches no open element and is ignored.", token.SourceOffset);
-                    _formattingElements.RemoveAt(entry);
+                    ForgetFormattingElement(entry);
                     return;
                 }
 
-                var open = _formattingElements[entry].Place;
-                var blocker = FindScopeBoundaryIn(open);
-                if (blocker >= 0)
+                if (_openElements.FindBoundaryIn(element, Scope.Default) is { } blocker)
                 {
                     if (errors is not null)
-                        ReportEndTag(errors, new EndTagPlan(EndTagOutcome.OutOfScope, Target: tag, Blocker: _openElements[blocker].LocalName), tag, token.SourceOffset);
+                        ReportEndTag(errors, new EndTagPlan(EndTagOutcome.OutOfScope, Target: tag, Blocker: blocker.Element.LocalName), tag, token.SourceOffset);
                     return;
                 }
 
-                var block = _openElements.FindIndex(open + 1, static inside => inside is not null && IsBoundary(inside, SpecialElements, foreignBoundaries: true));
+                // The outermost special element in it. What is open in between goes with this end tag, but for
+                // three formatting elements at most, so the way to it is not gone twice.
+                var block = element.Inner;
+                while (block is not null && !block.Is(OpenElementKinds.Special))
+                    block = block.Inner;
+
                 if (round == 0 && errors is not null)
-                    ReportFormattingEndTag(errors, tag, open, block, token.SourceOffset);
+                    ReportFormattingEndTag(errors, tag, element, block, token.SourceOffset);
 
-                if (block < 0)
+                if (block is null)
                 {
-                    CloseFrom(open);
-                    _formattingElements.RemoveAt(entry);
+                    Close(element);
+                    ForgetFormattingElement(entry);
                     return;
                 }
 
-                TakeBlockOutOf(entry, block);
+                TakeBlockOutOf(element, block);
             }
         }
 
-        // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=B71BFD
+        // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=C1BEF4
         // Hairs-Human:        PENDING
-        private void ReportFormattingEndTag(HtmlParseErrorSink errors, string tag, int open, int block, int offset)
+        private void ReportFormattingEndTag(HtmlParseErrorSink errors, string tag, OpenElement element, OpenElement? block, int offset)
         {
-            if (block >= 0)
+            if (block is not null)
             {
                 errors.Report("unexpected-end-tag",
-                    $"</{tag}> closes the <{tag}> around the open <{_openElements[block].LocalName}>, which goes on without it, as in a browser.",
+                    $"</{tag}> closes the <{tag}> around the open <{block.Element.LocalName}>, which goes on without it, as in a browser.",
                     offset);
             }
-            else if (StillOpenIn(open) is { } stillOpen)
+            else if (StillOpenIn(element) is { } stillOpen)
             {
                 ReportEndTag(errors, new EndTagPlan(EndTagOutcome.Close, Target: tag, StillOpen: stillOpen), tag, offset);
             }
@@ -297,64 +274,50 @@ public sealed partial class HtmlDocumentParser
         /// One round of the adoption agency algorithm: moves the outermost block that is open in a formatting
         /// element out of it, and gives what is in the block already a copy of the element.
         /// </summary>
-        /// <param name="entry">Where the element is in the list of formatting elements.</param>
-        /// <param name="block">Where the block is among the open elements.</param>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=5; Fingerprint=049401
+        /// <param name="element">The formatting element.</param>
+        /// <param name="block">The outermost special element that is open in it.</param>
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=5; Fingerprint=D64F41
         // Hairs-Falsified-If: in "<b><i><p>a</b>c" the paragraph stays in the <b>, or its text is not in an <i> any more
         // Hairs-Human:        PENDING
-        private void TakeBlockOutOf(int entry, int block)
+        private void TakeBlockOutOf(OpenElement element, OpenElement block)
         {
-            var element = _formattingElements[entry].Element!;
-            var open = _formattingElements[entry].Place;
-            var (below, scope, _) = _openLinks[open];
-            var parent = _openElements[below];
-            var blockElement = _openElements[block];
+            var parent = element.Outer!.Element;
 
             // The formatting elements between the two go around the block again, as copies. Of a deep nest
             // of them only the innermost three do.
-            List<DomElement> moved = [blockElement];
-            for (int i = Below(block), count = 1; i > open; i = Below(i), count++)
+            List<OpenElement> moved = [block];
+            var count = 1;
+            for (OpenElement between = block.Outer!, outer; !ReferenceEquals(between, element); between = outer, count++)
             {
-                var between = _openElements[i];
-                _openElements[i] = null!;
-                var listed = FindFormattingElement(between);
-                if (listed >= 0 && count <= 3)
+                outer = between.Outer!;
+                if (between.IsListed && count <= 3)
                 {
-                    moved.Add(CopyOf(between));
-                    _formattingElements[listed] = new FormattingElement(moved[^1], block - moved.Count);
+                    between.Element = CopyOf(between.Element);
+                    moved.Add(between);
                     continue;
                 }
 
-                CountOpen(between, -1);
-                if (listed >= 0)
-                    _formattingElements.RemoveAt(listed);
+                if (between.IsListed)
+                    ForgetFormattingElement(_formattingElements.LastIndexOf(between));
+                RemoveOpen(between);
             }
 
             // The copy in the block comes after the formatting elements around the block, in both lists. The
             // next round closes it, but in a block that is nested deeper than there are rounds it goes on.
-            var inside = CopyOf(element);
-            entry = FindFormattingElement(element);
+            element.Element = CopyOf(element.Element);
+            _openElements.MoveInto(element, block);
+            var entry = _formattingElements.LastIndexOf(element);
             _formattingElements.RemoveAt(entry);
             if (moved.Count > 1)
-                entry = FindFormattingElement(moved[1]) + 1;
-            _formattingElements.Insert(entry, new FormattingElement(inside, block));
-
-            _openElements[open] = null!;
-            _openElements[block] = inside;
-            for (var i = 0; i < moved.Count; i++)
-            {
-                _openElements[block - 1 - i] = moved[i];
-                _openLinks[block - i] = (block - 1 - i, scope, false);
-            }
-
-            _openLinks[block - moved.Count] = (below, scope, false);
+                entry = _formattingElements.LastIndexOf(moved[1]) + 1;
+            _formattingElements.Insert(entry, element);
 
             // From the outside in, so that the block never leaves the document. All that is still open is in it,
             // which can be most of the page.
-            Insert(moved[^1], parent);
+            Insert(moved[^1].Element, parent);
             for (var i = moved.Count - 1; i > 0; i--)
-                moved[i].AppendChild(moved[i - 1]);
-            WrapContent(blockElement, inside);
+                moved[i].Element.AppendChild(moved[i - 1].Element);
+            WrapContent(block.Element, element.Element);
         }
 
         // Puts an element around all that is in a block. The children go straight from one to the other, and the
