@@ -145,7 +145,10 @@ public sealed class DomManyAttributesTests
                 for (var i = 0; i < 500; i++, turn++)
                 {
                     var (attributeNamespace, name) = names[turn % half];
-                    element.SetAttributeNS(attributeNamespace, (turn / half % 2 == 0 ? "q:" : "p:") + name, "");
+                    var newName = (turn / half % 2 == 0 ? "q:" : "p:") + name;
+                    element.SetAttributeNS(attributeNamespace, newName, "");
+                    // Asked for each time, as a change could leave its work to the next lookup otherwise.
+                    Assert.True(element.HasAttribute(newName));
                 }
                 Assert.Equal(count + 2, element.Attributes.Count);
             };
