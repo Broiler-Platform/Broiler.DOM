@@ -19,12 +19,12 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 | Files scanned | 49 |
 | Files not covered | 0 |
 | Files carrying an annotation | 49 |
-| Code units | 971 |
-| Relevant | 728 |
-| Exempt by predicate | 243 |
-| Annotated | 728 of 728 (100%) |
-| Human reviewed | 0 of 728 (0%) |
-| Unverified | 728 |
+| Code units | 974 |
+| Relevant | 729 |
+| Exempt by predicate | 245 |
+| Annotated | 729 of 729 (100%) |
+| Human reviewed | 0 of 729 (0%) |
+| Unverified | 729 |
 
 ## Review states
 
@@ -32,17 +32,17 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 728 |
+| HUMAN_PENDING | 729 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
-| EXEMPT | 243 |
+| EXEMPT | 245 |
 
 ## IP risk
 
 | Value | Units |
 |---|---:|
-| None | 295 |
+| None | 296 |
 | Low | 443 |
 | Medium | 0 |
 | High | 0 |
@@ -55,7 +55,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | None | 17 |
 | Low | 87 |
-| Medium | 371 |
+| Medium | 372 |
 | High | 263 |
 | Critical | 0 |
 | *not annotated* | 0 |
@@ -66,7 +66,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | Maximum | 6 / 10 |
 | Average over annotated units | 2.4 / 10 |
-| Units scored | 728 |
+| Units scored | 729 |
 
 ## High-security review areas
 
@@ -338,7 +338,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 
 | Metric | Value |
 |---|---:|
-| Units carrying a criterion | 586 |
+| Units carrying a criterion | 587 |
 | Units required to carry one | 263 |
 | Required and missing | 0 |
 
@@ -365,7 +365,7 @@ that the rule is reviewable in one place rather than in several hundred.
 | CompilerSuppliedRecordOrEnumMember | 8 |
 | DelegatingOverrideOrOperator | 1 |
 | InsideAssemblyMarker | 0 |
-| FieldDeclaringStorage | 84 |
+| FieldDeclaringStorage | 86 |
 | EnumMemberOfADeclaredVocabulary | 75 |
 | DeclaredInSource | 0 |
 
@@ -390,7 +390,7 @@ through a `<Compile Include>` it states, is left out of the record.
 ## Change detection
 
 `assurance.manifest.json` lists **every** code unit in the 2 covered assemblies -
-971 of them, exempt and relevant alike - with the fingerprint of its declaration.
+974 of them, exempt and relevant alike - with the fingerprint of its declaration.
 This manifest is a change-detection record, not a review. A unit listed there is watched, not reviewed:
 the entry records what the declaration's tokens hashed to when the generator last ran, and
 nothing else. What the manifest adds is that a unit the exemption predicate treats as

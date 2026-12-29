@@ -3,19 +3,20 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   57
-// Annotated:        57/57
-// Exempt:           16
-// Human-reviewed:   0/57
+// Relevant units:   58
+// Annotated:        58/58
+// Exempt:           18
+// Human-reviewed:   0/58
 // IP risk:          Low
 // Security risk:    Medium
-// Criteria:         42/0
+// Criteria:         43/0
 // Resource impact:  4/10 max
-// Unverified:       57
+// Unverified:       58
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
 using System;
+using System.Buffers;
 using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
@@ -320,6 +321,7 @@ public class DomElement : DomNode
     /// <summary>
     /// Where the attributes of an element with many of them are: by their key, which is the namespace and the local
     /// name, and by the qualified name, for those that <see cref="FindAttributeByName"/> finds by that instead.
+    /// <see cref="FindAttributeByQualifiedName"/> goes by both.
     /// </summary>
     /// <remarks>
     /// Several attributes can have the same qualified name, and the first of them is found. They are added and
@@ -330,48 +332,96 @@ public class DomElement : DomNode
     // Hairs-Human:        PENDING
     private sealed class AttributeIndex(int capacity)
     {
-        private readonly Dictionary<(string? NamespaceUri, string LocalName), int> _byKey = new(capacity);
+        // The attributes in no namespace, as nearly all are, by their local name: a dictionary with strings for keys
+        // can be asked for characters as well, so that FindFirst needs no string. The others, and one under a default
+        // DomName, by their key.
+        private readonly Dictionary<string, int> _byLocalName = new(capacity);
+        private Dictionary<(string? NamespaceUri, string LocalName), int>? _byKey;
 
         // The first attribute of each qualified name, in ASCII lowercase, among those that a name does not find by
         // their key: the ones in a namespace and the ones with a capital in their name. Few elements have any.
         // Those with a capital are kept apart: they are found after the others, and not on an HTML element.
-        private Dictionary<(string Lowered, bool HasCapital), int>? _byName;
+        private Dictionary<string, int>? _byName;
+        private Dictionary<string, int>? _byNameWithCapital;
 
-        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=43B413
+        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=C82187
         // Hairs-Human:        PENDING
-        public int Find((string? NamespaceUri, string LocalName) key) => _byKey.TryGetValue(key, out var at) ? at : -1;
+        public int Find((string? NamespaceUri, string LocalName) key) =>
+            (key is (null, not null)
+                ? _byLocalName.TryGetValue(key.LocalName, out var at)
+                : _byKey is not null && _byKey.TryGetValue(key, out at))
+                    ? at
+                    : -1;
 
         /// <summary>
         /// Where the attribute is that <paramref name="lowered"/>, a name in ASCII lowercase, finds when it is the
         /// key of none, or -1. One with a capital in its name is found only if <paramref name="ignoreCase"/>.
         /// </summary>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.9; IP=None; Security=Medium; Resources=1; Fingerprint=3916A2
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.9; IP=None; Security=Medium; Resources=1; Fingerprint=D4AC2A
         // Hairs-Falsified-If: asking an element with 10,000 attributes for one that it does not have goes through all of them
         // Hairs-Human:        PENDING
         public int FindBesidesKey(string lowered, bool ignoreCase) =>
-            _byName is not null &&
-            (_byName.TryGetValue((lowered, false), out var at) || ignoreCase && _byName.TryGetValue((lowered, true), out at))
+            _byName is not null && _byName.TryGetValue(lowered, out var at) ||
+            ignoreCase && _byNameWithCapital is not null && _byNameWithCapital.TryGetValue(lowered, out at)
                 ? at
                 : -1;
 
-        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=34D485
+        /// <summary>
+        /// Where the first attribute is whose qualified name matches <paramref name="name"/> in any ASCII case, in any
+        /// namespace, or -1.
+        /// </summary>
+        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=81EBF7
+        // Hairs-Falsified-If: of an attribute in a namespace and a later one in none with the same qualified name, the later one is found, or asking for TYPE allocates
+        // Hairs-Human:        PENDING
+        public int FindFirst(string name)
+        {
+            // Looking an attribute up must not allocate, but ToAsciiLower makes a string of a name with a capital.
+            const int longestOnStack = 128;
+            var rented = name.Length <= longestOnStack ? null : ArrayPool<char>.Shared.Rent(name.Length);
+            Span<char> lowered = rented is null ? stackalloc char[name.Length] : rented.AsSpan(0, name.Length);
+            for (var i = 0; i < name.Length; i++)
+                lowered[i] = DomNameComparer.ToAsciiLower(name[i]);
+
+            // Each finds the first of its kind: the one in no namespace, those in one, and those with a capital.
+            var first = Math.Min(Place(_byLocalName, lowered), Math.Min(Place(_byName, lowered), Place(_byNameWithCapital, lowered)));
+            if (rented is not null)
+                ArrayPool<char>.Shared.Return(rented);
+            return first == int.MaxValue ? -1 : first;
+
+            static int Place(Dictionary<string, int>? places, ReadOnlySpan<char> name) =>
+                places is not null && places.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(name, out var at) ? at : int.MaxValue;
+        }
+
+        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=412A40
         // Hairs-Falsified-If: of two attributes with the same qualified name in different namespaces, the second is found by it
         // Hairs-Human:        PENDING
         public void AddLast(DomAttribute attribute, int at)
         {
-            _byKey.Add((attribute.NamespaceUri, attribute.LocalName), at);
-            if (NameBesidesKey(attribute) is { } name)
-                (_byName ??= []).TryAdd(name, at);
+            if (attribute is { NamespaceUri: null, LocalName: { } localName })
+                _byLocalName.Add(localName, at);
+            else
+                (_byKey ??= []).Add((attribute.NamespaceUri, attribute.LocalName), at);
+
+            if (NameBesidesKey(attribute) is var (lowered, hasCapital))
+                ((hasCapital ? ref _byNameWithCapital : ref _byName) ??= []).TryAdd(lowered, at);
         }
 
-        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=7D0F22
+        // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=10B9F7
         // Hairs-Falsified-If: when the second of two attributes with the same qualified name is removed, that name does not find the first any more
         // Hairs-Human:        PENDING
         public void RemoveLast(DomAttribute attribute, int at)
         {
-            _byKey.Remove((attribute.NamespaceUri, attribute.LocalName));
-            if (NameBesidesKey(attribute) is { } name && _byName![name] == at)
-                _byName.Remove(name);
+            if (attribute is { NamespaceUri: null, LocalName: { } localName })
+                _byLocalName.Remove(localName);
+            else
+                _byKey!.Remove((attribute.NamespaceUri, attribute.LocalName));
+
+            if (NameBesidesKey(attribute) is var (lowered, hasCapital))
+            {
+                var byName = (hasCapital ? _byNameWithCapital : _byName)!;
+                if (byName[lowered] == at)
+                    byName.Remove(lowered);
+            }
         }
 
         // Null for an attribute that its name finds by the key, and for a default DomName, which nothing finds.
@@ -542,7 +592,7 @@ public class DomElement : DomNode
     /// The first attribute whose qualified name matches in any ASCII case, in any namespace: what the
     /// <c>…ByQualifiedName</c> methods mean by a name.
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=FAD4F3
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=5D7B92
     // Hairs-Falsified-If: an attribute whose qualified name differs only in ASCII case from the query is not found
     // Hairs-Human:        PENDING
     private DomAttribute? FindAttributeByQualifiedName(string qualifiedName)
@@ -550,6 +600,10 @@ public class DomElement : DomNode
         ArgumentNullException.ThrowIfNull(qualifiedName);
         if (_attributes is null)
             return null;
+
+        // Among many attributes, the index knows which one the loop below would find.
+        if (_attributes.Index is { } index)
+            return index.FindFirst(qualifiedName) is >= 0 and var at ? _attributes.Items[at] : null;
 
         foreach (ref readonly var attribute in _attributes.Items)
         {

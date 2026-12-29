@@ -307,6 +307,7 @@ public sealed class DomElementAttributeTests
         element.SetAttribute("disabled", "");
         var href = new DomName(DomNamespaces.XLink, "xlink:href");
         element.SetAttribute(href, "#a");
+        var longName = new string('A', 1000);
 
         (string What, Func<object?> Do)[] operations =
         [
@@ -316,6 +317,9 @@ public sealed class DomElementAttributeTests
             ("GetAttribute, namespaced", () => element.GetAttribute("xlink:href")),
             ("GetAttributeNS", () => element.GetAttributeNS(DomNamespaces.XLink, "href")),
             ("GetAttributeByQualifiedName", () => element.GetAttributeByQualifiedName("TYPE")),
+            ("GetAttributeByQualifiedName, namespaced", () => element.GetAttributeByQualifiedName("XLINK:HREF")),
+            ("HasAttributeByQualifiedName, absent", () => element.HasAttributeByQualifiedName("HIDDEN") ? null : element),
+            ("HasAttributeByQualifiedName, long", () => element.HasAttributeByQualifiedName(longName) ? null : element),
             ("HasAttributes", () => element.HasAttributes ? element : null),
             ("Attributes", () => element.Attributes),
             ("ChildNodes", () => parent.ChildNodes),

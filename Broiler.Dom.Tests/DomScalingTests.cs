@@ -146,8 +146,11 @@ public sealed class DomScalingTests
                         break;
                 }
 
-                foreach (var asked in new[] { "a", "A", "p:a", "P:a", "q:a", "Q:A", "other1", "OTHER1", "b" })
+                foreach (var asked in new[] { "a", "A", "p:a", "P:a", "q:a", "Q:A", "other1", "OTHER1", "b", "" })
+                {
                     Assert.Equal((round, step, asked, Find(asked)), (round, step, asked, element.GetAttribute(asked)));
+                    Assert.Equal((round, step, asked, FindFirst(asked)), (round, step, asked, element.GetAttributeByQualifiedName(asked)));
+                }
             }
 
             // What the summary of FindAttributeByName says, by going through all attributes for each part of it.
@@ -160,7 +163,28 @@ public sealed class DomScalingTests
                     .Select(attribute => attribute.Value)
                     .FirstOrDefault();
             }
+
+            // What the one of FindAttributeByQualifiedName says, on an HTML element too.
+            string? FindFirst(string asked) => element.Attributes.Values
+                .Where(attribute => asked.Equals(attribute.QualifiedName, StringComparison.OrdinalIgnoreCase))
+                .Select(attribute => attribute.Value)
+                .FirstOrDefault();
         }
+    }
+
+    [Fact(Timeout = 600000)]
+    public void A_Name_Of_Any_Length_Is_Found_In_Any_Case_Among_Many()
+    {
+        var element = new DomDocument().CreateElement("p");
+        for (var length = 1; length <= 1000; length++)
+            element.SetAttribute(new string('a', length), length.ToString());
+
+        for (var length = 1; length <= 1000; length++)
+        {
+            Assert.Equal(length.ToString(), element.GetAttributeByQualifiedName(new string('a', length)));
+            Assert.Equal(length.ToString(), element.GetAttributeByQualifiedName(new string('A', length)));
+        }
+        Assert.False(element.HasAttributeByQualifiedName(new string('A', 1001)));
     }
 
     [Fact(Timeout = 600000)]
