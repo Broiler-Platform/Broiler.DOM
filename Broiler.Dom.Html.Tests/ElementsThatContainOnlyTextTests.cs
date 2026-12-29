@@ -31,12 +31,11 @@ namespace Broiler.Dom.Html.Tests;
 /// </para>
 /// <para>
 /// Tokenized on its own, as here, the tokenizer still decides this by tag name, standing in for the
-/// tree builder that makes the switch in the Standard, and it still does not switch on a self-closing
-/// start tag. The first is what keeps the token stream right for scanners with no tree builder behind
-/// them, and is wrong only inside SVG and MathML, where a parse asks the tree builder instead
-/// (<c>ForeignContentParsingTests</c>); the second keeps <c>&lt;svg&gt;&lt;title/&gt;</c> from
-/// swallowing the page. Neither departure is pinned here, only the cases where the two agree with the
-/// spec.
+/// tree builder that makes the switch in the Standard. That keeps the token stream right for scanners
+/// with no tree builder behind them, and is wrong only inside SVG and MathML, where a parse asks the
+/// tree builder instead (<c>ForeignContentParsingTests</c>). What a <c>/&gt;</c> does is in
+/// <c>SelfClosingTagTests</c>. The departure is not pinned here, only the cases where the two agree with
+/// the spec.
 /// </para>
 /// </remarks>
 public sealed class ElementsThatContainOnlyTextTests
@@ -123,6 +122,24 @@ public sealed class ElementsThatContainOnlyTextTests
             [$"StartTag:{tag}", "Character:a &amp; <i>&lt;</i>", $"EndTag:{tag}", "EndOfFile"],
             Tokens($"<{tag}>a &amp; <i>&lt;</i></{tag}>"));
     }
+
+    /// <summary>
+    /// The end tag that ends the text is read as any other tag (HTML §13.2.5.11, §13.2.5.14 and §13.2.5.17), so a
+    /// <c>&gt;</c> in the quotes of an attribute is not its end. It was, and what follows it became markup, where a
+    /// browser drops all of that with the tag.
+    /// </summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("<style>a</style x=\"><img onerror=f()>\">b", "<style>a</style>b")]
+    [InlineData("<title>a</title x='>'>b", "<title>a</title>b")]
+    [InlineData("<textarea>a</textarea x=\">\" y>b", "<textarea>a</textarea>b")]
+    [InlineData("<script>a</script/x=\">\">b", "<script>a</script>b")]
+    [InlineData("<script>a</script\n>b", "<script>a</script>b")]
+    [InlineData("<xmp>a</xmp x=y\">b", "<xmp>a</xmp>b")]
+    [InlineData("<iframe>a</iframe/>b", "<iframe>a</iframe>b")]
+    // The input ends in the tag, which is dropped.
+    [InlineData("<title>a</title x=\"><img onerror=f()>", "<title>a</title>")]
+    public void The_End_Tag_Is_Read_To_Its_End(string html, string body) =>
+        Assert.Equal($"<body>{body}</body>", HtmlSerializer.Serialize(Parse("<body>" + html).Document.Body!));
 
     // PLAINTEXT state (§13.2.5.5): no '<' branch, no '&' branch, no end tag. The rest of the input
     // is text, "</plaintext>" included.

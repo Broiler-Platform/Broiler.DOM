@@ -294,9 +294,9 @@ fix once the package is bumped.
   leaves the text only when it is the appropriate one: the same name in any ASCII case,
   then tab, LF, FF, space, `/`, or `>`. Script text uses the same test now, so
   `</script\v>` no longer ends a script. Tokenized on its own, the switch is still keyed by
-  tag name, so a token scan reads `<svg><title>` as RCDATA and `<svg><style>` as RAWTEXT,
-  and it does not apply to a self-closing start tag. A parse asks the tree builder first
-  (next item).
+  tag name, so a token scan reads `<svg><title>` as RCDATA and `<svg><style>` as RAWTEXT.
+  Only a `<title/>`, a `<style/>` and a `<script/>` do not switch while an `<svg>` or a `<math>`
+  is open. A parse asks the tree builder first (next item).
 - `HtmlDocumentParser` builds foreign content (HTML §13.2.6.5): `<svg>` and `<math>` and
   their descendants are created in the SVG and MathML namespaces, with the SVG tag names in
   their camel case (`foreignObject`, `linearGradient`, …), the SVG and MathML attribute
@@ -463,6 +463,21 @@ fix once the package is bumped.
 - An `=` where the name of an attribute begins is the first character of the name (HTML §13.2.5.32). It was
   dropped, and what follows it was taken for a value, so `<p ="a"onclick=f()>` had an `onclick`. A browser reads
   `="a"onclick` as one name, and so does the tokenizer now.
+- The end tag that ends a text element is read as any other tag (HTML §13.2.5.11, §13.2.5.14 and §13.2.5.17). It
+  used to end at the first `>`, also at one in the quotes of an attribute, so what follows that one in
+  `</style x="><img onerror=f()>">` became markup, where a browser drops it with the tag.
+- A script can have another one in it (HTML §13.2.5.15 to §13.2.5.31). Between a `<!--` in a script and the next
+  `-->`, a `<script>` takes the next `</script>` for itself. The first `</script>` used to end the outer script in
+  any case, so the image in `<script><!--<script></script><img onerror=f()></script>` was an element.
+  `HtmlScriptScanner` finds one script there now, where it found one that ends too early.
+- A `/>` closes an element in SVG and MathML only (HTML §13.2.6). On an HTML element it has no effect, so
+  `<a href="…"/>FAQ</a>` is a link with a text, and what follows a `<style/>`, a `<title/>` or a `<template/>` is in
+  that element. It used to close every element at once, as in XML: the link was empty, and an image with a
+  handler after a `<style/>` was an element. 18 of 258 real pages have such a tag. The scans of the source
+  follow, so `HtmlScriptScanner` no longer finds the script in `<style/><script>…</script></style>`.
+  - A consumer that gives XHTML to this parser gets the tree now that a browser makes of the file as
+    `text/html`. A `<div/>` there has to be written as `<div></div>`, or closed before the parse.
+  - A consumer that reads `HtmlToken.SelfClosing` must not take it for the end of an HTML element.
 
 **API:**
 

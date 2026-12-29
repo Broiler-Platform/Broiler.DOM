@@ -56,6 +56,9 @@ public sealed class HtmlParseErrorTests
     [InlineData("<a =x></a>", "unexpected-equals-sign-before-attribute-name")]
     [InlineData("<p></p x=1>", "end-tag-with-attributes")]
     [InlineData("<p></p/>", "end-tag-with-trailing-solidus")]
+    [InlineData("<title></title x=1>", "end-tag-with-attributes")]
+    [InlineData("<title></title/>", "end-tag-with-trailing-solidus")]
+    [InlineData("<title></title x=\">", "eof-in-tag")]
     [InlineData("<p>&copy 2026", "missing-semicolon-after-character-reference")]
     [InlineData("<p title=\"&copy\">", "missing-semicolon-after-character-reference")]
     [InlineData("<p>&#169 2026", "missing-semicolon-after-character-reference")]
@@ -89,8 +92,8 @@ public sealed class HtmlParseErrorTests
         Assert.Equal([code], Codes(markup));
 
     [Theory(Timeout = 600000)]
-    [InlineData("<div/>x", "non-void-html-element-start-tag-with-trailing-solidus")]
-    [InlineData("<svg><foreignObject><span/></foreignObject></svg>", "non-void-html-element-start-tag-with-trailing-solidus")]
+    [InlineData("<div/>x</div>", "non-void-html-element-start-tag-with-trailing-solidus")]
+    [InlineData("<svg><foreignObject><span/></span></foreignObject></svg>", "non-void-html-element-start-tag-with-trailing-solidus")]
     [InlineData("x</span>y", "unexpected-end-tag")]
     [InlineData("</br>", "unexpected-end-tag")]
     [InlineData("<img src=\"x\"></img>", "unexpected-end-tag")]
