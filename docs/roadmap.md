@@ -510,6 +510,10 @@ fix once the package is bumped.
 - `HtmlMetaScanner` returns a `Content-Security-Policy` from the head only (HTML §4.2.5.3). It returned one from the
   body too, so a host blocked what a browser allows. The head goes on after its end tag, up to the first text or tag
   that opens the body, and the scan ends there. A refresh counts in the body as well, and is found there as before.
+- A `<template>` and a `<noframes>` before the body go into the head (HTML §13.2.6.4.4), and so does what belongs there
+  behind them. They opened the body, so the title, the style sheets or a policy behind one went into that, and a
+  declarative shadow root at the top of a page became the one of the body. A null character opens no body either. It is
+  dropped in HTML content, and is a U+FFFD in an element that contains only text, as a title or a script does.
 - The spaces around the value of a `shadowrootmode` count (HTML §2.3.3). They were trimmed, so a template with
   `shadowrootmode=" open"` made a shadow root. It is an ordinary template now, as in a browser.
 - All markup that is set on an element that contains only text is its text, the element's own end tag too: no end tag

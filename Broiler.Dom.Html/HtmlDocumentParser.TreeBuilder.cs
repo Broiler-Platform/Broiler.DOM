@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   42
-// Annotated:        42/42
+// Relevant units:   43
+// Annotated:        43/43
 // Exempt:           20
-// Human-reviewed:   0/42
+// Human-reviewed:   0/43
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         41/40
+// Criteria:         42/41
 // Resource impact:  6/10 max
-// Unverified:       42
+// Unverified:       43
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -36,12 +36,12 @@ public sealed partial class HtmlDocumentParser
         "html", "head", "body"
     };
 
-    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=2F7BFD
+    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=5D7FF3
     // Hairs-Falsified-If: a <div> or <img> start tag before any body content is appended to the head instead of the body
     // Hairs-Human:        PENDING
     private static readonly HashSet<string> HeadMetadataElements = new(StringComparer.Ordinal)
     {
-        "style", "link", "meta", "base", "basefont", "bgsound", "script", "noscript", "title"
+        "style", "link", "meta", "base", "basefont", "bgsound", "script", "noframes", "noscript", "template", "title"
     };
 
     // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=1; Fingerprint=CDAAAB
@@ -134,7 +134,8 @@ public sealed partial class HtmlDocumentParser
         private bool _headOpened;
         private bool _headClosed;
 
-        // Whether anything has gone into the body, or a tag that opens it has been met.
+        // Whether anything has gone into the body, or a tag that opens it has been met. What is in a template of
+        // the head does not open it.
         private bool _bodyOpened;
 
         // Whether the last token was a <pre>, a <listing> or a <textarea>, so that a line feed right after
@@ -392,7 +393,7 @@ public sealed partial class HtmlDocumentParser
             token.PublicId.Length > 0 ||
             token.SystemId.Length > 0 && !string.Equals(token.SystemId, "about:legacy-compat", StringComparison.Ordinal);
 
-        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=86EB93
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=23C438
         // Hairs-Falsified-If: a <meta> or <title> start tag before the body starts leaves the head without that element
         // Hairs-Human:        PENDING
         private void ProcessStartTag(HtmlToken token)
@@ -424,7 +425,7 @@ public sealed partial class HtmlDocumentParser
 
             if (tag is "title")
                 InsertTitle(token);
-            else if (!_bodyOpened && HeadMetadataElements.Contains(tag))
+            else if (HeadMetadataElements.Contains(tag) && IsInHead())
                 InsertMetadata(tag, token);
             else
                 InsertElement(tag, token, foreignRoot);
@@ -474,13 +475,13 @@ public sealed partial class HtmlDocumentParser
         // before its markup starts. Every title outside a template used to go in the
         // head, so div.innerHTML = '<title>t</title>x' lost the title with the document
         // it was parsed in, and a <title> in the body moved into the head.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=F22C3E
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=23C99C
         // Hairs-Falsified-If: a <title> in the body is moved into the head, or one in a template becomes the document's title
         // Hairs-Human:        PENDING
         private void InsertTitle(HtmlToken token)
         {
             var title = CreateElement(_document, token);
-            if (!_bodyOpened && !IsInTemplate())
+            if (IsInHead())
             {
                 _headOpened = true;
                 _head.AppendChild(title);
@@ -494,24 +495,29 @@ public sealed partial class HtmlDocumentParser
             _hasTitle = true;
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.4; IP=Low; Security=High; Resources=3; Fingerprint=C5D6AA
-        // Hairs-Falsified-If: a <script> before the body starts goes into the body
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.4; IP=Low; Security=High; Resources=3; Fingerprint=F504E1
+        // Hairs-Falsified-If: a <script> or a <template> before the body starts goes into the body, or the <title> after "<template><p></p></template>" does
         // Hairs-Human:        PENDING
         private void InsertMetadata(string tag, HtmlToken token)
         {
             _headOpened = true;
+
+            // A head cannot have a shadow root, so a template that declares one stays an ordinary one there.
+            if (_options.AllowDeclarativeShadowRoots)
+                TryAttachDeclarativeShadowRoot(_head, token, _diagnostics, out _);
+
             var metadata = CreateElement(_document, token);
             _head.AppendChild(metadata);
             if (!VoidElements.Contains(tag))
                 Open(metadata, token);
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=6; Fingerprint=EE3F39
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=6; Fingerprint=F9C0C8
         // Hairs-Falsified-If: a <tr> directly inside a <table> is not put into a tbody, or a <div> there is not fostered out, or the text in <a/>x</a> is not in the link
         // Hairs-Human:        PENDING
         private void InsertElement(string tag, HtmlToken token, bool foreignRoot)
         {
-            _bodyOpened = true;
+            _bodyOpened = _bodyOpened || !IsInTemplate();
             if (!MakeWayFor(tag, token))
                 return;
 
@@ -607,16 +613,22 @@ public sealed partial class HtmlDocumentParser
         // Hairs-Human:        PENDING
         private bool IsOpen(string name) => _openNames.GetValueOrDefault(name) > 0;
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=8D889D
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=6C657B
         // Hairs-Falsified-If: text before an implied body, such as "a<p>b", is left out of the body
         // Hairs-Human:        PENDING
         private void ProcessCharacters(HtmlToken token)
         {
-            if (string.IsNullOrEmpty(token.Data))
+            // A browser drops a null character, so it opens no body either. In an element that contains only text, such
+            // as a title or a script, it becomes a U+FFFD (HTML §13.2.5.2 to §13.2.5.5).
+            var parent = CurrentNode;
+            var data = token.Data;
+            if (data?.Contains('\0') == true)
+                data = data.Replace("\0", TextElements.Contains(parent.LocalName) ? "\uFFFD" : string.Empty);
+
+            if (string.IsNullOrEmpty(data))
                 return;
 
-            var isWhitespace = IsWhitespace(token.Data);
-            var parent = CurrentNode;
+            var isWhitespace = IsWhitespace(data);
             if (!_bodyOpened && ReferenceEquals(parent, _body))
             {
                 // HTML tree construction ("in head" / "after head"): leading
@@ -645,9 +657,9 @@ public sealed partial class HtmlDocumentParser
                     // the head — but this builder creates the body up front, so appending to
                     // the html element would put it after the body instead.
                     if (_headClosed)
-                        InsertText(_root, _body, token.Data);
+                        InsertText(_root, _body, data);
                     else
-                        InsertText(_head, null, token.Data);
+                        InsertText(_head, null, data);
                     return;
                 }
             }
@@ -662,7 +674,7 @@ public sealed partial class HtmlDocumentParser
             }
 
             var (place, before) = PlaceFor(parent, fosters: !isWhitespace);
-            InsertText(place, before, token.Data);
+            InsertText(place, before, data);
         }
 
         // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=06E5D2
@@ -691,12 +703,12 @@ public sealed partial class HtmlDocumentParser
 
         // An element an end tag stands for — the <p> of a stray </p>, the <br> of a </br> — inserted
         // where a start tag's element would go, and closed at once.
-        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=5C99DD
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=486C82
         // Hairs-Falsified-If: the br of a </br> takes what follows it as children
         // Hairs-Human:        PENDING
         private void InsertClosedElement(string name)
         {
-            _bodyOpened = true;
+            _bodyOpened = _bodyOpened || !IsInTemplate();
             Insert(_document.CreateElement(name), CurrentNode);
         }
 
@@ -788,6 +800,15 @@ public sealed partial class HtmlDocumentParser
         // Hairs-Falsified-If: a <title> inside a <template> that is not the current node, as in <template><div><title>, is moved into the document head
         // Hairs-Human:        PENDING
         private bool IsInTemplate() => IsOpen("template");
+
+        /// <summary>
+        /// Whether what belongs in the head goes there now, also after its end tag (HTML §13.2.6.4.6): nothing has
+        /// opened the body, and no template of the head is open.
+        /// </summary>
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.6; IP=Low; Security=High; Resources=0; Fingerprint=237DE7
+        // Hairs-Falsified-If: it is false for the <title> in "</head><title>" or "<template><p></p></template><title>", or true for the one in "<template><title>" or "x<title>"
+        // Hairs-Human:        PENDING
+        private bool IsInHead() => !_bodyOpened && !IsInTemplate();
 
         // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=2C8DD0
         // Hairs-Falsified-If: a tag name holding U+212A KELVIN SIGN, such as lin followed by that sign, yields an element whose local name is the ASCII link

@@ -130,10 +130,10 @@ public sealed class StrayEndTagTests
     {
         var document = HtmlDocumentParser.ParseDocument("<!DOCTYPE html><template><div>x</template>y</template>z").Document;
 
-        var template = Assert.IsType<DomElement>(document.Body!.FirstChild);
+        var template = Assert.IsType<DomElement>(document.Head!.FirstChild);
         Assert.Equal("template", template.LocalName);
         Assert.Equal("<div>x</div>", HtmlSerializer.Serialize(template.TemplateContents!));
-        Assert.Equal("<body><template><div>x</div></template>yz</body>", HtmlSerializer.Serialize(document.Body!));
+        Assert.Equal("<body>yz</body>", HtmlSerializer.Serialize(document.Body!));
     }
 
     /// <summary>

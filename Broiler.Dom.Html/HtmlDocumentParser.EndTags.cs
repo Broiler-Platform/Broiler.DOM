@@ -179,7 +179,7 @@ public sealed partial class HtmlDocumentParser
     // Hairs-Human:        PENDING
     private sealed partial class TreeBuilder
     {
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=5B1E6F
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=CA4B6B
         // Hairs-Falsified-If: a </p> before the body starts inserts an empty paragraph
         // Hairs-Human:        PENDING
         private void ProcessEndTag(HtmlToken token)
@@ -193,10 +193,10 @@ public sealed partial class HtmlDocumentParser
             }
 
             // These open what the page has left out in front of them: </head> the head, and the other two the
-            // body as well (HTML §13.2.6.4.2 to §13.2.6.4.6).
-            if (tag is "head")
+            // body as well (HTML §13.2.6.4.2 to §13.2.6.4.6). In a template they are ignored.
+            if (tag is "head" && !IsInTemplate())
                 _headClosed = true;
-            else if (tag is "body" or "html")
+            else if (tag is "body" or "html" && !IsInTemplate())
                 _bodyOpened = true;
 
             if (StructuralTags.Contains(tag) || VoidElements.Contains(tag))
@@ -224,7 +224,7 @@ public sealed partial class HtmlDocumentParser
                 CloseByEndTag(tag, token, _errors);
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=B63D7A
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=75F2DC
         // Hairs-Falsified-If: a </p> before the body starts inserts an empty paragraph
         // Hairs-Human:        PENDING
         private void CloseByEndTag(string tag, HtmlToken token, HtmlParseErrorSink? errors)
@@ -233,7 +233,7 @@ public sealed partial class HtmlDocumentParser
 
             // Before the body, "</p>" is "any other end tag" of the head and body-less modes:
             // ignored, not an empty paragraph.
-            if (plan.Outcome == EndTagOutcome.InsertParagraph && !_bodyOpened)
+            if (plan.Outcome == EndTagOutcome.InsertParagraph && IsInHead())
                 plan = plan with { Outcome = EndTagOutcome.NoMatch };
 
             if (errors is not null)
