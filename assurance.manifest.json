@@ -69,7 +69,7 @@
     { "file": "Broiler.Dom/DomShadowRoot.cs", "fingerprint": "DA89CF" },
     { "file": "Broiler.Dom/DomSlotting.cs", "fingerprint": "F4FF3C" },
     { "file": "Broiler.Dom/DomTokenList.cs", "fingerprint": "88B46B" },
-    { "file": "Broiler.Dom/DomTraversal.cs", "fingerprint": "BA3C42" }
+    { "file": "Broiler.Dom/DomTraversal.cs", "fingerprint": "515F8F" }
   ],
   "units": [
     { "name": "Broiler.Dom.Html.HtmlAdjacentPosition", "file": "Broiler.Dom.Html/HtmlAdjacentPosition.cs", "exempt": false, "exemption": "None", "fingerprint": "E734E6" },
@@ -968,7 +968,7 @@
     { "name": "Broiler.Dom.DomNodeIterator.PreviousNode()", "file": "Broiler.Dom/DomTraversal.cs", "exempt": false, "exemption": "None", "fingerprint": "3BE901" },
     { "name": "Broiler.Dom.DomNodeIterator.ReferenceNode", "file": "Broiler.Dom/DomTraversal.cs", "exempt": false, "exemption": "None", "fingerprint": "ADF4C6" },
     { "name": "Broiler.Dom.DomNodeIterator.Root", "file": "Broiler.Dom/DomTraversal.cs", "exempt": true, "exemption": "TrivialPropertyOrAccessor", "fingerprint": "2C9A57" },
-    { "name": "Broiler.Dom.DomNodeIterator.Traverse(bool)", "file": "Broiler.Dom/DomTraversal.cs", "exempt": false, "exemption": "None", "fingerprint": "EA69F2" },
+    { "name": "Broiler.Dom.DomNodeIterator.Traverse(bool)", "file": "Broiler.Dom/DomTraversal.cs", "exempt": false, "exemption": "None", "fingerprint": "C1D6DF" },
     { "name": "Broiler.Dom.DomNodeIterator.WhatToShow", "file": "Broiler.Dom/DomTraversal.cs", "exempt": true, "exemption": "TrivialPropertyOrAccessor", "fingerprint": "EAE8EF" },
     { "name": "Broiler.Dom.DomNodeIterator._candidate", "file": "Broiler.Dom/DomTraversal.cs", "exempt": true, "exemption": "FieldDeclaringStorage", "fingerprint": "9CA4A4" },
     { "name": "Broiler.Dom.DomNodeIterator._disposed", "file": "Broiler.Dom/DomTraversal.cs", "exempt": true, "exemption": "FieldDeclaringStorage", "fingerprint": "476F2A" },
