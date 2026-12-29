@@ -174,9 +174,9 @@ public static class HtmlDocumentQueries
     /// DocumentType, or a DocumentType that <see cref="IsQuirksDoctype"/> calls quirks. That is
     /// what lets a host read the mode from the source before it builds the tree, then again from the
     /// tree once it serializes it, and get one answer. Wherever this tokenizer departs from the
-    /// Standard, this follows the tokenizer: <c>--!&gt;</c> does not close a comment, a reference the
-    /// platform's decoder leaves as written (<c>&amp;Tab;</c>, <c>&amp;#32</c>) is text, and there is
-    /// no force-quirks flag, so a malformed DOCTYPE named <c>html</c> is decided by its identifiers.
+    /// Standard, this follows the tokenizer: a reference by a name that the platform's decoder does not
+    /// know (<c>&amp;Tab;</c>) is text, and there is no force-quirks flag, so a malformed DOCTYPE named
+    /// <c>html</c> is decided by its identifiers.
     /// </para>
     /// <para>
     /// <see cref="HasHtmlDoctype"/> asks a narrower question, and its <c>true</c> does not mean

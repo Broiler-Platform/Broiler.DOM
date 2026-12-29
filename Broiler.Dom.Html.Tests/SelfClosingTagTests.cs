@@ -32,6 +32,8 @@ public sealed class SelfClosingTagTests
     [InlineData("<svg/>x<math/>y", "<svg></svg>x<math></math>y")]
     [InlineData("<svg><title/><style/><g/></svg>x", "<svg><title></title><style></style><g></g></svg>x")]
     [InlineData("<svg><foreignObject><div/>x</foreignObject></svg>y", "<svg><foreignObject><div>xy</div></foreignObject></svg>")]
+    // With the b closed at once, this style was an SVG element, and the image was live.
+    [InlineData("<b/><svg></b><style><img src=x onerror=f()></style>", "<b><svg></svg></b><style><img src=x onerror=f()></style>")]
     public void It_Closes_Only_Foreign_And_Void_Elements(string html, string body) => Assert.Equal($"<body>{body}</body>", Body(html));
 
     [Theory(Timeout = 600000)]

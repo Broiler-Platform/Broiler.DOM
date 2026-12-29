@@ -81,6 +81,25 @@ public sealed class TagCharacterTests
         Assert.Equal(page, Parse(page));
     }
 
+    /// <summary>
+    /// So a quote after such an equals sign quotes nothing, and the tag ends at the next greater-than sign. What follows
+    /// is text after a start tag, and markup that was hidden in a value after an end tag.
+    /// </summary>
+    [Fact(Timeout = 600000)]
+    public void A_Quote_After_Such_An_Equals_Sign_Hides_No_Greater_Than_Sign()
+    {
+        var start = HtmlTokenizer.Tokenize("<p =\">\" onclick=f()>x").ToArray();
+        Assert.Equal([TokenType.StartTag, TokenType.Character, TokenType.EndOfFile], start.Select(static token => token.Type));
+        Assert.Equal(["=\"="], Attributes("<p =\">\" onclick=f()>x"));
+        Assert.Equal("\" onclick=f()>x", start[1].Data);
+        Assert.Equal("<html><head></head><body><p =\"=\"\">&quot; onclick=f()&gt;x</p></body></html>", Parse("<p =\">\" onclick=f()>x"));
+
+        var end = HtmlTokenizer.Tokenize("</p =\"><img src=x onerror=f()>\">").ToArray();
+        Assert.Equal([TokenType.EndTag, TokenType.StartTag, TokenType.Character, TokenType.EndOfFile], end.Select(static token => token.Type));
+        Assert.Equal(("img", "f()"), (end[1].Name, end[1].Attributes["onerror"]));
+        Assert.Equal("<html><head></head><body><p>x</p><img src=\"x\" onerror=\"f()\">&quot;&gt;</body></html>", Parse("<p>x</p =\"><img src=x onerror=f()>\">"));
+    }
+
     /// <summary>Text that is copied into a tag brings such spaces along, and one can stand on its own there.</summary>
     [Theory(Timeout = 600000)]
     [InlineData("\u00A0")]

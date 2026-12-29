@@ -461,14 +461,17 @@ fix once the package is bumped.
   `string.IsNullOrWhiteSpace` to find out whether there is a name.
 - An `=` where the name of an attribute begins is the first character of the name (HTML §13.2.5.32). It was
   dropped, and what follows it was taken for a value, so `<p ="a"onclick=f()>` had an `onclick`. A browser reads
-  `="a"onclick` as one name, and so does the tokenizer now.
+  `="a"onclick` as one name, and so does the tokenizer now. A quote after such an `=` quotes nothing, so
+  `<p =">" onclick=f()>` ends at its first `>`, and there is an image in `</p ="><img src=x>">`.
 - The end tag that ends a text element is read as any other tag (HTML §13.2.5.11, §13.2.5.14 and §13.2.5.17). It
   used to end at the first `>`, also at one in the quotes of an attribute, so what follows that one in
   `</style x="><img onerror=f()>">` became markup, where a browser drops it with the tag.
 - A script can have another one in it (HTML §13.2.5.15 to §13.2.5.31). Between a `<!--` in a script and the next
   `-->`, a `<script>` takes the next `</script>` for itself. The first `</script>` used to end the outer script in
   any case, so the image in `<script><!--<script></script><img onerror=f()></script>` was an element.
-  `HtmlScriptScanner` finds one script there now, where it found one that ends too early.
+  `HtmlScriptScanner` finds one script there now, where it found one that ends too early. A script whose text is set
+  to `<!--<script` takes the rest of the page when that is written and read again, as the output of the bridge's
+  `SerializeToHtml` is. A browser does the same.
 - A `/>` closes an element in SVG and MathML only (HTML §13.2.6). On an HTML element it has no effect, so
   `<a href="…"/>FAQ</a>` is a link with a text, and what follows a `<style/>`, a `<title/>` or a `<template/>` is in
   that element. It used to close every element at once, as in XML: the link was empty, and an image with a
