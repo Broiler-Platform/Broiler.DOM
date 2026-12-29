@@ -100,10 +100,13 @@ public sealed class DomDeepTreeTests
 
     /// <summary>
     /// A node that moved left the id index with everything in it and came back, and every ancestor that it had
-    /// or got was told. It also looked for itself among all of the new ones.
+    /// or got was told. It also looked for itself among all of the new ones. It still leaves the index when
+    /// somebody hears of it, or when it is in no tree for a moment, but does not come back before somebody asks.
     /// </summary>
     [Theory(Timeout = 600000)]
     [InlineData("with a deep tree in it")]
+    [InlineData("with a deep tree in it, and somebody listens")]
+    [InlineData("with a deep tree in it, and leaves the document before")]
     [InlineData("deep in the document")]
     [InlineData("deep in nested templates")]
     public void A_Node_With_Content_Moves_Like_One_Without(string what)
@@ -113,14 +116,37 @@ public sealed class DomDeepTreeTests
             place = ((DomElement)place.AppendChild(_document.CreateElement("template"))).TemplateContents!;
 
         var parents = new[] { place.AppendChild(_document.CreateElement("p")), place.AppendChild(_document.CreateElement("p")) };
-        var node = what == "with a deep tree in it" ? _document.DocumentElement!.FirstChild! : _document.CreateElement("div");
+        var node = what.StartsWith("with a deep tree in it") ? _document.DocumentElement!.FirstChild! : _document.CreateElement("div");
         node.AppendChild(_document.CreateElement("p"));
+        if (what.EndsWith("listens"))
+            _document.Mutated += static _ => { };
         AssertTakesNoLonger(() => Move(_document.CreateElement("div")), () => Move(node));
 
         void Move(DomNode node)
         {
             for (var i = 0; i < Depth; i++)
+            {
+                if (what.EndsWith("before"))
+                    node.Remove();
                 parents[i % 2].AppendChild(node);
+            }
+        }
+    }
+
+    /// <summary>When nearly all of a document has moved, its id index is built again for the first question only.</summary>
+    [Fact(Timeout = 600000)]
+    public void Ids_Are_Found_After_A_Move_Like_In_A_New_Document()
+    {
+        var root = _document.DocumentElement!;
+        root.AppendChild(root.RemoveChild(root.FirstChild!));
+        _ = _document.GetElementById("x");
+
+        AssertTakesNoLonger(() => Ask(new DomDocument()), () => Ask(_document));
+
+        static void Ask(DomDocument document)
+        {
+            for (var i = 0; i < Depth; i++)
+                _ = document.GetElementById("x");
         }
     }
 

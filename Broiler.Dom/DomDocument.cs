@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   30
-// Annotated:        30/30
-// Exempt:           3
-// Human-reviewed:   0/30
+// Relevant units:   33
+// Annotated:        33/33
+// Exempt:           6
+// Human-reviewed:   0/33
 // IP risk:          Low
 // Security risk:    Medium
-// Criteria:         20/0
+// Criteria:         23/0
 // Resource impact:  6/10 max
-// Unverified:       30
+// Unverified:       33
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -28,6 +28,12 @@ public sealed class DomDocument : DomNode
 {
     // The element with an id, or a HashSet of them where several have the same one, which is rare.
     private readonly Dictionary<string, object> _elementsById = new(StringComparer.Ordinal);
+
+    // How many nodes the index covers, and how many were taken out of it since it was built. When those are more,
+    // it is dropped until somebody asks for an id.
+    private volatile bool _hasIndex = true;
+    private int _indexedNodes = 1;
+    private int _unindexedNodes;
 
     // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=D270C2
     // Hairs-Human:        PENDING
@@ -57,9 +63,14 @@ public sealed class DomDocument : DomNode
     /// <para>
     /// A handler can run script, and script can change the tree. A removal checks again afterwards:
     /// <see cref="DomNode.RemoveChild"/> throws a <c>NotFoundError</c>, as Chromium does, when the node
-    /// is no longer a child of the node removing it, and an insertion that was moving a node throws
-    /// when its reference node has gone. A replace-all removes whatever children there are once the
-    /// handlers have run.
+    /// is no longer a child of the node removing it. A replace-all removes whatever children there are
+    /// once the handlers have run.
+    /// </para>
+    /// <para>
+    /// An insertion that was moving a node checks all of it again, as Chromium does as well. It throws when
+    /// its reference node has gone, and a <c>HierarchyRequestError</c> when the new parent is in the node
+    /// by then. The node has left its old parent in either case. A new parent that a handler has taken into
+    /// another document gets the node there.
     /// </para>
     /// <para>
     /// Raised only for connected nodes: what a host has to do before a removal concerns nodes in a
@@ -79,6 +90,12 @@ public sealed class DomDocument : DomNode
     // Hairs-AI:           Origin=AI; IP=None; Security=Low; Resources=0; Fingerprint=3A3931
     // Hairs-Human:        PENDING
     internal bool HasMutationSubscribers => Mutated is not null;
+
+    /// <summary>Whether anybody can change the tree while a node is on its way from one place to another.</summary>
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=C08E3B
+    // Hairs-Falsified-If: it is false while somebody listens to Removing or Mutated
+    // Hairs-Human:        PENDING
+    internal bool HasHandlers => HasRemovingHandlers || HasMutationSubscribers;
 
     // Hairs-AI:           Origin=Original; IP=None; Security=Medium; Resources=1; Fingerprint=E11470
     // Hairs-Human:        PENDING
@@ -129,7 +146,7 @@ public sealed class DomDocument : DomNode
         return null;
     }
 
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=0B9C25
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=37E94A
     // Hairs-Falsified-If: adopting a shadow root moves it to another document while its host stays in the old one, where the DOM throws HierarchyRequestError
     // Hairs-Human:        PENDING
     public DomNode AdoptNode(DomNode node)
@@ -138,9 +155,11 @@ public sealed class DomDocument : DomNode
         if (node is DomDocument)
             throw DomException.HierarchyRequest("A document cannot be adopted.");
 
-        var oldDocument = node.OwnerDocument;
         node.ParentNode?.RemoveChild(node);
+        if (node.ParentNode is not null)
+            throw DomException.NotFound(DomNode.MovedOnItsWayMessage);
 
+        var oldDocument = node.OwnerDocument;
         if (ReferenceEquals(oldDocument, this))
             return node;
 
@@ -214,12 +233,12 @@ public sealed class DomDocument : DomNode
         return Mutated;
     }
 
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=2; Fingerprint=85E5C3
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=2; Fingerprint=92F2E1
     // Hairs-Falsified-If: after a connected element's id changes, GetElementById still returns it for the old id
     // Hairs-Human:        PENDING
     internal void UpdateElementId(DomElement element, string? oldId, string? newId)
     {
-        if (!element.IsInDocumentTree)
+        if (!element.IsIndexed)
             return;
 
         UnindexId(oldId, element);
@@ -262,30 +281,77 @@ public sealed class DomDocument : DomNode
         }
     }
 
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=309ABA
+    /// <summary>
+    /// Builds the index again after it was dropped. Threads may ask for an id at the same time, and the first
+    /// one then does this for the others.
+    /// </summary>
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=6; Fingerprint=E2CA0C
+    // Hairs-Falsified-If: a thread that asks for an id while another builds the index does not find an element that is in the tree
+    // Hairs-Human:        PENDING
+    private void BuildIndex()
+    {
+        lock (_elementsById)
+        {
+            if (!_hasIndex)
+                IndexSubtree(this);
+            _hasIndex = true;
+        }
+    }
+
+    /// <summary>Drops the index, because keeping it takes more than building it when somebody asks.</summary>
+    /// <remarks>
+    /// All that is in a node leaves the index with it, and comes back. When somebody listens to
+    /// <see cref="Mutated"/> or <see cref="Removing"/>, that is so for a move within the document too. A page
+    /// can have a block with nearly all of the page in it move for every few characters, while nobody asks for
+    /// an id. That took time in the square of its length.
+    /// </remarks>
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=6; Fingerprint=C2C4E5
+    // Hairs-Falsified-If: a node still counts as indexed afterwards, so that its element is not taken out of the next index when it leaves
+    // Hairs-Human:        PENDING
+    private void DropIndex()
+    {
+        for (DomNode? node = this; node is not null;)
+        {
+            var wasIndexed = node.IsIndexed;
+            node.IsIndexed = false;
+            node = node.NextInTree(this, skipChildren: !wasIndexed);
+        }
+
+        _elementsById.Clear();
+        _indexedNodes = _unindexedNodes = 0;
+        _hasIndex = false;
+    }
+
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=6E4E55
     // Hairs-Falsified-If: an element inside a subtree that enters the document tree as a whole is not found by GetElementById afterwards
     // Hairs-Human:        PENDING
     internal void IndexSubtree(DomNode root)
     {
         for (DomNode? node = root; node is not null; node = node.NextInTree(root))
         {
-            node.IsInDocumentTree = true;
+            node.IsIndexed = true;
+            _indexedNodes++;
             if (node is DomElement element)
                 IndexId(element.IndexedId, element);
         }
     }
 
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=F3B28C
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=04B740
     // Hairs-Falsified-If: an element removed from the document, or one in the shadow tree of a removed host, is kept in memory by the index
     // Hairs-Human:        PENDING
     internal void UnindexSubtree(DomNode root)
     {
         for (DomNode? node = root; node is not null; node = node.NextInTree(root))
         {
-            node.IsInDocumentTree = false;
+            node.IsIndexed = false;
+            _indexedNodes--;
+            _unindexedNodes++;
             if (node is DomElement element)
                 UnindexId(element.IndexedId, element);
         }
+
+        if (_unindexedNodes > _indexedNodes)
+            DropIndex();
     }
 
     /// <summary>
@@ -297,11 +363,14 @@ public sealed class DomDocument : DomNode
     /// tree are not. The index behind it therefore holds the elements in the document tree and no
     /// others: a shadow tree leaves with its host, without passing through here.
     /// </remarks>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=9BB882
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=AB200A
     // Hairs-Falsified-If: an element inside a shadow tree is returned, or the first of two elements with the id in tree order is not
     // Hairs-Human:        PENDING
     public DomElement? GetElementById(string id)
     {
+        if (!_hasIndex)
+            BuildIndex();
+
         if (!_elementsById.TryGetValue(id, out var elements))
             return null;
 

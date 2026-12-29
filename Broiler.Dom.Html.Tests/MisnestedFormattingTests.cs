@@ -34,7 +34,30 @@ public sealed class MisnestedFormattingTests
     // Many children, which are all in the copy then.
     [InlineData("<b><div> 100000*a<br> </b>")]
     [InlineData("10000*<template> <b><div> 10000*<u>a</u> </b>")]
-    public void A_Page_Is_Parsed_Like_One_Of_Plain_Elements(string parts)
+    public void A_Page_Is_Parsed_Like_One_Of_Plain_Elements(string parts) =>
+        AssertTakesNoLonger(parts, static () => new DomDocument());
+
+    /// <summary>
+    /// Who listens must not find the id of an element that has left its place and is not in the next one yet. So
+    /// all that is in a block left the id index with it, and came back, as long as somebody did.
+    /// </summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("20000*<div><b><p>a</b></p>", "Mutated")]
+    [InlineData("20000*<div><b><p>a</b></p>", "Removing")]
+    [InlineData("<b> 6000*<div> 750*</b>a", "Mutated")]
+    [InlineData("<b> 6000*<div> 750*</b>a", "Removing")]
+    public void So_Is_One_In_A_Document_That_Somebody_Listens_To(string parts, string what) =>
+        AssertTakesNoLonger(parts, () =>
+        {
+            var document = new DomDocument();
+            if (what == "Mutated")
+                document.Mutated += static _ => { };
+            else
+                document.Removing += static _ => { };
+            return document;
+        });
+
+    private static void AssertTakesNoLonger(string parts, Func<DomDocument> create)
     {
         var html = string.Concat(parts.Split(' ').Select(static part =>
             part.IndexOf('*') is var end and > 0
@@ -53,10 +76,11 @@ public sealed class MisnestedFormattingTests
 
         Assert.InRange(time, TimeSpan.Zero, 20 * plainTime);
 
-        static TimeSpan Shorter(TimeSpan before, string html)
+        TimeSpan Shorter(TimeSpan before, string html)
         {
+            var document = create();
             var start = Stopwatch.GetTimestamp();
-            HtmlDocumentParser.ParseDocument(html);
+            HtmlDocumentParser.ParseDocument(html, document);
             var time = Stopwatch.GetElapsedTime(start);
             return time < before ? time : before;
         }
