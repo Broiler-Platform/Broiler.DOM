@@ -214,13 +214,15 @@ public sealed class HtmlQuirksModeTests
 
     // The Standard sets the force-quirks flag on each of these DOCTYPEs, which puts them in quirks mode:
     // end of input inside it, PUBLIC with no identifier, an identifier cut off by '>', other text after
-    // the name. This tokenizer has no force-quirks flag, so each is a DOCTYPE named html with no quirks
-    // identifier.
+    // the name, a U+00A0 where whitespace belongs. This tokenizer has no force-quirks flag, so each is a
+    // DOCTYPE named html with no quirks identifier.
     [Theory(Timeout = 600000)]
     [InlineData("<!DOCTYPE html")]
     [InlineData("<!DOCTYPE html PUBLIC>")]
     [InlineData("""<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN>""")]
     [InlineData("<!DOCTYPE html bogus>")]
+    [InlineData("<!DOCTYPE html \u00A0PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\">")]
+    [InlineData("<!DOCTYPE html PUBLIC\u00A0\"-//W3C//DTD HTML 4.0 Transitional//EN\">")]
     public void A_Doctype_Has_No_Force_Quirks_Flag_As_The_Tokenizer_Reads_It(string html) =>
         AssertQuirks(false, html);
 

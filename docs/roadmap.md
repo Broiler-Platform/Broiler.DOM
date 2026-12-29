@@ -459,7 +459,19 @@ fix once the package is bumped.
   element with a handler. A page that has such a space between two attributes loses the second one, as in a
   browser: its name begins with the space now. A consumer sees names with such characters in them, and also
   names that are one of these spaces alone, which `DomName.CreateLocal` takes. It must not go by
-  `string.IsNullOrWhiteSpace` to find out whether there is a name.
+  `string.IsNullOrWhiteSpace` to find out whether there is a name, nor `Trim()` one: `svg` with such a space
+  at its end is an unknown element.
+  - `</é>` is a comment. It was an end tag, after which a DOCTYPE did not count.
+  - A DOCTYPE is not named `html` when such a space is next to the name, which is quirks mode. One that has it
+    in front of `PUBLIC` or of the identifier has no identifier now. In a browser that is quirks mode too, by
+    the force-quirks flag. There is no such flag here, so an HTML 4.0 page with that mistake is in standards
+    mode.
+  - HtmlBridge reads the `nonce` of a script with this tokenizer (`ExtractNonceFromAttributes`). One behind a
+    no-break space no longer counts. The remarks there still say that any Unicode white space divides
+    attributes.
+  - `Broiler.Cli` finds scripts and their `src` with regular expressions (`CaptureService.cs`), whose `\s` takes
+    a no-break space for white space. It still loads the file when such a space is all that divides `src` from
+    the attribute before it, where a browser and this parser see no `src`. `HtmlScriptScanner` reads it right.
 - An `=` where the name of an attribute begins is the first character of the name (HTML §13.2.5.32). It was
   dropped, and what follows it was taken for a value, so `<p ="a"onclick=f()>` had an `onclick`. A browser reads
   `="a"onclick` as one name, and so does the tokenizer now.
