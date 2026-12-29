@@ -20,11 +20,11 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 | Files not covered | 0 |
 | Files carrying an annotation | 47 |
 | Code units | 893 |
-| Relevant | 691 |
-| Exempt by predicate | 202 |
-| Annotated | 691 of 691 (100%) |
-| Human reviewed | 0 of 691 (0%) |
-| Unverified | 691 |
+| Relevant | 690 |
+| Exempt by predicate | 203 |
+| Annotated | 690 of 690 (100%) |
+| Human reviewed | 0 of 690 (0%) |
+| Unverified | 690 |
 
 ## Review states
 
@@ -32,18 +32,18 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 691 |
+| HUMAN_PENDING | 690 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
-| EXEMPT | 202 |
+| EXEMPT | 203 |
 
 ## IP risk
 
 | Value | Units |
 |---|---:|
 | None | 276 |
-| Low | 425 |
+| Low | 424 |
 | Medium | 0 |
 | High | 0 |
 | Unknown | 0 |
@@ -54,7 +54,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 | Value | Units |
 |---|---:|
 | None | 15 |
-| Low | 84 |
+| Low | 83 |
 | Medium | 363 |
 | High | 239 |
 | Critical | 0 |
@@ -66,7 +66,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | Maximum | 6 / 10 |
 | Average over annotated units | 2.5 / 10 |
-| Units scored | 691 |
+| Units scored | 690 |
 
 ## High-security review areas
 
@@ -341,7 +341,7 @@ that the rule is reviewable in one place rather than in several hundred.
 | CompilerSuppliedRecordOrEnumMember | 8 |
 | DelegatingOverrideOrOperator | 1 |
 | InsideAssemblyMarker | 0 |
-| FieldDeclaringStorage | 78 |
+| FieldDeclaringStorage | 79 |
 | EnumMemberOfADeclaredVocabulary | 57 |
 | DeclaredInSource | 0 |
 

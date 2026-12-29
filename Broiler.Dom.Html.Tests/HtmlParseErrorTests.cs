@@ -92,8 +92,8 @@ public sealed class HtmlParseErrorTests
         Assert.Equal([code], Codes(markup));
 
     [Theory(Timeout = 600000)]
-    [InlineData("<div/>x", "non-void-html-element-start-tag-with-trailing-solidus")]
-    [InlineData("<svg><foreignObject><span/></foreignObject></svg>", "non-void-html-element-start-tag-with-trailing-solidus")]
+    [InlineData("<div/>x</div>", "non-void-html-element-start-tag-with-trailing-solidus")]
+    [InlineData("<svg><foreignObject><span/></span></foreignObject></svg>", "non-void-html-element-start-tag-with-trailing-solidus")]
     [InlineData("x</span>y", "unexpected-end-tag")]
     [InlineData("</br>", "unexpected-end-tag")]
     [InlineData("<img src=\"x\"></img>", "unexpected-end-tag")]

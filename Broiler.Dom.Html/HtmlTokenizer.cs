@@ -5,7 +5,7 @@
 // --------------------
 // Relevant units:   45
 // Annotated:        45/45
-// Exempt:           29
+// Exempt:           30
 // Human-reviewed:   0/45
 // IP risk:          Low
 // Security risk:    High
@@ -60,7 +60,7 @@ public sealed class HtmlToken(TokenType type, string? name = null, string? data 
     public string? Name { get; } = name;
     /// <summary>Payload for character and comment tokens.</summary>
     public string? Data { get; } = data;
-    /// <summary>Whether the tag uses self-closing syntax.</summary>
+    /// <summary>Whether the tag uses self-closing syntax, which closes an SVG or MathML element and no HTML element.</summary>
     public bool SelfClosing { get; } = selfClosing;
     /// <summary>Attribute map. The ASCII letters of a name are in lower case, and a lookup finds it in any ASCII case.</summary>
     // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=8C5058
@@ -286,6 +286,7 @@ public sealed class HtmlTokenizer
         // start tag, whose name ends it.
         private string _tagName = contextTagName;
         private bool _isEndTag;
+        private int _openForeignRoots; // <svg> and <math> tags without their end tag so far
         private Dictionary<string, string>? _attributes; // null until the tag's first attribute
 
         // The tag and attribute names read so far, and the white space between tags. A page repeats a few of
@@ -542,8 +543,8 @@ public sealed class HtmlTokenizer
                 errors?.Report("duplicate-attribute", $"<{_tagName}> repeats the attribute '{attributeName}'; the first value is kept.", _pos);
         }
 
-        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=269E09
-        // Hairs-Falsified-If: an end tag such as </textarea> switches the tokenizer into RCDATA, so the markup after it is read as text
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=4859C9
+        // Hairs-Falsified-If: an end tag such as </textarea> switches the tokenizer into RCDATA, so the markup after it is read as text, or the script in "<style/><script>f()</script></style>" is a tag
         // Hairs-Human:        PENDING
         private HtmlToken Tag(bool selfClosing)
         {
@@ -551,6 +552,9 @@ public sealed class HtmlTokenizer
             {
                 SourceOffset = _tokenStart,
             };
+
+            if (_tagName is "svg" or "math")
+                _openForeignRoots = Math.Max(0, _openForeignRoots + (_isEndTag ? -1 : selfClosing ? 0 : 1));
 
             if (_isEndTag)
             {
@@ -562,26 +566,15 @@ public sealed class HtmlTokenizer
             }
 
             // This is the one place that decides which state the text after a start tag is read in, before
-            // the tag is emitted.
+            // the tag is emitted. It does not depend on a "/>", which has no effect on an HTML element: a
+            // `<textarea/>` and an `<iframe src=x />` have text in them like any other.
             //
-            // A self-closing start tag does not switch. For an HTML element that departs from the
-            // Standard: the self-closing flag on a non-void element is a parse error with no effect,
-            // so `<textarea/>` and `<iframe src=x />` still open RCDATA and RAWTEXT. But in foreign
-            // content (§13.2.6.5) the flag is acknowledged and the element popped at once, and a
-            // switch keyed by name cannot tell `<svg><title/>` from `<title/>`: switching would turn
-            // the rest of a page with an inline SVG icon into title text. HtmlDocumentParser does not
-            // push a self-closing element either, so a switched tokenizer would pour that text into
-            // the element's parent, and the host's pre-parse scans already read a self-closing tag as
-            // opening nothing. An HTML title is the parser's exception: its branch pushes the element
-            // whatever the flag says, so after `<title/>` the markup that follows, which stays markup
-            // here, becomes the title element's children (a separate inconsistency of the tree builder).
-            // An SVG or MathML `<title/>` is not: the tree builder inserts it as the foreign element it
-            // is, and a self-closing one opens nothing.
-            //
-            // A tree builder, when there is one, decides first whether the element is HTML at all: in
-            // foreign content (§13.2.6.5) a style, title or script is an SVG or MathML element and the
-            // tokenizer stays in the data state.
-            if (!selfClosing && treeBuilder?.IsHtmlContent(tag) != false)
+            // In foreign content (§13.2.6.5) there is no text to read. A style, title or script is an SVG or
+            // MathML element there, and a "/>" closes it. A tree builder, when there is one, knows whether the
+            // element is HTML. Without one a tag counts by its name. Only the "/>" of these three closes them as
+            // long as an <svg> or a <math> is open: the `<title/>` of an inline icon would turn the rest of the
+            // page into its text otherwise.
+            if (treeBuilder?.IsHtmlContent(tag) ?? !(selfClosing && _openForeignRoots > 0 && _tagName is ("title" or "style" or "script")))
             {
                 _state = TextStateFor(_tagName);
                 _rawTextStart = _tokenStart;

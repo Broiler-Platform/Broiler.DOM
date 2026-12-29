@@ -391,7 +391,7 @@ public sealed partial class HtmlDocumentParser
             token.PublicId.Length > 0 ||
             token.SystemId.Length > 0 && !string.Equals(token.SystemId, "about:legacy-compat", StringComparison.Ordinal);
 
-        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=DF45B8
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=86EB93
         // Hairs-Falsified-If: a <meta> or <title> start tag before the body starts leaves the head without that element
         // Hairs-Human:        PENDING
         private void ProcessStartTag(HtmlToken token)
@@ -418,7 +418,8 @@ public sealed partial class HtmlDocumentParser
             // foreign content, inserted and popped at once.
             var foreignRoot = tag is "svg" or "math";
             if (_errors is not null && token.SelfClosing && !VoidElements.Contains(tag) && !foreignRoot)
-                _errors.Report("non-void-html-element-start-tag-with-trailing-solidus", TrailingSolidusMessage(tag), token.SourceOffset);
+                _errors.Report("non-void-html-element-start-tag-with-trailing-solidus",
+                    $"<{tag}/> is not a void element: the '/' is ignored, and the element stays open.", token.SourceOffset);
 
             if (tag is "title")
                 InsertTitle(token);
@@ -463,9 +464,7 @@ public sealed partial class HtmlDocumentParser
         // fragment whose context is not the html element is past that point
         // before its markup starts. Every title outside a template used to go in the
         // head, so div.innerHTML = '<title>t</title>x' lost the title with the document
-        // it was parsed in, and a <title> in the body moved into the head. The
-        // title is always opened, a <title/> too: the flag is not acknowledged on a
-        // non-void HTML element, and its text follows in RCDATA.
+        // it was parsed in, and a <title> in the body moved into the head.
         // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=F22C3E
         // Hairs-Falsified-If: a <title> in the body is moved into the head, or one in a template becomes the document's title
         // Hairs-Human:        PENDING
@@ -486,7 +485,7 @@ public sealed partial class HtmlDocumentParser
             _hasTitle = true;
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.4; IP=Low; Security=High; Resources=3; Fingerprint=2436C3
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.4; IP=Low; Security=High; Resources=3; Fingerprint=C5D6AA
         // Hairs-Falsified-If: a <script> before the body starts goes into the body
         // Hairs-Human:        PENDING
         private void InsertMetadata(string tag, HtmlToken token)
@@ -494,12 +493,12 @@ public sealed partial class HtmlDocumentParser
             _headOpened = true;
             var metadata = CreateElement(_document, token);
             _head.AppendChild(metadata);
-            if (!VoidElements.Contains(tag) && !token.SelfClosing)
+            if (!VoidElements.Contains(tag))
                 Open(metadata, token);
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=6; Fingerprint=1D42CE
-        // Hairs-Falsified-If: a <tr> directly inside a <table> is not put into a tbody, or a <div> there is not fostered out
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=6; Fingerprint=EE3F39
+        // Hairs-Falsified-If: a <tr> directly inside a <table> is not put into a tbody, or a <div> there is not fostered out, or the text in <a/>x</a> is not in the link
         // Hairs-Human:        PENDING
         private void InsertElement(string tag, HtmlToken token, bool foreignRoot)
         {
@@ -518,7 +517,7 @@ public sealed partial class HtmlDocumentParser
 
             // HTML §13.2.6.4.4 does not attach one to the topmost element in the stack of open elements. In
             // a fragment that is the context, and in a document the html element, which is not on it here.
-            if (_options.AllowDeclarativeShadowRoots && !token.SelfClosing &&
+            if (_options.AllowDeclarativeShadowRoots &&
                 (_fragment is null || _openElements.Count > 1) &&
                 TryAttachDeclarativeShadowRoot(parent, token, _diagnostics, out var declarativeShadow))
             {
@@ -541,7 +540,8 @@ public sealed partial class HtmlDocumentParser
             else if (_form is not null && !ReferenceEquals(_form, _body) && HtmlFormQueries.IsListedFormControl(element) && !IsInTemplate())
                 HtmlFormQueries.SetParserFormOwner(element, _form);
 
-            if (!emptyInTable && !VoidElements.Contains(tag) && !token.SelfClosing)
+            // A "/>" closes only the element that begins foreign content. On an HTML element it has no effect.
+            if (!emptyInTable && !VoidElements.Contains(tag) && !(foreignRoot && token.SelfClosing))
             {
                 Open(element, token);
                 _dropsNewLine = HtmlElementNames.DropsLeadingNewLine(tag);
