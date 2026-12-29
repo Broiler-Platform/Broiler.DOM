@@ -54,6 +54,44 @@ public sealed class DomMutationValidationTests
         Assert.Empty(nested.ChildNodes);
     }
 
+    // The same while nothing is in the shadow tree or the contents. Nearly every template is inserted like that, so
+    // the check does not climb to the root then, and the empty fragment itself must be refused without it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void An_Element_Cannot_Go_Into_Its_Own_Empty_Shadow_Tree_Or_Template_Contents(bool template)
+    {
+        var document = new DomDocument();
+        (DomElement Element, DomDocumentFragment Inside) Create()
+        {
+            var element = document.CreateElement(template ? "template" : "div");
+            return (element, template ? element.TemplateContents! : element.AttachShadow(DomShadowRootMode.Closed));
+        }
+
+        var (element, inside) = Create();
+        var wrapper = document.CreateElement("div");
+        wrapper.AppendChild(element);
+
+        foreach (var node in new[] { element, wrapper })
+        {
+            Assert.Equal("HierarchyRequestError", Assert.Throws<DomException>(() => inside.AppendChild(node)).Name);
+            Assert.Equal("HierarchyRequestError", Assert.Throws<DomException>(() => inside.MoveBefore(node, null)).Name);
+        }
+
+        Assert.Empty(inside.ChildNodes);
+        Assert.Same(element, Assert.Single(wrapper.ChildNodes));
+
+        // The empty one of another element takes it, and then that element has no place in the first.
+        var (other, insideOther) = Create();
+        insideOther.AppendChild(element);
+        Assert.Equal("HierarchyRequestError", Assert.Throws<DomException>(() => inside.AppendChild(other)).Name);
+        Assert.Equal("HierarchyRequestError", Assert.Throws<DomException>(() => inside.ReplaceChildren(other)).Name);
+
+        Assert.Empty(inside.ChildNodes);
+        Assert.Same(element, Assert.Single(insideOther.ChildNodes));
+        Assert.Same(inside, inside.AppendChild(document.CreateElement("p")).ParentNode);
+    }
+
     [Fact]
     public void Rejected_Document_Fragment_Replacement_Preserves_Both_Trees()
     {

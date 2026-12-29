@@ -42,16 +42,17 @@ public abstract partial class DomNode
     /// lies anywhere inside it, where a shadow tree counts as inside its host and a template's contents
     /// as inside the template. Such a node has no place for this one: it would contain itself.
     /// </summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.3; IP=Low; Security=Medium; Resources=3; Fingerprint=79AC46
-    // Hairs-Falsified-If: an element is not found to be an ancestor of a node in its own shadow tree, or a template of a node in its own contents
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.3; IP=Low; Security=Medium; Resources=3; Fingerprint=BF95D1
+    // Hairs-Falsified-If: an element is not found to be an ancestor of its own shadow root or of a node in it, or a template of its own contents or of a node in them, also while they are empty
     // Hairs-Human:        PENDING
     private bool IsHostIncludingAncestorOf(DomNode other)
     {
         if (ReferenceEquals(this, other))
             return true;
 
-        // Most nodes are inserted with nothing in them yet, and need no walk.
-        if (FirstChild is null && this is not DomElement { InternalShadowRoot: not null } and not DomElement { TemplateContents: not null })
+        // Most nodes are inserted with nothing in them yet, and need no walk. Neither does a template or a
+        // shadow host whose fragment is empty, unless that fragment is the node asked about.
+        if (FirstChild is null && !(this is DomElement element && (MayHold(element.TemplateContents) || MayHold(element.InternalShadowRoot))))
             return false;
 
         for (DomNode? node = other; node is not null; node = node.ParentNode ?? (node as DomDocumentFragment)?.FragmentHost)
@@ -61,6 +62,9 @@ public abstract partial class DomNode
         }
 
         return false;
+
+        bool MayHold(DomDocumentFragment? fragment) =>
+            fragment is not null && (fragment.FirstChild is not null || ReferenceEquals(fragment, other));
     }
 
     // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.3; IP=Low; Security=Medium; Resources=3; Fingerprint=5BC4C7
