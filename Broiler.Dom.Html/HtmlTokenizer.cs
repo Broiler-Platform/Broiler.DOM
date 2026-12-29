@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   42
-// Annotated:        42/42
-// Exempt:           28
-// Human-reviewed:   0/42
+// Relevant units:   45
+// Annotated:        45/45
+// Exempt:           29
+// Human-reviewed:   0/45
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         34/32
+// Criteria:         36/34
 // Resource impact:  6/10 max
-// Unverified:       42
+// Unverified:       45
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -214,7 +214,7 @@ public sealed class HtmlTokenizer
     // Hairs-Human:        PENDING
     private sealed class Scanner(string input, HtmlParseErrorSink? errors, IHtmlTokenizerFeedback? treeBuilder, string contextTagName)
     {
-        // Hairs-AI:           Origin=AI; IP=None; Security=None; Resources=0; Fingerprint=6F52F8
+        // Hairs-AI:           Origin=AI; IP=None; Security=None; Resources=0; Fingerprint=6CB05E
         // Hairs-Human:        PENDING
         private enum TextState
         {
@@ -222,10 +222,11 @@ public sealed class HtmlTokenizer
             // RCDATA state (HTML §13.2.5.2): text up to the appropriate end tag, character
             // references decoded.
             RcData,
-            // RAWTEXT state (HTML §13.2.5.3): the same, with no character reference state. Script
-            // text is read here too; the script data state (§13.2.5.4) differs only in its escape
-            // states (§13.2.5.15–31), which are not modelled.
+            // RAWTEXT state (HTML §13.2.5.3): the same, with no character reference state.
             RawText,
+            // Script data state (HTML §13.2.5.4) and its escaped states (§13.2.5.15–31): the same as RAWTEXT, but
+            // there can be another script in it.
+            Script,
             // PLAINTEXT state (HTML §13.2.5.5): the rest of the input is text. No end tag, never
             // decoded, no way out.
             PlainText,
@@ -255,13 +256,14 @@ public sealed class HtmlTokenizer
         // `<svg><plaintext>`) swallow what the parse reads as markup. A scanner cannot follow
         // foreign content without modelling the stack of open elements, and one that guessed wrong
         // after an unclosed <svg> would read every later <script> as markup.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.2; IP=Low; Security=High; Resources=0; Fingerprint=EA9A5C
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.2; IP=Low; Security=High; Resources=0; Fingerprint=6D9F72
         // Hairs-Falsified-If: a textarea or title start tag leaves the tokenizer in the data state, so <title><script> yields a script start tag
         // Hairs-Human:        PENDING
         private static TextState TextStateFor(string tagName) => tagName switch
         {
             "title" or "textarea" => TextState.RcData,
-            "script" or "style" or "xmp" or "iframe" or "noembed" or "noframes" => TextState.RawText,
+            "script" => TextState.Script,
+            "style" or "xmp" or "iframe" or "noembed" or "noframes" => TextState.RawText,
             // `noscript` is raw text because scripting is ENABLED. That is the whole condition: with
             // scripting off a browser parses a noscript body as ordinary markup so the fallback can
             // render, and with it on the body is raw text, which is what makes everything inside inert
@@ -292,8 +294,8 @@ public sealed class HtmlTokenizer
         private readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>> _shared =
             new HashSet<string>(StringComparer.Ordinal).GetAlternateLookup<ReadOnlySpan<char>>();
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=6; Fingerprint=6ACA19
-        // Hairs-Falsified-If: the input <!-- a --!><img src=x onerror=f()>--> becomes one comment token, so the img a spec tokenizer emits after the --!> is hidden in comment data
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=6; Fingerprint=FF443F
+        // Hairs-Falsified-If: the input <!-- a --!><img src=x onerror=f()>--> becomes one comment token, so the img a spec tokenizer emits after the --!> is hidden in comment data, or the markup after "</script >" is still read as script text
         // Hairs-Human:        PENDING
         public IEnumerable<HtmlToken> Read()
         {
@@ -306,6 +308,7 @@ public sealed class HtmlTokenizer
                 {
                     TextState.Data => IndexOrEnd('<', _pos),
                     TextState.PlainText => input.Length,
+                    TextState.Script => ScriptEndTagOrEnd(),
                     _ => AppropriateEndTagOrEnd(),
                 };
                 if (end > _textStart)
@@ -600,7 +603,7 @@ public sealed class HtmlTokenizer
         /// Where the appropriate end tag of the RCDATA or RAWTEXT run is (HTML §13.2.5.9–14), or the end of the
         /// input when there is none: the text there is the element's, a last <c>&lt;/title</c> included.
         /// </summary>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.9; IP=Low; Security=High; Resources=3; Fingerprint=F1A660
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.9; IP=Low; Security=High; Resources=3; Fingerprint=471A2B
         // Hairs-Falsified-If: the text of "<title>a</b></title>" ends at the </b>, or a run without an end tag is not reported at its start tag
         // Hairs-Human:        PENDING
         private int AppropriateEndTagOrEnd()
@@ -611,6 +614,58 @@ public sealed class HtmlTokenizer
                     return at;
             }
 
+            return EndInText();
+        }
+
+        /// <summary>
+        /// Where the end tag of the script is (HTML §13.2.5.15 to §13.2.5.31), or the end of the input when there is
+        /// none.
+        /// </summary>
+        /// <remarks>
+        /// A <c>&lt;!--</c> in a script begins a text that looks like a comment and goes up to the next <c>--&gt;</c>, which
+        /// can share its dashes. A script that begins in there has an end tag of its own, and that does not end the
+        /// script around it. In the Standard these are the script data escaped and double escaped states.
+        /// </remarks>
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.27; IP=Low; Security=High; Resources=3; Fingerprint=43A287
+        // Hairs-Falsified-If: the img is an element in "<script><!--<script></script><img onerror=f()></script>", or the </script> in "<script><!--<script>--></script>" ends nothing
+        // Hairs-Human:        PENDING
+        private int ScriptEndTagOrEnd()
+        {
+            var (commentStart, commentEnd) = (-1, 0);
+            var isInnerOpen = false;
+            for (var at = IndexOrEnd('<', _pos); at < input.Length; at = IndexOrEnd('<', at + 1))
+            {
+                var isInComment = at < commentEnd;
+                isInnerOpen &= isInComment;
+                if (IsAppropriateEndTag(at))
+                {
+                    if (!isInnerOpen)
+                        return at;
+                    isInnerOpen = false;
+                }
+                else if (isInComment)
+                {
+                    isInnerOpen |= IsRunName(at + 1);
+                }
+                else if (input.AsSpan(at).StartsWith("<!--"))
+                {
+                    commentStart = at;
+                    commentEnd = input.IndexOf("-->", at + 2, StringComparison.Ordinal);
+                    if (commentEnd < 0)
+                        commentEnd = input.Length;
+                }
+            }
+
+            if (commentStart >= 0 && commentEnd == input.Length)
+                errors?.Report("eof-in-script-html-comment-like-text",
+                    "A '<!--' in this script has no '-->'. A '<script' after it takes the next '</script>' for itself, which does not end this script then.", commentStart);
+            return EndInText();
+        }
+
+        // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=0; Fingerprint=00540D
+        // Hairs-Human:        PENDING
+        private int EndInText()
+        {
             errors?.Report("eof-in-text", $"<{_tagName}> has no </{_tagName}>: everything after its start tag became its text.", _rawTextStart);
             return input.Length;
         }
@@ -629,16 +684,20 @@ public sealed class HtmlTokenizer
         /// once the input stream is preprocessed. Script text shares the test (the script data end tag
         /// name state, §13.2.5.17, has the same rule).
         /// </remarks>
-        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=D37133
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=98589D
         // Hairs-Falsified-If: a script run ends at </scriptx> or at </script followed by U+00A0
         // Hairs-Human:        PENDING
-        private bool IsAppropriateEndTag(int at)
-        {
-            var name = at + 2;
-            var terminator = name + _tagName.Length;
+        private bool IsAppropriateEndTag(int at) => at + 1 < input.Length && input[at + 1] == '/' && IsRunName(at + 2);
 
-            return terminator < input.Length && input[at + 1] == '/' &&
-                Ascii.EqualsIgnoreCase(input.AsSpan(name, _tagName.Length), _tagName) &&
+        // Whether the name of the element whose text this is begins at a place, in any ASCII case, and also ends there.
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.11; IP=Low; Security=High; Resources=1; Fingerprint=BE3B1D
+        // Hairs-Falsified-If: scriptx, or script followed by U+00A0, is taken for the name script
+        // Hairs-Human:        PENDING
+        private bool IsRunName(int at)
+        {
+            var terminator = at + _tagName.Length;
+            return terminator < input.Length &&
+                Ascii.EqualsIgnoreCase(input.AsSpan(at, _tagName.Length), _tagName) &&
                 (IsWhiteSpace(input[terminator]) || input[terminator] is '/' or '>');
         }
 

@@ -5,7 +5,7 @@ GENERATED - DO NOT EDIT MANUALLY. Regenerate with
 `CODE-ASSURANCE.md`, `assurance.manifest.json` and every generated source header from the
 product tree.
 
-> **Status: PENDING.** Human-reviewed: 0 of 688 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
+> **Status: PENDING.** Human-reviewed: 0 of 691 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
 > fails while any relevant unit is without a decision bound to its current fingerprint.
 
 ## 1. How To Use This File
@@ -50,12 +50,12 @@ did, which is the narrower and the more useful of the two.
 | Metric | Value |
 |---|---:|
 | Files scanned | 47 |
-| Code units | 889 |
-| Relevant | 688 |
-| Exempt | 201 |
-| Assessed | 688 of 688 (100%) |
-| Human reviewed | 0 of 688 (0%) |
-| Unverified | 688 |
+| Code units | 893 |
+| Relevant | 691 |
+| Exempt | 202 |
+| Assessed | 691 of 691 (100%) |
+| Human reviewed | 0 of 691 (0%) |
+| Unverified | 691 |
 | Aliases naming a decision | 0 |
 
 ## 4. Review States
@@ -67,11 +67,11 @@ annotations and the current fingerprints; nothing stores them.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 688 |
+| HUMAN_PENDING | 691 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
-| EXEMPT | 201 |
+| EXEMPT | 202 |
 
 ## 5. Aliases In The Tree
 
@@ -106,7 +106,7 @@ relevant units in a state that blocks a release.
 | `Broiler.Dom.Html/HtmlSelectQueries.cs` | 13 | 13 | 0 | 13 | Low | Medium | 12/0 |
 | `Broiler.Dom.Html/HtmlSerializer.cs` | 31 | 19 | 12 | 19 | Low | High | 20/15 |
 | `Broiler.Dom.Html/HtmlTableOperations.cs` | 25 | 25 | 0 | 25 | Low | Medium | 25/0 |
-| `Broiler.Dom.Html/HtmlTokenizer.cs` | 70 | 42 | 28 | 42 | Low | High | 34/32 |
+| `Broiler.Dom.Html/HtmlTokenizer.cs` | 74 | 45 | 29 | 45 | Low | High | 36/34 |
 | `Broiler.Dom/DomAttribute.cs` | 4 | 1 | 3 | 1 | None | None | 0/0 |
 | `Broiler.Dom/DomCharacterData.cs` | 21 | 20 | 1 | 20 | Low | Medium | 9/0 |
 | `Broiler.Dom/DomDocument.cs` | 37 | 31 | 6 | 31 | Low | Medium | 21/0 |
@@ -512,10 +512,10 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a CRLF pair becomes two line feeds, or a lone CR survives into a text token
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=none cited, `573DE8`, PENDING
   - Falsified if: a tag or attribute name spelled with U+212A KELVIN SIGN is lowercased to an ASCII k, so a name a spec tokenizer keeps as unknown arrives as onclick or link
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.TextStateFor(string)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.2, `EA9A5C`, PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.TextStateFor(string)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.2, `6D9F72`, PENDING
   - Falsified if: a textarea or title start tag leaves the tokenizer in the data state, so <title><script> yields a script start tag
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.Read()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5, `6ACA19`, PENDING
-  - Falsified if: the input <!-- a --!><img src=x onerror=f()>--> becomes one comment token, so the img a spec tokenizer emits after the --!> is hidden in comment data
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.Read()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5, `FF443F`, PENDING
+  - Falsified if: the input <!-- a --!><img src=x onerror=f()>--> becomes one comment token, so the img a spec tokenizer emits after the --!> is hidden in comment data, or the markup after "</script >" is still read as script text
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.Characters(int, int)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5, `6F75AE`, PENDING
   - Falsified if: RAWTEXT text containing &lt; is emitted decoded as a less-than sign, or a parse error in RCDATA is not placed at its ampersand
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadMarkup()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5.6, `E8E47A`, PENDING
@@ -528,10 +528,14 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a repeated attribute replaces the first value, so <a href=x href=y> yields an href of y
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.Tag(bool)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=none cited, `269E09`, PENDING
   - Falsified if: an end tag such as </textarea> switches the tokenizer into RCDATA, so the markup after it is read as text
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.AppropriateEndTagOrEnd()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5.9, `F1A660`, PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.AppropriateEndTagOrEnd()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5.9, `471A2B`, PENDING
   - Falsified if: the text of "<title>a</b></title>" ends at the </b>, or a run without an end tag is not reported at its start tag
-- `Broiler.Dom.Html.HtmlTokenizer.Scanner.IsAppropriateEndTag(int)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=none cited, `D37133`, PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.ScriptEndTagOrEnd()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5.27, `43A287`, PENDING
+  - Falsified if: the img is an element in "<script><!--<script></script><img onerror=f()></script>", or the </script> in "<script><!--<script>--></script>" ends nothing
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.IsAppropriateEndTag(int)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=none cited, `98589D`, PENDING
   - Falsified if: a script run ends at </scriptx> or at </script followed by U+00A0
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.IsRunName(int)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5.11, `BE3B1D`, PENDING
+  - Falsified if: scriptx, or script followed by U+00A0, is taken for the name script
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadMarkupDeclaration()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5.42, `62ECBD`, PENDING
   - Falsified if: a lower-case <!doctype html> becomes a bogus comment, or a CDATA section in HTML content becomes text
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadCdataSection()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, Spec=WHATWG-HTML s13.2.5.69, `0C9D23`, PENDING
@@ -638,5 +642,5 @@ An assessment is a comment, so changing one moves no fingerprint anywhere, and n
 mechanical checks that it is right; the check holds its values to their vocabularies and no
 further.
 
-657 of the 688 assessed units declare `Origin=AI`. Reading a declaration is the only thing
+660 of the 691 assessed units declare `Origin=AI`. Reading a declaration is the only thing
 that makes it read.

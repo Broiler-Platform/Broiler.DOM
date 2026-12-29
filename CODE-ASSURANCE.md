@@ -19,12 +19,12 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 | Files scanned | 47 |
 | Files not covered | 0 |
 | Files carrying an annotation | 47 |
-| Code units | 889 |
-| Relevant | 688 |
-| Exempt by predicate | 201 |
-| Annotated | 688 of 688 (100%) |
-| Human reviewed | 0 of 688 (0%) |
-| Unverified | 688 |
+| Code units | 893 |
+| Relevant | 691 |
+| Exempt by predicate | 202 |
+| Annotated | 691 of 691 (100%) |
+| Human reviewed | 0 of 691 (0%) |
+| Unverified | 691 |
 
 ## Review states
 
@@ -32,18 +32,18 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 688 |
+| HUMAN_PENDING | 691 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
-| EXEMPT | 201 |
+| EXEMPT | 202 |
 
 ## IP risk
 
 | Value | Units |
 |---|---:|
 | None | 276 |
-| Low | 422 |
+| Low | 425 |
 | Medium | 0 |
 | High | 0 |
 | Unknown | 0 |
@@ -54,9 +54,9 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 | Value | Units |
 |---|---:|
 | None | 15 |
-| Low | 83 |
+| Low | 84 |
 | Medium | 363 |
-| High | 237 |
+| High | 239 |
 | Critical | 0 |
 | *not annotated* | 0 |
 
@@ -66,7 +66,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | Maximum | 6 / 10 |
 | Average over annotated units | 2.5 / 10 |
-| Units scored | 688 |
+| Units scored | 691 |
 
 ## High-security review areas
 
@@ -261,7 +261,9 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.AddAttribute(ReadOnlySpan<char>, int, int)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.Tag(bool)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.AppropriateEndTagOrEnd()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.ScriptEndTagOrEnd()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.IsAppropriateEndTag(int)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.IsRunName(int)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadMarkupDeclaration()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadCdataSection()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.ReadComment()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
@@ -312,8 +314,8 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 
 | Metric | Value |
 |---|---:|
-| Units carrying a criterion | 550 |
-| Units required to carry one | 237 |
+| Units carrying a criterion | 552 |
+| Units required to carry one | 239 |
 | Required and missing | 0 |
 
 A `// Hairs-Falsified-If:` line states, at the declaration, the observation that would make
@@ -340,7 +342,7 @@ that the rule is reviewable in one place rather than in several hundred.
 | DelegatingOverrideOrOperator | 1 |
 | InsideAssemblyMarker | 0 |
 | FieldDeclaringStorage | 78 |
-| EnumMemberOfADeclaredVocabulary | 56 |
+| EnumMemberOfADeclaredVocabulary | 57 |
 | DeclaredInSource | 0 |
 
 ## Per-unit exemptions
@@ -364,7 +366,7 @@ through a `<Compile Include>` it states, is left out of the record.
 ## Change detection
 
 `assurance.manifest.json` lists **every** code unit in the 2 covered assemblies -
-889 of them, exempt and relevant alike - with the fingerprint of its declaration.
+893 of them, exempt and relevant alike - with the fingerprint of its declaration.
 This manifest is a change-detection record, not a review. A unit listed there is watched, not reviewed:
 the entry records what the declaration's tokens hashed to when the generator last ran, and
 nothing else. What the manifest adds is that a unit the exemption predicate treats as

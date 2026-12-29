@@ -466,6 +466,10 @@ fix once the package is bumped.
 - The end tag that ends a text element is read as any other tag (HTML §13.2.5.11, §13.2.5.14 and §13.2.5.17). It
   used to end at the first `>`, also at one in the quotes of an attribute, so what follows that one in
   `</style x="><img onerror=f()>">` became markup, where a browser drops it with the tag.
+- A script can have another one in it (HTML §13.2.5.15 to §13.2.5.31). Between a `<!--` in a script and the next
+  `-->`, a `<script>` takes the next `</script>` for itself. The first `</script>` used to end the outer script in
+  any case, so the image in `<script><!--<script></script><img onerror=f()></script>` was an element.
+  `HtmlScriptScanner` finds one script there now, where it found one that ends too early.
 
 **API:**
 
