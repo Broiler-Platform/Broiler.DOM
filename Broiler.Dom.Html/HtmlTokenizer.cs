@@ -174,7 +174,8 @@ public sealed class HtmlTokenizer
     /// <param name="treeBuilder">The tree builder, if there is one.</param>
     /// <param name="contextTagName">
     /// The name of the HTML element that a fragment is parsed for. It sets the state that the input begins in,
-    /// as the element's start tag would (HTML §13.4). Empty for a document, and for an SVG or MathML element.
+    /// as the element's start tag would, but no end tag ends a text that begins this way (HTML §13.4). Empty for
+    /// a document, and for an SVG or MathML element.
     /// </param>
     // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=6; Fingerprint=8EA517
     // Hairs-Falsified-If: with a tree builder that reports foreign content, <svg><style><b>x</b></style> yields one character token holding <b>x</b> instead of a b start tag
@@ -283,9 +284,9 @@ public sealed class HtmlTokenizer
         private int _tokenStart;    // the '<' of the tag, comment or DOCTYPE being read
         private int _rawTextStart;  // where the start tag of an RCDATA or RAWTEXT run began, for eof-in-text
 
-        // The tag read last, or the context of a fragment at first. In an RCDATA or RAWTEXT run that is its
-        // start tag, whose name ends it.
-        private string _tagName = contextTagName;
+        // The tag read last, empty at first. In an RCDATA or RAWTEXT run that is its start tag, whose name ends
+        // it. The text of a fragment's context has no start tag, so nothing ends that.
+        private string _tagName = string.Empty;
         private bool _isEndTag;
         private Dictionary<string, string>? _attributes; // null until the tag's first attribute
 
@@ -299,8 +300,8 @@ public sealed class HtmlTokenizer
         private readonly HashSet<string>.AlternateLookup<ReadOnlySpan<char>> _shared =
             new HashSet<string>(StringComparer.Ordinal).GetAlternateLookup<ReadOnlySpan<char>>();
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=6; Fingerprint=FF443F
-        // Hairs-Falsified-If: the input <!-- a --!><img src=x onerror=f()>--> becomes one comment token, so the img a spec tokenizer emits after the --!> is hidden in comment data, or the markup after "</script >" is still read as script text
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5; IP=Low; Security=High; Resources=6; Fingerprint=4FC2DE
+        // Hairs-Falsified-If: the input <!-- a --!><img src=x onerror=f()>--> becomes one comment token, so the img a spec tokenizer emits after the --!> is hidden in comment data, or the markup after "</script >" is still read as script text, or markup for a textarea yields a tag
         // Hairs-Human:        PENDING
         public IEnumerable<HtmlToken> Read()
         {
@@ -313,6 +314,7 @@ public sealed class HtmlTokenizer
                 {
                     TextState.Data => IndexOrEnd('<', _pos),
                     TextState.PlainText => input.Length,
+                    _ when _tagName.Length == 0 => input.Length, // the text of a fragment's context
                     TextState.Script => ScriptEndTagOrEnd(),
                     _ => AppropriateEndTagOrEnd(),
                 };

@@ -367,9 +367,7 @@ fix once the package is bumped.
   or MathML one was. An HTML context used to be opened by the start tag of its name, in a
   wrapper of markup around the input, so the fragment held what that start tag gives: an
   `img` for an `image`, and the text `<_x>` for an element of that name. The end tag of a
-  `title` closed the wrapper early and lost what follows. Open: §13.4 has no appropriate end
-  tag in the fragment case. The context's own end tag still ends its text here, so
-  `textarea.innerHTML = "a</textarea>b"` gives `ab`, where a browser keeps the end tag as text.
+  `title` closed the wrapper early and lost what follows.
 - A `<template>`'s children are now its *template contents* (HTML §4.12.3): a separate
   `DomDocumentFragment`, reachable as `DomElement.TemplateContents`, that the tree builder
   inserts into per §13.2.6.1 and that is not in the element's child list. Every walk over a
@@ -511,6 +509,13 @@ fix once the package is bumped.
   shadow root is left out as well.
 - The spaces around the value of a `shadowrootmode` count (HTML §2.3.3). They were trimmed, so a template with
   `shadowrootmode=" open"` made a shadow root. It is an ordinary template now, as in a browser.
+- All markup that is set on an element that contains only text is its text, the element's own end tag too: no end tag
+  ends the text of a fragment's context (HTML §13.4). It used to end there, and what follows became elements, so
+  `textarea.innerHTML = "</textarea><img src=x onerror=f()>"` made an image with a handler, where a browser never makes
+  an element in a text area. The bridge gets this with the pin bump and needs no code of its own. A `style` or a
+  `script` can have its own end tag in its text now, as `textContent` could put it there before. It ends at that one
+  when the page is written and read again, as the output of the bridge's `SerializeToHtml` is, and what follows is
+  markup then, as in a browser. The text of a `textarea` and a `title` is written escaped, and stays text.
 
 **API:**
 

@@ -241,11 +241,11 @@ public sealed partial class HtmlDocumentParser
             };
         }
 
-        // The tokenizer starts in the state of the context, so the markup of a textarea is its text. The end tag
-        // of the context still ends that text there, and is dropped: textarea.innerHTML = "a</textarea>b" gives
-        // "ab". The Standard has no appropriate end tag in the fragment case (§13.4), and keeps it as text.
+        // The tokenizer starts in the state of the context, so the markup of a textarea is its text. That is all of
+        // it, "</textarea>" too: there is no appropriate end tag in the fragment case (§13.4), so in a browser
+        // innerHTML never makes an element in a textarea, whatever a visitor wrote there.
         // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.4; IP=Low; Security=High; Resources=6; Fingerprint=7A9841
-        // Hairs-Falsified-If: the b of title.innerHTML = "a</title>b" is lost, or markup set on a textarea opens an element
+        // Hairs-Falsified-If: the b of title.innerHTML = "a</title>b" is lost, or markup set on a textarea opens an element, as the img of "</textarea><img src=x onerror=f()>"
         // Hairs-Human:        PENDING
         public HtmlFragmentParseResult BuildFragment(string html)
         {
