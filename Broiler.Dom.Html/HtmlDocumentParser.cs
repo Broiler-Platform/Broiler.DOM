@@ -5,7 +5,7 @@
 // --------------------
 // Relevant units:   21
 // Annotated:        21/21
-// Exempt:           5
+// Exempt:           8
 // Human-reviewed:   0/21
 // IP risk:          Low
 // Security risk:    High
@@ -351,94 +351,38 @@ public sealed partial class HtmlDocumentParser
         _ => false,
     };
 
+    /// <summary>Where a scan of the source looks for elements that have an effect.</summary>
+    // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=0; Fingerprint=BB22D1
+    // Hairs-Falsified-If: a scan of the document finds what is in a declarative shadow root, or one of the head what is in the body
+    // Hairs-Human:        PENDING
+    internal enum LiveScope
+    {
+        /// <summary>In the head: a policy.</summary>
+        Head,
+
+        /// <summary>In the tree of the document, which its shadow trees do not belong to: a refresh, or a base.</summary>
+        Document,
+
+        /// <summary>In a declarative shadow root as well: a script.</summary>
+        DocumentAndShadowRoots,
+    }
+
     /// <summary>
-    /// The tokens of <paramref name="html"/> that are in no template, for a scan that builds no tree. The contents of a
-    /// template are inert: a script in there never runs, and a meta or base element has no effect (HTML §4.12.3).
+    /// The elements called <paramref name="name"/> in <paramref name="html"/> that have an effect where they are: not in a
+    /// template, whose contents are inert (HTML §4.12.3), and in <paramref name="scope"/>. Each comes with its start tag
+    /// and the text in it as soon as it is complete, which is when a browser runs a script. What is only called a meta or
+    /// a base in SVG or MathML is none, but a script in SVG is one.
     /// </summary>
-    /// <param name="html">The source text.</param>
-    /// <param name="inShadowRoots">
-    /// Whether the tokens in a declarative shadow root are among them. A script runs there too, but a meta or base element
-    /// counts in the tree of the document only.
-    /// </param>
     /// <remarks>
-    /// A template with a <c>shadowrootmode</c> can make the shadow root of its parent, and what is in that is live. It
-    /// counts as such a one only where the tags leave no doubt about the parent. In doubt it counts as inert: a script
-    /// that a scan misses does less harm than one that is run although a browser leaves it alone.
+    /// Only tree construction knows where an element goes, and whether a <c>&lt;style&gt;</c> is an HTML element, so that a
+    /// tag in it is its text. The scans used to go by the tags alone, and found scripts that a browser only shows. So the
+    /// document is built along with the scan, as far as that is read, which takes twice the time of the tokenizer alone.
     /// </remarks>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.12.3; IP=Low; Security=High; Resources=4; Fingerprint=6F572A
-    // Hairs-Falsified-If: the script is yielded for "<template><script>", "<ul><template shadowrootmode=open><script>" or "<p><b></p><div> <template shadowrootmode=open><script>", or is not for "<div><template shadowrootmode=open><script>" with inShadowRoots
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6; IP=Low; Security=High; Resources=6; Fingerprint=36714C
+    // Hairs-Falsified-If: it returns an element that is not in the document that ParseDocument makes of the same source, or that is in a template there
     // Hairs-Human:        PENDING
-    internal static IEnumerable<HtmlToken> LiveTokens(string html, bool inShadowRoots)
-    {
-        // How many templates are open, from the first one on whose contents are inert.
-        var inertTemplates = 0;
-
-        // The name of the element that a template would go into here, where that is certain.
-        string? parent = null;
-        var hasFormatting = false;
-
-        foreach (var token in HtmlTokenizer.Tokenize(html))
-        {
-            if (token is { Type: TokenType.StartTag, Name: "template" })
-            {
-                var isShadowRoot = inShadowRoots && inertTemplates == 0 && parent is not null &&
-                    token.Attributes.ContainsKey("shadowrootmode") &&
-                    TreeBuilder.TryAttachDeclarativeShadowRoot(new DomDocument().CreateElement(parent), token, [], out _);
-                if (!isShadowRoot)
-                    inertTemplates++;
-            }
-            else if (token is { Type: TokenType.EndTag, Name: "template" })
-            {
-                inertTemplates = Math.Max(0, inertTemplates - 1);
-            }
-            else if (inertTemplates == 0)
-            {
-                yield return token;
-            }
-
-            hasFormatting = hasFormatting || token.Type == TokenType.StartTag && FormattingElements.Contains(token.Name!);
-            parent = token.Type switch
-            {
-                // A <body> opens nothing where there is a body already.
-                TokenType.StartTag when token.Name != "body" => token.Name,
-                TokenType.Comment => parent,
-                // Text opens a formatting element again that ended with its block, as the <b> of "<p><b></p><div> ". The
-                // start tag of a custom element has done that already.
-                TokenType.Character when !hasFormatting || parent?.Contains('-') == true => parent,
-                _ => null,
-            };
-        }
-    }
-
-    /// <summary>
-    /// Those of <paramref name="tokens"/> that are in front of the body, or of the frameset in its place. What belongs in
-    /// the head goes there up to that point, also after the end tag of the head (HTML §13.2.6.4.6).
-    /// </summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.6; IP=Low; Security=High; Resources=3; Fingerprint=D0F9C1
-    // Hairs-Falsified-If: the meta tag in "<title>x</title></head><noframes>x</noframes><meta>" is left out, or the one in "x<meta>", "<p><meta>", "</body><meta>" or "<frameset><meta>" is not
-    // Hairs-Human:        PENDING
-    internal static IEnumerable<HtmlToken> HeadTokens(IEnumerable<HtmlToken> tokens)
-    {
-        var inTextElement = false;
-        foreach (var token in tokens)
-        {
-            var opensBody = token.Type switch
-            {
-                TokenType.StartTag => token.Name is not ("html" or "head" or "noframes") && !HeadMetadataElements.Contains(token.Name!),
-                TokenType.EndTag => token.Name is "body" or "html" or "br",
-                // A browser drops a null character, and a byte order mark, which a host may have left at the start.
-                TokenType.Character => !inTextElement && token.Data.AsSpan().ContainsAnyExcept("\t\n\f\r \0\uFEFF"),
-                _ => false,
-            };
-            if (opensBody)
-                yield break;
-
-            if (token.Type != TokenType.Character)
-                inTextElement = token.Type == TokenType.StartTag && TextElements.Contains(token.Name!);
-
-            yield return token;
-        }
-    }
+    internal static IEnumerable<(HtmlToken StartTag, string Text)> LiveElements(string html, string name, LiveScope scope) =>
+        TreeBuilder.LiveElements(html, name, scope);
 
     // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=3; Fingerprint=75D31C
     // Hairs-Falsified-If: a U+00A0 counts as white space, so "<table><tr>&nbsp;<td>" gets a text node in its row

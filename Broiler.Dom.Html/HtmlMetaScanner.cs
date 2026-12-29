@@ -50,7 +50,7 @@ public static class HtmlMetaScanner
     /// One in a template or in a declarative shadow root has no effect, and is left out. So is a
     /// <c>Content-Security-Policy</c> that is not in the head (HTML §4.2.5.3).
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=890231
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=451DCA
     // Hairs-Falsified-If: a meta tag in a template, in a comment or in the text of a script, style, textarea or title is yielded as a header value, or a policy in the body is
     // Hairs-Human:        PENDING
     public static IEnumerable<string> FindAllHttpEquivContents(string html, string headerName, bool trimHeader = false)
@@ -63,18 +63,12 @@ public static class HtmlMetaScanner
             yield break;
 
         // A policy counts in the head only. All others, such as a refresh, count in the body as well.
-        var tokens = HtmlDocumentParser.LiveTokens(html, inShadowRoots: false);
-        if (string.Equals(headerName, "Content-Security-Policy", StringComparison.OrdinalIgnoreCase))
-            tokens = HtmlDocumentParser.HeadTokens(tokens);
+        var scope = string.Equals(headerName, "Content-Security-Policy", StringComparison.OrdinalIgnoreCase)
+            ? HtmlDocumentParser.LiveScope.Head
+            : HtmlDocumentParser.LiveScope.Document;
 
-        foreach (var token in tokens)
+        foreach (var (token, _) in HtmlDocumentParser.LiveElements(html, "meta", scope))
         {
-            if (token.Type != TokenType.StartTag ||
-                !string.Equals(token.Name, "meta", StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
             if (!token.Attributes.TryGetValue("http-equiv", out var httpEquiv))
                 continue;
 

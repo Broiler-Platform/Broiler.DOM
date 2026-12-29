@@ -309,9 +309,9 @@ fix once the package is bumped.
   and `<svg><script>` read as markup, with character references decoded, and a CDATA
   section in foreign content is text rather than a bogus comment. Parsed inline SVG now
   round-trips through `HtmlSerializer`. The tree builder's scope and end-tag rules match
-  elements by namespace as well as name. Standalone token scans (`HtmlScriptScanner`, the
-  bridge's pre-parse scans) still read SVG `style` and `script` text as raw text, and
-  still find an SVG `<base>`; the tree no longer counts that one as the document's base.
+  elements by namespace as well as name. The tokenizer on its own, as the bridge's pre-parse
+  scans use it, still reads SVG `style` and `script` text as raw text. The scans of this
+  component run with the tree builder, and no longer do.
   **A consumer must serialize by namespace before it takes this parser.** Parsed SVG
   `style` and `script` text is now decoded, so `&lt;/style&gt;` in it is a literal end tag.
   A serialization adapter without `GetNamespace` writes that text raw, and a re-parse
@@ -375,9 +375,8 @@ fix once the package is bumped.
   `DomDocument.GetElementById` and `GetElementsByTagName` no longer answer with a node from
   inside one, `HtmlMetaScanner.FindMetaColorScheme` no longer honours a
   `<meta name=color-scheme>` written there, `HtmlFormQueries.GetFormElements` no longer lists
-  controls from one, and the two `GetEffectiveBaseHref` overloads agree — the DOM-tree one now
-  gets the rule from the model, and only the token scan, which builds no tree, still counts
-  template depth itself. A `<title>` inside a template is no longer the document's title.
+  controls from one, and the two `GetEffectiveBaseHref` overloads agree: both get the rule
+  from the model. A `<title>` inside a template is no longer the document's title.
   Serialization reads the contents fragment, so `<template>` round-trips unchanged, and
   `cloneNode(deep)` and `importNode(deep)` copy the contents, which no child walk reaches.
   This is not opt-in: it is what the tree should always have been, and the bridge's
@@ -490,17 +489,15 @@ fix once the package is bumped.
   - A consumer that gives XHTML to this parser gets the tree now that a browser makes of the file as
     `text/html`. A `<div/>` there has to be written as `<div></div>`, or closed before the parse.
   - A consumer that reads `HtmlToken.SelfClosing` must not take it for the end of an HTML element.
-  - A scan that builds no tree (`HtmlScriptScanner`, `HtmlMetaScanner`, the `GetEffectiveBaseHref` for source text,
-    and the bridge's own) cannot always tell an SVG `<title/>` from an HTML one. Where the tags leave a doubt, the
-    scan now takes it for HTML, and misses what follows, up to the next `</title>`. An icon as drawing programs
-    write them leaves no doubt, and does not hide the scripts behind it.
+  - A scan that reads the tokens without a tree, as the bridge's own do, cannot always tell an SVG `<title/>` from
+    an HTML one. Where the tags leave a doubt, the tokenizer now takes it for HTML, and what follows is its text, up
+    to the next `</title>`. An icon as drawing programs write them leaves no doubt.
 - A `<head>` start tag counts only where nothing has opened the head or the body yet (HTML §13.2.6.4.3). Any later
   one added its attributes, so `x<head onclick=f()>` put a handler on the head. A `</body>` or `</html>` opens the
   body now if nothing has, so what follows goes there and not into the head.
 - `HtmlScriptScanner` leaves out the scripts in a template, whose contents are inert (HTML §4.12.3). It found them, and
   a host runs what the scan finds, so scripts ran that no browser runs. Those in a declarative shadow root do run in a
-  browser. The scan finds them where the tags leave no doubt that the template makes one: in
-  `<x-a> <template shadowrootmode=open>`, but not in `<div><p></p><template shadowrootmode=open>`.
+  browser, and are found.
   - A page that puts a copy of the contents into the document runs the scripts in it then. That is for the bridge to
     do, as with any other script that a page inserts.
 - `HtmlMetaScanner` leaves out what is in a template too, as the `GetEffectiveBaseHref` for source text did already. It
@@ -510,6 +507,15 @@ fix once the package is bumped.
 - `HtmlMetaScanner` returns a `Content-Security-Policy` from the head only (HTML §4.2.5.3). It returned one from the
   body too, so a host blocked what a browser allows. The head goes on after its end tag, up to the first text or tag
   that opens the body, and the scan ends there. A refresh counts in the body as well, and is found there as before.
+- The scans of the source (`HtmlScriptScanner`, `HtmlMetaScanner` and the `GetEffectiveBaseHref` for source text) run
+  with the tree builder, so they find what is in the tree of the same source. They went by the tags alone, which do not
+  say whether a `<style>` is HTML or SVG. In `<svg><style><a title="</style><script>f()</script>">` they found a script
+  that is the text of an attribute in a browser, and a host ran it. A scan takes twice the time now.
+  - `HtmlScriptScanner` returns a script when it is complete. One in SVG has the text that a browser runs, in which
+    `1 &lt; 2` is `1 < 2`. One in MathML or in a frameset is none.
+  - A consumer that scans the tokens of `HtmlTokenizer.Tokenize` on its own still goes by the tags. It should use these
+    scans, or look into the tree.
+  - Both `GetEffectiveBaseHref` count an HTML `<base>` only. The one for the tree took an SVG one as well.
 - A `<template>` and a `<noframes>` before the body go into the head (HTML §13.2.6.4.4), and so does what belongs there
   behind them. They opened the body, so the title, the style sheets or a policy behind one went into that, and a
   declarative shadow root at the top of a page became the one of the body. A null character opens no body either. It is

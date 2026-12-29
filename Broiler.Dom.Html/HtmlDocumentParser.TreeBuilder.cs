@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   43
-// Annotated:        43/43
-// Exempt:           20
-// Human-reviewed:   0/43
+// Relevant units:   45
+// Annotated:        45/45
+// Exempt:           21
+// Human-reviewed:   0/45
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         42/41
+// Criteria:         44/43
 // Resource impact:  6/10 max
-// Unverified:       43
+// Unverified:       45
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -116,6 +116,9 @@ public sealed partial class HtmlDocumentParser
         // the map dies with the parse, and a template that reaches a caller always carries its own
         // TemplateContents.
         private readonly Dictionary<DomElement, DomDocumentFragment> _contents = [];
+
+        // How many of the open templates are in _contents, so that what is in them is a shadow tree and not inert.
+        private int _openShadowRoots;
 
         // Whether the markup has an HTML title anywhere, if only in a template. Without one, the tree is
         // not searched for the document's.
@@ -258,6 +261,59 @@ public sealed partial class HtmlDocumentParser
                 MoveChildren(_root, _fragment!);
 
             return new HtmlFragmentParseResult(_fragment!, _diagnostics);
+        }
+
+        /// <inheritdoc cref="HtmlDocumentParser.LiveElements"/>
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6; IP=Low; Security=High; Resources=6; Fingerprint=726BDE
+        // Hairs-Falsified-If: it returns the script in "<svg><style><a title='</style><script>f()</script>'>" or in "<svg><script>f()</svg>", or f() as the text of "<svg><script><g>f()</g></script>"
+        // Hairs-Human:        PENDING
+        public static IEnumerable<(HtmlToken StartTag, string Text)> LiveElements(string html, string name, LiveScope scope)
+        {
+            // A host may have left a byte order mark at the start. It is no text of the page's.
+            var input = html.StartsWith('\uFEFF') ? html[1..] : html;
+            var builder = new TreeBuilder(new DomDocument(), new HtmlParseOptions(AllowDeclarativeShadowRoots: true));
+            var incomplete = new Dictionary<DomElement, HtmlToken>();
+            foreach (var token in HtmlTokenizer.TokenizeWith(input, errors: null, builder))
+            {
+                // A frameset takes the place of the body, and there are only frames in it.
+                if (token is { Type: TokenType.StartTag, Name: "frameset" } && builder.IsInHead())
+                    yield break;
+
+                // Only its end tag completes a script in SVG. One in HTML goes up to the end of the input without it.
+                var current = builder.CurrentNode;
+                if ((token.Type == TokenType.EndTag && token.Name == name || token.Type == TokenType.EndOfFile && HtmlForeignContent.IsHtml(current)) &&
+                    incomplete.Remove(current, out var startTag))
+                {
+                    yield return (startTag, string.Concat(current.ChildNodes.OfType<DomText>().Select(static text => text.Data)));
+                }
+
+                var isStartTag = token.Type == TokenType.StartTag && token.Name == name;
+                var isForeign = isStartTag && !((IHtmlTokenizerFeedback)builder).IsHtmlContent(token);
+                var isLive = isStartTag && builder.IsLive(token, isForeign, scope);
+                builder.Process(token);
+                if (isLive && (isForeign ? token.SelfClosing : VoidElements.Contains(name)))
+                    yield return (token, string.Empty);
+                else if (isLive)
+                    incomplete[builder.CurrentNode] = token;
+
+                // Nothing goes into the head after that.
+                if (scope == LiveScope.Head && builder._bodyOpened)
+                    yield break;
+            }
+        }
+
+        /// <summary>Whether the element that <paramref name="startTag"/> is about to open has an effect in <paramref name="scope"/>.</summary>
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.12.3; IP=Low; Security=High; Resources=1; Fingerprint=032372
+        // Hairs-Falsified-If: it is true for a base in an svg or for a script in a math element, or false for a script in an svg
+        // Hairs-Human:        PENDING
+        private bool IsLive(HtmlToken startTag, bool isForeign, LiveScope scope)
+        {
+            if (isForeign && !(startTag.Name is "script" && CurrentNode.NamespaceUri == DomNamespaces.Svg))
+                return false;
+
+            return scope == LiveScope.DocumentAndShadowRoots
+                ? _openNames.GetValueOrDefault("template") == _openShadowRoots
+                : !IsInTemplate();
         }
 
         // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6; IP=Low; Security=High; Resources=6; Fingerprint=0829A6
@@ -598,13 +654,17 @@ public sealed partial class HtmlDocumentParser
             _openElements.RemoveAt(index);
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=E25938
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=1; Fingerprint=4DB937
         // Hairs-Falsified-If: an SVG element called template counts as one, so the <body class=x> in "<svg><template><foreignObject><body class=x>" is ignored
         // Hairs-Human:        PENDING
         private void CountOpen(DomElement element, int change)
         {
-            if (HtmlForeignContent.IsHtml(element))
-                CollectionsMarshal.GetValueRefOrAddDefault(_openNames, element.LocalName, out _) += change;
+            if (!HtmlForeignContent.IsHtml(element))
+                return;
+
+            CollectionsMarshal.GetValueRefOrAddDefault(_openNames, element.LocalName, out _) += change;
+            if (_contents.Count > 0 && element.LocalName is "template" && _contents.ContainsKey(element))
+                _openShadowRoots += change;
         }
 
         /// <summary>Whether any HTML element of the name is open, the context of a fragment included.</summary>
@@ -863,10 +923,10 @@ public sealed partial class HtmlDocumentParser
         /// refusing over one template a browser would simply leave alone.
         /// </para>
         /// </remarks>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.4; IP=Low; Security=High; Resources=3; Fingerprint=558B83
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.4; IP=Low; Security=High; Resources=3; Fingerprint=098B1F
         // Hairs-Falsified-If: a shadowrootmode value other than open or closed in any case, such as none or " open", attaches a shadow root instead of leaving an ordinary template
         // Hairs-Human:        PENDING
-        internal static bool TryAttachDeclarativeShadowRoot(
+        private static bool TryAttachDeclarativeShadowRoot(
             DomElement intendedParent,
             HtmlToken token,
             List<HtmlParseDiagnostic> diagnostics,

@@ -41,14 +41,13 @@ public static class HtmlDocumentQueries
     /// Returns <see langword="null"/> if none is found (HTML §4.2.3).
     /// </summary>
     /// <remarks>
-    /// This agrees with the <see cref="GetEffectiveBaseHref(string)"/> overload about a
-    /// <c>&lt;base&gt;</c> inside a <c>&lt;template&gt;</c> without a guard of its own: the parser
-    /// puts template children in the template's contents fragment (HTML §4.12.3), which is not in
-    /// the tree, so a descendant walk never reaches one. The token overload cannot rely on that —
-    /// it never builds a tree — which is why it leaves out the tokens in a template.
+    /// This agrees with the <see cref="GetEffectiveBaseHref(string)"/> overload, which reads the same
+    /// tree while it is built. A <c>&lt;base&gt;</c> inside a <c>&lt;template&gt;</c> needs no guard
+    /// here: the parser puts template children in the template's contents fragment (HTML §4.12.3),
+    /// which is not in the tree, so a descendant walk never reaches one.
     /// </remarks>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.2.3; IP=Low; Security=Medium; Resources=6; Fingerprint=230132
-    // Hairs-Falsified-If: a <base> with a non-blank href is passed over in favour of one later in tree order
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.2.3; IP=Low; Security=Medium; Resources=6; Fingerprint=DD15F4
+    // Hairs-Falsified-If: a <base> with a non-blank href is passed over in favour of one later in tree order, or one in an svg is returned
     // Hairs-Human:        PENDING
     public static string? GetEffectiveBaseHref(DomNode root)
     {
@@ -56,7 +55,7 @@ public static class HtmlDocumentQueries
 
         foreach (var element in root.InclusiveDescendants().OfType<DomElement>())
         {
-            if (element.HasTag("base") &&
+            if (HtmlForeignContent.IsHtml(element, "base") &&
                 element.GetAttributeByQualifiedName("href") is { } href &&
                 !string.IsNullOrWhiteSpace(href))
             {
@@ -84,7 +83,7 @@ public static class HtmlDocumentQueries
     /// <c>href</c> of the first <c>&lt;base&gt;</c> start tag outside of any <c>&lt;template&gt;</c>
     /// that carries a non-whitespace value, trimmed. Returns <see langword="null"/> if none is found.
     /// </summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.2.3; IP=Low; Security=High; Resources=4; Fingerprint=1299B9
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.2.3; IP=Low; Security=High; Resources=4; Fingerprint=5A4B01
     // Hairs-Falsified-If: a <base href> between a <template> start tag and its </template> in the raw source is returned as the base URL
     // Hairs-Human:        PENDING
     public static string? GetEffectiveBaseHref(string html)
@@ -92,15 +91,10 @@ public static class HtmlDocumentQueries
         if (string.IsNullOrEmpty(html) || !html.Contains("<base", StringComparison.OrdinalIgnoreCase))
             return null;
 
-        foreach (var token in HtmlDocumentParser.LiveTokens(html, inShadowRoots: false))
+        foreach (var (token, _) in HtmlDocumentParser.LiveElements(html, "base", HtmlDocumentParser.LiveScope.Document))
         {
-            if (token.Type == TokenType.StartTag &&
-                string.Equals(token.Name, "base", StringComparison.OrdinalIgnoreCase) &&
-                token.Attributes.TryGetValue("href", out var href) &&
-                !string.IsNullOrWhiteSpace(href))
-            {
+            if (token.Attributes.TryGetValue("href", out var href) && !string.IsNullOrWhiteSpace(href))
                 return href.Trim();
-            }
         }
 
         return null;
