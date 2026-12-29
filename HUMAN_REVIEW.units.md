@@ -5,7 +5,7 @@ GENERATED - DO NOT EDIT MANUALLY. Regenerate with
 `CODE-ASSURANCE.md`, `assurance.manifest.json` and every generated source header from the
 product tree.
 
-> **Status: PENDING.** Human-reviewed: 0 of 688 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
+> **Status: PENDING.** Human-reviewed: 0 of 689 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
 > fails while any relevant unit is without a decision bound to its current fingerprint.
 
 ## 1. How To Use This File
@@ -50,12 +50,12 @@ did, which is the narrower and the more useful of the two.
 | Metric | Value |
 |---|---:|
 | Files scanned | 47 |
-| Code units | 889 |
-| Relevant | 688 |
+| Code units | 890 |
+| Relevant | 689 |
 | Exempt | 201 |
-| Assessed | 688 of 688 (100%) |
-| Human reviewed | 0 of 688 (0%) |
-| Unverified | 688 |
+| Assessed | 689 of 689 (100%) |
+| Human reviewed | 0 of 689 (0%) |
+| Unverified | 689 |
 | Aliases naming a decision | 0 |
 
 ## 4. Review States
@@ -67,7 +67,7 @@ annotations and the current fingerprints; nothing stores them.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 688 |
+| HUMAN_PENDING | 689 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
@@ -117,7 +117,7 @@ relevant units in a state that blocks a release.
 | `Broiler.Dom/DomException.cs` | 15 | 14 | 1 | 14 | Low | Low | 14/0 |
 | `Broiler.Dom/DomMutation.cs` | 6 | 2 | 4 | 2 | None | Low | 0/0 |
 | `Broiler.Dom/DomMutationObserverFilter.cs` | 12 | 5 | 7 | 5 | Low | Medium | 4/0 |
-| `Broiler.Dom/DomName.cs` | 20 | 17 | 3 | 17 | Low | High | 15/9 |
+| `Broiler.Dom/DomName.cs` | 21 | 18 | 3 | 18 | Low | High | 16/9 |
 | `Broiler.Dom/DomNameComparer.cs` | 7 | 4 | 3 | 4 | None | High | 5/5 |
 | `Broiler.Dom/DomNameValidation.cs` | 8 | 8 | 0 | 8 | Low | High | 8/8 |
 | `Broiler.Dom/DomNode.Hierarchy.cs` | 6 | 6 | 0 | 6 | Low | Medium | 4/0 |
@@ -432,8 +432,8 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a foreign start tag named a:b:c throws, or yields an element with a prefix, instead of an element whose local name is a:b:c
 - `Broiler.Dom.Html.HtmlFragmentParsing` in `Broiler.Dom.Html/HtmlFragmentParsing.cs` - Security=High, Spec=none cited, `1FF41C`, PENDING
   - Falsified if: markup assigned to a textarea, title, script or style context comes back as elements instead of one run of text
-- `Broiler.Dom.Html.HtmlFragmentParsing.NormalizeContextTag(string?)` in `Broiler.Dom.Html/HtmlFragmentParsing.cs` - Security=High, Spec=none cited, `819C0A`, PENDING
-  - Falsified if: a padded or upper-case text-only name such as ' TEXTAREA ' normalises to a name that no longer selects the text state
+- `Broiler.Dom.Html.HtmlFragmentParsing.NormalizeContextTag(string?)` in `Broiler.Dom.Html/HtmlFragmentParsing.cs` - Security=High, Spec=none cited, `59BAFD`, PENDING
+  - Falsified if: a padded or upper-case text-only name such as ' TEXTAREA ' normalises to a name that no longer selects the text state, or svg and U+00A0 to svg
 - `Broiler.Dom.Html.HtmlFragmentParsing.CanHostFragment(string?)` in `Broiler.Dom.Html/HtmlFragmentParsing.cs` - Security=High, Spec=none cited, `D2E0CB`, PENDING
   - Falsified if: markup set on a void element such as img is refused, where the fragment algorithm gives the element the parsed children
 - `Broiler.Dom.Html.HtmlFragmentParsing.TryBuildFragment(string?, string?, out DomDocumentFragment?)` in `Broiler.Dom.Html/HtmlFragmentParsing.cs` - Security=High, Spec=none cited, `E75EF9`, PENDING
@@ -562,7 +562,7 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: SkipWhitespace moves past a greater-than sign or a quote, so a DOCTYPE's identifiers or its end are missed
 - `Broiler.Dom.DomName` in `Broiler.Dom/DomName.cs` - Security=High, Spec=none cited, `589172`, PENDING
   - Falsified if: the namespace-aware constructor accepts a qualified name with more than one colon, splitting off a local name that still holds a colon
-- `Broiler.Dom.DomName.DomName(string?, string)` in `Broiler.Dom/DomName.cs` - Security=High, Spec=none cited, `741773`, PENDING
+- `Broiler.Dom.DomName.DomName(string?, string)` in `Broiler.Dom/DomName.cs` - Security=High, Spec=none cited, `1CBB02`, PENDING
   - Falsified if: an unprefixed name other than xmlns, such as foo, is accepted in the XMLNS namespace instead of raising NamespaceError
 - `Broiler.Dom.DomNamespaces` in `Broiler.Dom/DomName.cs` - Security=High, Spec=none cited, `A7BDFB`, PENDING
   - Falsified if: one of the six URIs differs from its published namespace name, so the namespace checks and the parser's namespace decisions disagree with names created by script
@@ -640,5 +640,5 @@ An assessment is a comment, so changing one moves no fingerprint anywhere, and n
 mechanical checks that it is right; the check holds its values to their vocabularies and no
 further.
 
-657 of the 688 assessed units declare `Origin=AI`. Reading a declaration is the only thing
+658 of the 689 assessed units declare `Origin=AI`. Reading a declaration is the only thing
 that makes it read.

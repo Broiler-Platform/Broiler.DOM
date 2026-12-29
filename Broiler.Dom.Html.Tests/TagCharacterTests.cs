@@ -95,6 +95,23 @@ public sealed class TagCharacterTests
         Assert.Equal(page, Parse(page));
     }
 
+    /// <summary>
+    /// A tag can make an element that is called svg and a no-break space. That is an unknown one, also as the context
+    /// that markup is parsed for.
+    /// </summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("svg")]
+    [InlineData("br")]
+    [InlineData("textarea")]
+    public void A_Context_With_Another_Space_In_Its_Name_Is_An_Unknown_Element(string name)
+    {
+        var context = HtmlDocumentParser.ParseDocument($"<{name}\u00A0>").Document.Body!.FirstElementChild!;
+
+        Assert.True(HtmlFragmentParsing.TryBuildFragment(context, "<style><b></style><i>x</i>", out var fragment));
+        Assert.Equal("<style><b></style><i>x</i>", HtmlSerializer.Serialize(fragment));
+        Assert.Equal($"{name}\u00A0", HtmlFragmentParsing.NormalizeContextTag($" {name}\u00A0\n"));
+    }
+
     /// <summary>A document that is not in quirks mode after it was written and read again would be another one.</summary>
     [Fact(Timeout = 600000)]
     public void A_Doctype_Called_By_Another_Space_Stays_What_It_Is()
