@@ -249,16 +249,16 @@ public sealed partial class HtmlDocumentParser
         /// Closes the element at <paramref name="index"/> of the open ones, and what is still open in it. The
         /// formatting elements that began in a cell, caption, object or template end with it.
         /// </summary>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=3; Fingerprint=AB49EF
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=3; Fingerprint=9AB0ED
         // Hairs-Falsified-If: a <b> that is not closed in one cell makes the text of the next cell bold
         // Hairs-Human:        PENDING
         private void CloseFrom(int index)
         {
             var marked = false;
-            for (var i = _openElements.Count - 1; i >= index; i--)
+            while (_openElements.Count > index)
             {
-                marked |= IsMarked(_openElements[i]);
-                RemoveOpen(i);
+                marked |= IsMarked(CurrentNode);
+                RemoveOpen(_openElements.Count - 1);
             }
 
             if (marked)
@@ -312,20 +312,19 @@ public sealed partial class HtmlDocumentParser
         }
 
         // Where the nearest open element is that bounds the scope, inside the one at the index, or -1.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=3; Fingerprint=41337C
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=3; Fingerprint=95EEBB
         // Hairs-Falsified-If: a </form> or a </b> in a table cell reaches past the cell
         // Hairs-Human:        PENDING
-        private int FindScopeBoundaryIn(int index) =>
-            _openElements.FindLastIndex(_openElements.Count - 1, _openElements.Count - 1 - index, static open => IsBoundary(open, ScopeBoundaries, foreignBoundaries: true));
+        private int FindScopeBoundaryIn(int index) => _openLinks[^1].Scope is var scope && scope > index ? scope : -1;
 
         /// <summary>The names of what is open in the element at <paramref name="index"/> and needs an end tag, innermost first.</summary>
-        // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=106BA9
+        // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=455E53
         // Hairs-Falsified-If: an open <li> or <td>, whose end tag is optional, is among them
         // Hairs-Human:        PENDING
         private List<string>? StillOpenIn(int index)
         {
             List<string>? stillOpen = null;
-            for (var i = _openElements.Count - 1; i > index; i--)
+            for (var i = _openElements.Count - 1; i > index; i = Below(i))
             {
                 if (!(HtmlForeignContent.IsHtml(_openElements[i]) && OptionalEndTagElements.Contains(_openElements[i].LocalName)))
                     (stillOpen ??= []).Add(_openElements[i].LocalName);
@@ -356,7 +355,7 @@ public sealed partial class HtmlDocumentParser
         /// outside them, where a browser ignores the tag.
         /// </para>
         /// </remarks>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=4FDA45
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=EAAF7C
         // Hairs-Falsified-If: an end tag closes the context of a fragment, so a div whose innerHTML is set to 'a</div>b' loses its b
         // Hairs-Human:        PENDING
         private EndTagPlan PlanEndTag(string tag)
@@ -376,7 +375,7 @@ public sealed partial class HtmlDocumentParser
             var foreignBoundaries = !ReferenceEquals(boundaries, TableScopeBoundaries);
             string? blocker = null;
             List<string>? stillOpen = null;
-            for (var index = _openElements.Count - 1; index > 0; index--)
+            for (var index = _openElements.Count - 1; index > 0; index = Below(index))
             {
                 // Only an HTML element answers an end tag here: the rules for HTML content look for "an
                 // HTML element with the same tag name", so </title> does not close an SVG title.
@@ -466,14 +465,14 @@ public sealed partial class HtmlDocumentParser
         /// Reports each element still open at end of input whose end tag is not optional, at its start
         /// tag — outermost first — or at the end of the input for one whose start tag was implied.
         /// </summary>
-        // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=DE346D
+        // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=B0CB0B
         // Hairs-Human:        PENDING
         private void ReportUnclosedElements(int endOfInput)
         {
             if (_errors is null)
                 return;
 
-            foreach (var open in _openElements)
+            foreach (var open in _openElements.OfType<DomElement>())
             {
                 if (HtmlForeignContent.IsHtml(open) &&
                     (OptionalEndTagElements.Contains(open.LocalName) || TextElements.Contains(open.LocalName)))

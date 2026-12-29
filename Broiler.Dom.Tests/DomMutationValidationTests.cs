@@ -92,6 +92,43 @@ public sealed class DomMutationValidationTests
         Assert.Same(inside, inside.AppendChild(document.CreateElement("p")).ParentNode);
     }
 
+    // The check goes up in large steps where many ancestors have had the same changes, and only as far as the root
+    // of a tree that both nodes are in. Every node in a deep tree is tried on every other.
+    [Theory]
+    [InlineData("")]
+    [InlineData("template")]
+    [InlineData("shadow root")]
+    public void An_Element_Goes_Anywhere_But_Into_Its_Own_Content(string between)
+    {
+        var document = new DomDocument();
+        var path = new List<DomElement>();
+        DomNode place = document;
+        for (var i = 1; i <= 40; i++)
+        {
+            var crosses = between != "" && i % 13 == 0;
+            path.Add((DomElement)place.AppendChild(document.CreateElement(crosses && between == "template" ? "template" : "div")));
+            place = !crosses ? path[^1] : path[^1].TemplateContents ?? (DomNode)path[^1].AttachShadow(DomShadowRootMode.Closed);
+        }
+
+        for (var upper = 0; upper < path.Count; upper++)
+        {
+            for (var lower = upper; lower < path.Count; lower++)
+            {
+                Assert.Throws<DomException>(() => path[lower].AppendChild(path[upper]));
+                Assert.Throws<DomException>(() => path[lower].MoveBefore(path[upper], null));
+                if (lower == upper)
+                    continue;
+
+                var parent = path[lower].ParentNode!;
+                path[upper].AppendChild(path[lower]);
+                Assert.Same(path[upper], path[lower].ParentNode);
+                parent.AppendChild(path[lower]);
+            }
+        }
+
+        Assert.Equal(40, path.Count(static element => element.ParentNode is not null));
+    }
+
     [Fact]
     public void Rejected_Document_Fragment_Replacement_Preserves_Both_Trees()
     {

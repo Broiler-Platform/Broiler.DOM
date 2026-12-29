@@ -176,6 +176,79 @@ public sealed class DomScalingTests
         Assert.Equal(["a"], copy.AttributeQualifiedNames);
     }
 
+    /// <summary>What moves within the document stays in the index, unless somebody looks on. The answers are the same.</summary>
+    [Theory(Timeout = 600000)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void An_Id_Is_Found_Wherever_Its_Element_Moves(bool observed)
+    {
+        var document = CreateDocument(out var root);
+        if (observed)
+            document.Mutated += static _ => { };
+        var parents = Enumerable.Range(0, 3).Select(_ => (DomElement)root.AppendChild(document.CreateElement("p"))).ToArray();
+        var elements = Enumerable.Range(0, 2).Select(_ => document.CreateElement("i")).ToArray();
+        var around = document.CreateElement("div");
+        around.AppendChild(elements[0]);
+        parents[0].AppendChild(around);
+        parents[1].AppendChild(elements[1]);
+        foreach (var element in elements)
+            element.Id = "x";
+        Assert.Same(elements[0], document.GetElementById("x"));
+
+        // Behind the other one with the id, in front of it again, and out of the document.
+        parents[2].AppendChild(around);
+        Assert.Same(elements[1], document.GetElementById("x"));
+        root.InsertBefore(around, root.FirstChild);
+        Assert.Same(elements[0], document.GetElementById("x"));
+        document.CreateElement("template").TemplateContents!.AppendChild(around);
+        Assert.Same(elements[1], document.GetElementById("x"));
+        elements[1].Remove();
+        Assert.Null(document.GetElementById("x"));
+
+        // Moved out there, and back in.
+        document.CreateElement("p").AppendChild(around);
+        Assert.Null(document.GetElementById("x"));
+        parents[1].AppendChild(around);
+        Assert.Same(elements[0], document.GetElementById("x"));
+        around.Remove();
+        Assert.Null(document.GetElementById("x"));
+    }
+
+    [Fact(Timeout = 600000)]
+    public void Who_Hears_Of_A_Move_Finds_No_Id_Between_The_Two_Places()
+    {
+        var document = CreateDocument(out var root);
+        var element = (DomElement)root.AppendChild(document.CreateElement("i"));
+        var parent = root.AppendChild(document.CreateElement("p"));
+        element.Id = "x";
+        var found = new List<DomElement?>();
+        document.Mutated += _ => found.Add(document.GetElementById("x"));
+
+        parent.AppendChild(element);
+
+        Assert.Equal([null, element], found);
+    }
+
+    [Fact(Timeout = 600000)]
+    public void An_Id_Is_Found_After_A_Move_Whose_Old_Place_A_Handler_Takes_Out_Of_The_Document()
+    {
+        var document = CreateDocument(out var root);
+        var from = root.AppendChild(document.CreateElement("p"));
+        var to = root.AppendChild(document.CreateElement("p"));
+        var element = (DomElement)from.AppendChild(document.CreateElement("i"));
+        element.Id = "x";
+        document.Removing += removal =>
+        {
+            if (ReferenceEquals(removal.Root, element))
+                from.Remove();
+        };
+
+        to.AppendChild(element);
+
+        Assert.Null(from.ParentNode);
+        Assert.Same(element, document.GetElementById("x"));
+    }
+
     [Theory(Timeout = 600000)]
     [InlineData(1)]
     [InlineData(5)]
@@ -417,6 +490,32 @@ public sealed class DomScalingTests
     }
 
     [Fact(Timeout = 600000)]
+    public void Tree_Versions_Count_Changes_In_Many_Places_Of_One_Branch()
+    {
+        // So many that the ancestors they have in common come apart, and together again, dozens of times.
+        var document = CreateDocument(out var root);
+        var branch = new List<DomElement> { root };
+        while (branch.Count < 800)
+            branch.Add((DomElement)branch[^1].AppendChild(document.CreateElement("i")));
+        var before = branch.Select(static element => element.TreeVersion).ToArray();
+        var changes = new ulong[branch.Count];
+        var random = new Random(1);
+
+        for (var step = 1; step <= 6000; step++)
+        {
+            var place = random.Next(branch.Count);
+            branch[place].SetAttribute("a", step.ToString());
+            changes[place]++;
+            if (step % 500 != 0)
+                continue;
+
+            var here = 0UL;
+            for (var i = branch.Count - 1; i >= 0; i--)
+                Assert.Equal(before[i] + (here += changes[i]), branch[i].TreeVersion);
+        }
+    }
+
+    [Fact(Timeout = 600000)]
     public void Threads_That_Read_Tree_Versions_At_Once_Count_A_Change_Once()
     {
         var document = CreateDocument(out var root);
@@ -435,7 +534,7 @@ public sealed class DomScalingTests
     [Fact(Timeout = 600000)]
     public void Threads_That_Read_The_Versions_Of_Several_Trees_At_Once_Count_A_Change_Once()
     {
-        // Each round leaves a change waiting in every tree, for whichever thread is the first.
+        // Each round has a change in every tree, which no thread has read yet.
         var document = CreateDocument(out var root);
         var deepest = Enumerable.Range(0, 8).Select(_ =>
         {
@@ -457,7 +556,7 @@ public sealed class DomScalingTests
     [Fact(Timeout = 600000)]
     public void Trees_That_Were_Changed_And_Dropped_Do_Not_Stay_In_Memory()
     {
-        // Their changes wait to be counted in the document, but not all of them.
+        // The nodes of each count some changes together, but the document knows nothing of that.
         var document = CreateDocument(out _);
         var trees = Enumerable.Range(0, 1000).Select(_ => ChangeAndDrop(document)).ToArray();
         GC.Collect();
@@ -468,8 +567,12 @@ public sealed class DomScalingTests
         [MethodImpl(MethodImplOptions.NoInlining)]
         static WeakReference ChangeAndDrop(DomDocument document)
         {
-            var top = document.CreateElement("div");
-            ((DomElement)top.AppendChild(document.CreateElement("p"))).SetAttribute("a", "1");
+            var top = document.DocumentElement!.AppendChild(document.CreateElement("div"));
+            var deepest = top;
+            for (var i = 0; i < 10; i++)
+                deepest = deepest.AppendChild(document.CreateElement("p"));
+            ((DomElement)deepest).SetAttribute("a", "1");
+            top.Remove();
             return new WeakReference(top);
         }
     }

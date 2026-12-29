@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   6
-// Annotated:        6/6
+// Relevant units:   7
+// Annotated:        7/7
 // Exempt:           0
-// Human-reviewed:   0/6
+// Human-reviewed:   0/7
 // IP risk:          Low
 // Security risk:    Medium
-// Criteria:         4/0
+// Criteria:         5/0
 // Resource impact:  3/10 max
-// Unverified:       6
+// Unverified:       7
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -42,7 +42,7 @@ public abstract partial class DomNode
     /// lies anywhere inside it, where a shadow tree counts as inside its host and a template's contents
     /// as inside the template. Such a node has no place for this one: it would contain itself.
     /// </summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.3; IP=Low; Security=Medium; Resources=3; Fingerprint=BF95D1
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.3; IP=Low; Security=Medium; Resources=3; Fingerprint=ECC5E6
     // Hairs-Falsified-If: an element is not found to be an ancestor of its own shadow root or of a node in it, or a template of its own contents or of a node in them, also while they are empty
     // Hairs-Human:        PENDING
     private bool IsHostIncludingAncestorOf(DomNode other)
@@ -55,16 +55,55 @@ public abstract partial class DomNode
         if (FirstChild is null && !(this is DomElement element && (MayHold(element.TemplateContents) || MayHold(element.InternalShadowRoot))))
             return false;
 
-        for (DomNode? node = other; node is not null; node = node.ParentNode ?? (node as DomDocumentFragment)?.FragmentHost)
+        for (DomNode? node = other; node is not null;)
         {
             if (ReferenceEquals(node, this))
                 return true;
+
+            if (node._run is { } run)
+            {
+                if (run == _run)
+                    return IsAbove(node);
+                node = run.Above;
+            }
+            else if (node.ParentNode is not null)
+            {
+                node = node.ParentNode;
+            }
+            else
+            {
+                // The root of the other node's tree. If this node is in that tree too, it is not further outside.
+                var host = (node as DomDocumentFragment)?.FragmentHost;
+                node = host is null || ReferenceEquals(node, GetRootNode()) ? null : host;
+            }
         }
 
         return false;
 
         bool MayHold(DomDocumentFragment? fragment) =>
             fragment is not null && (fragment.FirstChild is not null || ReferenceEquals(fragment, other));
+    }
+
+    // Whether this node is above the other, when both are in the same run. Going up from both at once ends as soon
+    // as the lower one gets to the upper, or the upper one to the root.
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=39FF69
+    // Hairs-Falsified-If: a node is taken to be above one of its own ancestors, so it cannot be moved there
+    // Hairs-Human:        PENDING
+    private bool IsAbove(DomNode other)
+    {
+        DomNode? fromThis = this, fromOther = other;
+        while (fromThis is not null && fromOther is not null)
+        {
+            if (ReferenceEquals(fromOther, this))
+                return true;
+            if (ReferenceEquals(fromThis, other))
+                return false;
+
+            fromThis = fromThis.ParentNode;
+            fromOther = fromOther.ParentNode;
+        }
+
+        return fromThis is null;
     }
 
     // Hairs-AI:           Origin=AI; Spec=WHATWG-DOM s4.2.3; IP=Low; Security=Medium; Resources=3; Fingerprint=5BC4C7
