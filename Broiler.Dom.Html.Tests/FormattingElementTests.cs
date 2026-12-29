@@ -67,6 +67,11 @@ public sealed class FormattingElementTests
     // Also one around the table that the second is in, which an end tag does not reach.
     [InlineData("<a href=1>a<table><a href=2>b</table>c",
         "<body><a href=\"1\">a<a href=\"2\">b</a><table></table></a><a href=\"2\">c</a></body>")]
+    // The parts of that table still find it, and so does a hidden input.
+    [InlineData("<a href=1>a<table><a href=2>b<tr><td>c</table>d",
+        "<body><a href=\"1\">a<a href=\"2\">b</a><table><tbody><tr><td>c</td></tr></tbody></table></a><a href=\"2\">d</a></body>")]
+    [InlineData("<a href=1>a<table><a href=2></a><input type=hidden><tr><td>b</table>c",
+        "<body><a href=\"1\">a<a href=\"2\"></a><table><input type=\"hidden\"><tbody><tr><td>b</td></tr></tbody></table></a>c</body>")]
     [InlineData("<b>a<table></b><tr><td>b</table>c", "<body><b>a<table><tbody><tr><td>b</td></tr></tbody></table>c</b></body>")]
     [InlineData("<nobr>a<nobr>b</nobr>c", "<body><nobr>a</nobr><nobr>b</nobr>c</body>")]
     public void A_Link_Ends_The_One_Before_It(string html, string body) =>

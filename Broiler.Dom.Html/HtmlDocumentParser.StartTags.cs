@@ -206,25 +206,23 @@ public sealed partial class HtmlDocumentParser
         // page may leave out, or -1 when there is none: the nearest table, or a part of it. The context of a
         // fragment can be one of them. A template takes every part, but only between others, and not into
         // some other content that is open in it.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.9; IP=Low; Security=High; Resources=3; Fingerprint=487CD5
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.9; IP=Low; Security=High; Resources=1; Fingerprint=C377A5
         // Hairs-Falsified-If: a <tr> goes into an open <colgroup>, a <col> into an open <tbody>, or a <td> in "<template><div><td>" ends the div
         // Hairs-Human:        PENDING
         private int FindPlaceForTablePart(string part)
         {
-            for (var i = _openElements.Count - 1; i >= 0; i--)
+            for (var i = _openTableParts.Count - 1; i >= 0; i--)
             {
-                if (!HtmlForeignContent.IsHtml(_openElements[i]))
-                    continue;
-
-                switch (_openElements[i].LocalName)
+                var place = _openTableParts[i];
+                switch (_openElements[place].LocalName)
                 {
                     case "table":
                     case "tbody" or "tfoot" or "thead" when part is "tr" or "td" or "th":
                     case "tr" when part is "td" or "th":
                     case "colgroup" when part is "col":
-                        return i;
+                        return place;
                     case "template":
-                        return i == _openElements.Count - 1 || TableParts.Contains(_openElements[i + 1].LocalName) ? i : -1;
+                        return place == _openElements.Count - 1 || TableParts.Contains(_openElements[place + 1].LocalName) ? place : -1;
                 }
             }
 
@@ -242,27 +240,13 @@ public sealed partial class HtmlDocumentParser
         }
 
         // Whether the markup is between the parts of a table: the nearest part or table that is open is not
-        // a cell or a caption, whose content follows the rules of the body.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.1; IP=Low; Security=High; Resources=3; Fingerprint=82196F
-        // Hairs-Falsified-If: the content of a cell counts as being between the parts of its table
+        // a cell or a caption, whose content follows the rules of the body, and no template is open in it.
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.1; IP=Low; Security=High; Resources=0; Fingerprint=9EFF06
+        // Hairs-Falsified-If: the content of a cell counts as being between the parts of its table, or the answer takes longer the deeper the current node is
         // Hairs-Human:        PENDING
-        private bool IsInTable()
-        {
-            for (var i = _openElements.Count - 1; i >= 0; i--)
-            {
-                if (!HtmlForeignContent.IsHtml(_openElements[i]))
-                    continue;
-                switch (_openElements[i].LocalName)
-                {
-                    case "table" or "tbody" or "tfoot" or "thead" or "tr" or "colgroup":
-                        return true;
-                    case "td" or "th" or "caption" or "template":
-                        return false;
-                }
-            }
-
-            return false;
-        }
+        private bool IsInTable() =>
+            _openTableParts.Count > 0 &&
+            _openElements[_openTableParts[^1]].LocalName is not ("td" or "th" or "caption" or "template");
 
         /// <summary>
         /// Whether a start tag is for one of the two elements that a table takes between its parts, though
@@ -280,19 +264,26 @@ public sealed partial class HtmlDocumentParser
             return (isHiddenInput || tag is "form") && IsInTable();
         }
 
-        // A <table> between the parts of another ends that one (HTML §13.2.6.4.9). In a fragment for a part
-        // of a table there is none to end, and the start tag is ignored.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.9; IP=Low; Security=High; Resources=3; Fingerprint=E04E4B
-        // Hairs-Falsified-If: the second table of "<table><tr><table>" goes into the first
+        // A <table> between the parts of another ends that one (HTML §13.2.6.4.9). In a fragment for a table
+        // or a part of one, and in a row of a template, there is none to end, and the start tag is ignored.
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.9; IP=Low; Security=High; Resources=3; Fingerprint=20157F
+        // Hairs-Falsified-If: the second table of "<table><tr><table>" goes into the first, or the one of "<table><td><template><tr><table>" ends the first
         // Hairs-Human:        PENDING
         private bool CloseTable(HtmlToken token)
         {
-            var table = FindInScope("table", TableScopeBoundaries);
-            if (table < 0)
-                return false;
+            for (var i = _openTableParts.Count - 1; i >= 0 && _openTableParts[i] > 0; i--)
+            {
+                switch (_openElements[_openTableParts[i]].LocalName)
+                {
+                    case "table":
+                        CloseMisplaced(_openTableParts[i], token);
+                        return true;
+                    case "template":
+                        return false;
+                }
+            }
 
-            CloseMisplaced(table, token);
-            return true;
+            return false;
         }
 
         // Closes the last list item, or the last term or description, that is still open. A block between
@@ -358,7 +349,7 @@ public sealed partial class HtmlDocumentParser
         /// Where the nearest open HTML element of the name is, or -1 when an element that bounds the scope
         /// is open inside it, or none is open at all (HTML §13.2.4.2, "has an element in the specific scope").
         /// </summary>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=3; Fingerprint=F215CB
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=3; Fingerprint=175F96
         // Hairs-Falsified-If: the context element of a fragment is found, so a <div> in the innerHTML of a p closes that p
         // Hairs-Human:        PENDING
         private int FindInScope(string name, HashSet<string> boundaries)
@@ -366,12 +357,11 @@ public sealed partial class HtmlDocumentParser
             if (!IsOpen(name))
                 return -1;
 
-            var foreignBoundaries = !ReferenceEquals(boundaries, TableScopeBoundaries);
             for (var i = _openElements.Count - 1; i > 0; i--)
             {
                 if (HtmlForeignContent.IsHtml(_openElements[i], name))
                     return i;
-                if (IsBoundary(_openElements[i], boundaries, foreignBoundaries))
+                if (IsBoundary(_openElements[i], boundaries, foreignBoundaries: true))
                     return -1;
             }
 
