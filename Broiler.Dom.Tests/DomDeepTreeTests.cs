@@ -98,6 +98,73 @@ public sealed class DomDeepTreeTests
         }
     }
 
+    /// <summary>
+    /// A node that moved left the id index with everything in it and came back, and every ancestor that it had
+    /// or got was told. It also looked for itself among all of the new ones.
+    /// </summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("with a deep tree in it")]
+    [InlineData("deep in the document")]
+    [InlineData("deep in nested templates")]
+    public void A_Node_With_Content_Moves_Like_One_Without(string what)
+    {
+        DomNode place = what == "deep in the document" ? _deepest : _document.DocumentElement!;
+        for (var i = 0; i < (what == "deep in nested templates" ? Depth : 0); i++)
+            place = ((DomElement)place.AppendChild(_document.CreateElement("template"))).TemplateContents!;
+
+        var parents = new[] { place.AppendChild(_document.CreateElement("p")), place.AppendChild(_document.CreateElement("p")) };
+        var node = what == "with a deep tree in it" ? _document.DocumentElement!.FirstChild! : _document.CreateElement("div");
+        node.AppendChild(_document.CreateElement("p"));
+        AssertTakesNoLonger(() => Move(_document.CreateElement("div")), () => Move(node));
+
+        void Move(DomNode node)
+        {
+            for (var i = 0; i < Depth; i++)
+                parents[i % 2].AppendChild(node);
+        }
+    }
+
+    /// <summary>Reading a version after a change made every ancestor of the change count it.</summary>
+    [Fact(Timeout = 600000)]
+    public void Versions_Are_Read_After_Each_Deep_Change_Like_After_Any_Other()
+    {
+        AssertTakesNoLonger(() => ChangeAndRead(_document.DocumentElement!), () => ChangeAndRead(_deepest));
+
+        void ChangeAndRead(DomElement element)
+        {
+            for (var i = 0; i < Depth; i++)
+            {
+                element.SetAttribute("a", (i % 2).ToString());
+                _ = _document.TreeVersion;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Ancestors that follow each other count a change together, and one that comes in between parts them. After
+    /// many of those, the next changes would go from part to part, if these did not come together again.
+    /// </summary>
+    [Fact(Timeout = 600000)]
+    public void Changes_In_Many_Places_Do_Not_Slow_Down_The_Next()
+    {
+        var deepest = _deepest;
+        for (var i = 0; i < 3 * Depth; i++)
+            deepest = (DomElement)deepest.AppendChild(_document.CreateElement("div"));
+
+        AssertTakesNoLonger(ChangeDeepest, () =>
+        {
+            foreach (var element in deepest.InclusiveAncestors().OfType<DomElement>().Where(static (_, i) => i % 4 == 0))
+                element.SetAttribute("a", "2");
+            ChangeDeepest();
+        });
+
+        void ChangeDeepest()
+        {
+            for (var i = 0; i < Depth; i++)
+                deepest.SetAttribute("a", (i % 2).ToString());
+        }
+    }
+
     // A machine that is busy with something else makes a run longer, and none shorter. So the shortest of
     // several counts, and only a multiple that no such thing explains is a failure.
     private static void AssertTakesNoLonger(Action plain, Action action)
