@@ -1,6 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Broiler Platform contributors
 // SPDX-License-Identifier: Apache-2.0
 
+using System.Runtime.CompilerServices;
+
 namespace Broiler.Dom.Tests;
 
 /// <summary>
@@ -232,6 +234,133 @@ public sealed class DomScalingTests
         }
     }
 
+    [Theory(Timeout = 600000)]
+    [InlineData(1)]
+    [InlineData(100)]
+    public void Tree_Versions_Count_Changes_That_Alternate_Between_A_Document_And_Template_Contents(int readEvery)
+    {
+        var document = CreateDocument(out var root);
+        var deepest = root;
+        for (var i = 0; i < 30; i++)
+            deepest = (DomElement)deepest.AppendChild(document.CreateElement("div"));
+        var template = (DomElement)deepest.AppendChild(document.CreateElement("template"));
+        var contents = template.TemplateContents!;
+        var inside = (DomElement)contents.AppendChild(document.CreateElement("p"));
+        var counted = new DomNode[] { document, root, deepest, contents, inside }.Select(node => (Node: node, Before: node.TreeVersion)).ToArray();
+
+        for (var round = 1UL; round <= 100; round++)
+        {
+            deepest.SetAttribute("a", round.ToString());
+            inside.SetAttribute("a", round.ToString());
+            if (round % (ulong)readEvery == 0)
+                Assert.All(counted, node => Assert.Equal(node.Before + round, node.Node.TreeVersion));
+        }
+
+        // What is in the contents is no change of the template.
+        Assert.Equal(0UL, template.TreeVersion);
+    }
+
+    [Theory(Timeout = 600000)]
+    [InlineData(1)]
+    [InlineData(30)]
+    [InlineData(1_000_000)]
+    public void Tree_Versions_Count_Every_Change_Once_Wherever_It_Is_In_Deep_Trees(int readEvery)
+    {
+        // Compared with counting each change at once in the node and all its ancestors.
+        var random = new Random(readEvery);
+        var expected = new Dictionary<DomNode, ulong>();
+        void Count(DomNode? changed)
+        {
+            foreach (var node in changed?.InclusiveAncestors() ?? [])
+                expected[node] = expected.GetValueOrDefault(node) + 1;
+        }
+
+        // Each of two documents has a deep tree, one in the contents of a template, one in a shadow tree and
+        // one that is not in the document.
+        var elements = new List<DomElement>();
+        var fragments = new List<DomNode>();
+        foreach (var document in new[] { new DomDocument(), new DomDocument() })
+        {
+            DomElement Append(DomNode place, string name)
+            {
+                var element = (DomElement)place.AppendChild(document.CreateElement(name));
+                elements.Add(element);
+                Count(place);
+                return element;
+            }
+
+            var root = Append(document, "html");
+            var contents = Append(root, "template").TemplateContents!;
+            var shadowRoot = Append(root, "div").AttachShadow(DomShadowRootMode.Open);
+            fragments.AddRange([contents, shadowRoot]);
+            foreach (var top in new DomNode[] { root, contents, shadowRoot, document.CreateElement("i") })
+            {
+                var place = top;
+                for (var i = 0; i < 60; i++)
+                    place = Append(place, "i");
+            }
+        }
+
+        for (var step = 1; step <= 20_000; step++)
+        {
+            var element = elements[random.Next(elements.Count)];
+            var parent = element.ParentNode;
+            var place = random.Next(20) == 0 ? fragments[random.Next(fragments.Count)] : elements[random.Next(elements.Count)];
+            switch (random.Next(20))
+            {
+                case 0 when parent is not null:
+                    element.Remove();
+                    Count(parent);
+                    break;
+                case 1 when parent is not null && !ReferenceEquals(parent, place) && ReferenceEquals(element.GetRootNode(), place.GetRootNode()) && !element.Contains(place):
+                    place.MoveBefore(element, null);
+                    Count(parent);
+                    Count(place);
+                    break;
+                case 2 when element.FirstChild is not null && random.Next(20) == 0:
+                    element.TextContent = "";
+                    Count(element);
+                    break;
+                case 3 or 4:
+                    // To the end of a branch, so that the trees stay deep. Only what would be inside itself then is refused.
+                    while (place.LastElementChild is { } last)
+                        place = last;
+                    if (IsInside(place, element))
+                    {
+                        Assert.Throws<DomException>(() => place.AppendChild(element));
+                    }
+                    else if (!ReferenceEquals(parent, place))
+                    {
+                        place.AppendChild(element);
+                        Count(parent);
+                        Count(place);
+                    }
+
+                    break;
+                default:
+                    element.SetAttribute("a", step.ToString());
+                    Count(element);
+                    break;
+            }
+
+            if (step % readEvery == 0)
+            {
+                var read = random.Next(2) == 0 ? element : element.GetRootNode();
+                Assert.Equal(expected.GetValueOrDefault(read), read.TreeVersion);
+            }
+        }
+
+        foreach (var node in elements.SelectMany(static element => element.InclusiveAncestors()).Concat(fragments).Distinct().OrderBy(_ => random.Next()))
+            Assert.Equal(expected.GetValueOrDefault(node), node.TreeVersion);
+
+        static bool IsInside(DomNode? node, DomNode other)
+        {
+            while (node is not null && !ReferenceEquals(node, other))
+                node = node.ParentNode ?? (node as DomDocumentFragment)?.FragmentHost;
+            return node is not null;
+        }
+    }
+
     [Fact(Timeout = 600000)]
     public void Threads_That_Read_Tree_Versions_At_Once_Count_A_Change_Once()
     {
@@ -245,6 +374,48 @@ public sealed class DomScalingTests
         {
             ((DomElement)deepest).SetAttribute("a", round.ToString());
             Parallel.For(0, 4, _ => Assert.Equal(version + round, document.TreeVersion));
+        }
+    }
+
+    [Fact(Timeout = 600000)]
+    public void Threads_That_Read_The_Versions_Of_Several_Trees_At_Once_Count_A_Change_Once()
+    {
+        // Each round leaves a change waiting in every tree, for whichever thread is the first.
+        var document = CreateDocument(out var root);
+        var deepest = Enumerable.Range(0, 8).Select(_ =>
+        {
+            DomNode place = ((DomElement)root.AppendChild(document.CreateElement("template"))).TemplateContents!;
+            for (var i = 0; i < 100; i++)
+                place = place.AppendChild(document.CreateElement("i"));
+            return (DomElement)place;
+        }).Append(root).ToArray();
+        var before = deepest.Select(element => element.GetRootNode().TreeVersion).ToArray();
+
+        for (var round = 1UL; round <= 200; round++)
+        {
+            foreach (var element in deepest)
+                element.SetAttribute("a", round.ToString());
+            Parallel.For(0, 36, i => Assert.Equal(before[i % 9] + round, deepest[i % 9].GetRootNode().TreeVersion));
+        }
+    }
+
+    [Fact(Timeout = 600000)]
+    public void Trees_That_Were_Changed_And_Dropped_Do_Not_Stay_In_Memory()
+    {
+        // Their changes wait to be counted in the document, but not all of them.
+        var document = CreateDocument(out _);
+        var trees = Enumerable.Range(0, 1000).Select(_ => ChangeAndDrop(document)).ToArray();
+        GC.Collect();
+
+        Assert.InRange(trees.Count(static tree => tree.IsAlive), 0, 10);
+        GC.KeepAlive(document);
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static WeakReference ChangeAndDrop(DomDocument document)
+        {
+            var top = document.CreateElement("div");
+            ((DomElement)top.AppendChild(document.CreateElement("p"))).SetAttribute("a", "1");
+            return new WeakReference(top);
         }
     }
 
