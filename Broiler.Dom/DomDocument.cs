@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   31
-// Annotated:        31/31
-// Exempt:           6
-// Human-reviewed:   0/31
+// Relevant units:   34
+// Annotated:        34/34
+// Exempt:           7
+// Human-reviewed:   0/34
 // IP risk:          Low
 // Security risk:    Medium
-// Criteria:         21/0
+// Criteria:         23/0
 // Resource impact:  6/10 max
-// Unverified:       31
+// Unverified:       34
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -30,8 +30,13 @@ public sealed class DomDocument : DomNode
     // The element with an id, or a HashSet of them where several have the same one, which is rare.
     private readonly Dictionary<string, object> _elementsById = new(StringComparer.Ordinal);
 
+    // Where changes wait to be counted (see DomNode.MarkChanged). Each path goes from a changed node up to the
+    // root of its tree, or to below the first node that is on an earlier path. So a later one can be below an
+    // earlier one, but not the other way round, and they are counted from the last to the first.
     private readonly Lock _countingChanges = new();
-    private DomNode? _lastChangedNode;
+    private (DomNode? Node, int Length)[] _changedPaths = [];
+    private int _changedPathCount;
+    private int _longestChangedPath;
 
     // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=1; Fingerprint=D270C2
     // Hairs-Human:        PENDING
@@ -43,32 +48,76 @@ public sealed class DomDocument : DomNode
 
     public ulong Version { get; private set; }
 
-    // The node that changed last, while it or an ancestor has changes to count (see DomNode.MarkChanged).
-    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=C55794
+    /// <summary>
+    /// Adds the path of a change that waits at <paramref name="changed"/>: that node and those of its
+    /// ancestors that got to know of it, <paramref name="length"/> nodes together.
+    /// </summary>
+    /// <remarks>
+    /// Once there are more paths than the longest has nodes, all are counted. A deep node then has to tell
+    /// all of its ancestors again, but only after as many other changes, which makes a few steps for each.
+    /// Without that, the document would keep every tree in memory that was changed and dropped.
+    /// </remarks>
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=8B1A0D
+    // Hairs-Falsified-If: changes that alternate between a deep node and the contents of a template take time in proportion to its depth each
     // Hairs-Human:        PENDING
-    internal DomNode? LastChangedNode
+    internal void AddChangedPath(DomNode changed, int length)
     {
-        get => _lastChangedNode;
-        set => _lastChangedNode = value;
+        if (_changedPathCount == _changedPaths.Length)
+            Array.Resize(ref _changedPaths, Math.Max(4, _changedPathCount * 2));
+
+        _changedPaths[_changedPathCount++] = (changed, length);
+        _longestChangedPath = Math.Max(_longestChangedPath, length);
+        if (_changedPathCount > _longestChangedPath)
+            CountChanges();
     }
 
     /// <summary>
     /// Brings the <see cref="DomNode.TreeVersion"/> of every node up to date. Threads may read versions at
     /// the same time, and the first one then counts for the others.
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=54DAA7
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=BF1989
     // Hairs-Falsified-If: two threads that read TreeVersion at once after a change count that change twice
     // Hairs-Human:        PENDING
     internal void CountChanges()
     {
-        if (Volatile.Read(ref _lastChangedNode) is null)
+        if (Volatile.Read(ref _changedPathCount) == 0)
             return;
 
         lock (_countingChanges)
         {
-            _lastChangedNode?.CountPendingChanges();
-            Volatile.Write(ref _lastChangedNode, null);
+            for (var i = _changedPathCount - 1; i >= 0; i--)
+            {
+                var (node, length) = _changedPaths[i];
+                for (; length > 0; length--)
+                    node = node!.PassChangesUp();
+                _changedPaths[i] = default;
+            }
+
+            _longestChangedPath = 0;
+            Volatile.Write(ref _changedPathCount, 0);
         }
+    }
+
+    // Counts the changes that wait in a node or below it, before it gets other ancestors or none. Others go
+    // on waiting. No thread reads a version while the tree changes, so this takes no lock.
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=2; Fingerprint=402AED
+    // Hairs-Falsified-If: a change inside a node that is moved before a version is read counts for its new ancestors, or not for the old ones
+    // Hairs-Human:        PENDING
+    internal void CountChangesIn(DomNode node)
+    {
+        while (node.HasUncountedChanges)
+            CountLastNode();
+    }
+
+    // Counts the changes that wait at the node where the last path begins, which then begins at its parent.
+    // Hairs-AI:           Origin=AI; IP=None; Security=Medium; Resources=0; Fingerprint=A4606D
+    // Hairs-Human:        PENDING
+    private void CountLastNode()
+    {
+        ref var last = ref _changedPaths[_changedPathCount - 1];
+        last.Node = last.Node!.PassChangesUp();
+        if (--last.Length == 0)
+            _changedPaths[--_changedPathCount] = default;
     }
 
     // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=44F544
@@ -161,7 +210,7 @@ public sealed class DomDocument : DomNode
         return null;
     }
 
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=17E0BF
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=6; Fingerprint=0B9C25
     // Hairs-Falsified-If: adopting a shadow root moves it to another document while its host stays in the old one, where the DOM throws HierarchyRequestError
     // Hairs-Human:        PENDING
     public DomNode AdoptNode(DomNode node)
@@ -176,7 +225,6 @@ public sealed class DomDocument : DomNode
         if (ReferenceEquals(oldDocument, this))
             return node;
 
-        oldDocument.CountChanges();
         node.SetOwnerDocument(this);
         RecordMutation()?.Invoke(new DomMutationRecord(
             DomMutationType.Adoption,
