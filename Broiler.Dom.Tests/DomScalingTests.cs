@@ -200,6 +200,37 @@ public sealed class DomScalingTests
         Assert.Equal(["a"], copy.AttributeQualifiedNames);
     }
 
+    /// <summary>
+    /// An attribute that gets another prefix stays in its place. Its old name then finds the next one that has it, and
+    /// the new name finds the attribute itself, unless one before it has that name, too.
+    /// </summary>
+    [Theory(Timeout = 600000)]
+    [InlineData(DomNamespaces.Html)]
+    [InlineData(DomNamespaces.Svg)]
+    public void Another_Prefix_Changes_What_A_Name_Finds_Among_Many_As_Among_Few(string elementNamespace)
+    {
+        // The same changes to both, but only the one with more than 16 attributes has an index. The names of the ten
+        // that change differ in the prefix alone, and some only in its case.
+        string[] prefixes = ["p", "P", "q", "pq", "Pq", "pQ"];
+        var (few, many) = (new DomDocument().CreateElementNS(elementNamespace, "a"), new DomDocument().CreateElementNS(elementNamespace, "a"));
+        for (var i = 0; i < 20; i++)
+            many.SetAttribute("other" + i, "");
+
+        var random = new Random(1);
+        for (var step = 0; step < 2000; step++)
+        {
+            var (i, prefix) = (random.Next(10), prefixes[random.Next(prefixes.Length)]);
+            foreach (var element in new[] { few, many })
+                element.SetAttributeNS("urn:" + i, prefix + ":a", "v" + i);
+
+            foreach (var asked in new[] { "p:a", "q:a", "pq:a" })
+            {
+                Assert.Equal((step, asked, few.GetAttribute(asked)), (step, asked, many.GetAttribute(asked)));
+                Assert.Equal((step, asked, few.GetAttributeByQualifiedName(asked)), (step, asked, many.GetAttributeByQualifiedName(asked)));
+            }
+        }
+    }
+
     /// <summary>What moves within the document stays in the index, unless somebody looks on. The answers are the same.</summary>
     [Theory(Timeout = 600000)]
     [InlineData(false)]
