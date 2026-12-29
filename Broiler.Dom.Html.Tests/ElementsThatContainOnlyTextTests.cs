@@ -11,7 +11,8 @@ namespace Broiler.Dom.Html.Tests;
 /// switch to the RCDATA state (§13.2.5.2), which decodes character references; style, xmp, iframe,
 /// noembed, noframes and (with scripting enabled) noscript switch to the RAWTEXT state (§13.2.5.3),
 /// which does not; plaintext switches to the PLAINTEXT state (§13.2.5.5), which never ends. Script
-/// has its own script data state; its escape states are not modelled, so it reads like RAWTEXT here.
+/// has its own script data state, which reads like RAWTEXT but for its escape states
+/// (<c>ScriptInScriptTests</c>).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -140,6 +141,26 @@ public sealed class ElementsThatContainOnlyTextTests
     [InlineData("<title>a</title x=\"><img onerror=f()>", "<title>a</title>")]
     public void The_End_Tag_Is_Read_To_Its_End(string html, string body) =>
         Assert.Equal($"<body>{body}</body>", HtmlSerializer.Serialize(Parse("<body>" + html).Document.Body!));
+
+    /// <summary>Its token has what is written in it, as the token of any other end tag.</summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("textarea")]
+    [InlineData("title")]
+    [InlineData("style")]
+    [InlineData("script")]
+    [InlineData("xmp")]
+    [InlineData("iframe")]
+    [InlineData("noembed")]
+    [InlineData("noframes")]
+    [InlineData("noscript")]
+    public void The_Token_Of_The_End_Tag_Has_Its_Attributes(string tag)
+    {
+        var tokens = HtmlTokenizer.Tokenize($"<{tag}>x</{tag.ToUpperInvariant()} a=\"><img src=x onerror=f()>\"/>y").ToArray();
+
+        Assert.Equal([TokenType.StartTag, TokenType.Character, TokenType.EndTag, TokenType.Character, TokenType.EndOfFile], tokens.Select(token => token.Type));
+        Assert.Equal((tag, "><img src=x onerror=f()>", true), (tokens[2].Name, tokens[2].Attributes["a"], tokens[2].SelfClosing));
+        Assert.Equal("y", tokens[3].Data);
+    }
 
     // PLAINTEXT state (§13.2.5.5): no '<' branch, no '&' branch, no end tag. The rest of the input
     // is text, "</plaintext>" included.

@@ -103,6 +103,7 @@ public sealed class HtmlParseErrorTests
     [InlineData("<p><b>x<p>y</b>", "start-tag-closes-open-elements")]
     [InlineData("<h1>x<h2>y</h2>", "unexpected-start-tag")]
     [InlineData("<div><tr></div>", "unexpected-start-tag")]
+    [InlineData("<title>x</title><head>", "unexpected-start-tag")]
     [InlineData("<p><image src=x /></p>", "unexpected-start-tag")]
     [InlineData("<main>", "unclosed-element")]
     public void ATreeConstructionErrorIsReported(string markup, string code) =>

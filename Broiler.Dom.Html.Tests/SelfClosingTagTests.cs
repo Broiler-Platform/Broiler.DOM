@@ -32,6 +32,8 @@ public sealed class SelfClosingTagTests
     [InlineData("<svg/>x<math/>y", "<svg></svg>x<math></math>y")]
     [InlineData("<svg><title/><style/><g/></svg>x", "<svg><title></title><style></style><g></g></svg>x")]
     [InlineData("<svg><foreignObject><div/>x</foreignObject></svg>y", "<svg><foreignObject><div>xy</div></foreignObject></svg>")]
+    // With the b closed at once, this style was an SVG element, and the image was live.
+    [InlineData("<b/><svg></b><style><img src=x onerror=f()></style>", "<b><svg></svg></b><style><img src=x onerror=f()></style>")]
     public void It_Closes_Only_Foreign_And_Void_Elements(string html, string body) => Assert.Equal($"<body>{body}</body>", Body(html));
 
     [Theory(Timeout = 600000)]
@@ -75,8 +77,8 @@ public sealed class SelfClosingTagTests
     }
 
     /// <summary>
-    /// The tokenizer has no tree on its own. It takes a <c>/&gt;</c> at its word only for a title, a style or a script while
-    /// an <c>svg</c> or a <c>math</c> is open: the title of an icon must not turn the rest of the page into its text.
+    /// The tokenizer has no tree on its own. It takes a <c>/&gt;</c> at its word only where the element is certainly an SVG or
+    /// MathML one: the title of an icon must not turn the rest of the page into its text.
     /// </summary>
     [Theory(Timeout = 600000)]
     [InlineData("<title/><p></title>", "title/ '<p>' /title")]
@@ -108,5 +110,72 @@ public sealed class SelfClosingTagTests
         Assert.Equal(["b()"], document.GetElementsByTagName("script").Select(static script => script.TextContent));
         Assert.Equal(["b()"], HtmlScriptScanner.EnumerateScripts(page).Select(static script => script.RawContent));
         Assert.Equal(("y", "y"), (HtmlDocumentQueries.GetEffectiveBaseHref(document), HtmlDocumentQueries.GetEffectiveBaseHref(page)));
+    }
+
+    private static string[] Scripts(string html) => [.. HtmlScriptScanner.EnumerateScripts(html).Select(static script => script.RawContent)];
+
+    /// <summary>What the page only shows as text gives no script to run, no address and no policy.</summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("iframe")]
+    [InlineData("noembed")]
+    [InlineData("noframes")]
+    [InlineData("noscript")]
+    [InlineData("plaintext")]
+    [InlineData("script")]
+    [InlineData("style")]
+    [InlineData("textarea")]
+    [InlineData("title")]
+    [InlineData("xmp")]
+    public void A_Scan_Finds_Nothing_In_The_Text_Of_A_Self_Closing_Start_Tag(string name)
+    {
+        // The start tag of a script is one, and has the next one for its text.
+        Assert.Equal(name == "script" ? ["<script>f()"] : [], Scripts($"<{name}/><script>f()</script></{name}>"));
+        Assert.Null(HtmlDocumentQueries.GetEffectiveBaseHref($"<{name}/><base href=x></{name}>"));
+        Assert.Null(HtmlMetaScanner.FindMetaRefreshContent($"<{name}/><meta http-equiv=refresh content=x></{name}>"));
+        Assert.Null(HtmlMetaScanner.FindCspPolicyContent($"<{name}/><meta http-equiv=Content-Security-Policy content=x></{name}>"));
+    }
+
+    /// <summary>An icon as drawing programs write them does not hide the scripts of the page behind it.</summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("<svg viewBox='0 0 1 1'><title/><path d='M0 0'/></svg>")]
+    [InlineData("<svg><defs><style>.a{fill:none}</style></defs><title/><g><path/></g></svg>")]
+    [InlineData("<svg><title>Icon</title><desc>x</desc><defs><style/></defs></svg>")]
+    [InlineData("<svg><g><title/><path></path></g><g><title/></g></svg>")]
+    [InlineData("<svg><foreignObject>x</foreignObject><title/></svg>")]
+    [InlineData("<svg><svg><title/></svg><title/></svg>")]
+    [InlineData("<math><mi>x</mi><title/></math>")]
+    [InlineData("<svg><title/>")]
+    public void A_Scan_Reads_On_After_A_Self_Closing_Svg_Title_Or_Style(string icon)
+    {
+        Assert.Equal(["f()"], Scripts($"{icon}<script>f()</script>"));
+        Assert.Equal("x", HtmlDocumentQueries.GetEffectiveBaseHref($"{icon}<base href=x>"));
+    }
+
+    /// <summary>
+    /// Where the tags leave a doubt, the scan takes the element for HTML. It would find a script otherwise that is
+    /// text in a browser, as in each of these.
+    /// </summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("<svg></svg>")]
+    [InlineData("<svg/>")]
+    [InlineData("<svg><p>")]
+    [InlineData("<svg><p/>")]
+    [InlineData("<svg><font color=x>")]
+    [InlineData("<svg></p>")]
+    [InlineData("<svg></br>")]
+    [InlineData("<div><svg></div>")]
+    [InlineData("<svg><desc>")]
+    [InlineData("<svg><foreignObject><b></b>")]
+    [InlineData("<svg><foreignObject><x></foreignObject>")]
+    [InlineData("<math><mtext>")]
+    [InlineData("<math><annotation-xml encoding='text/html'>")]
+    [InlineData("<svg><style><p></style>")]
+    [InlineData("<svg><title><b></title>")]
+    public void A_Scan_In_Doubt_Takes_The_Element_For_Html(string before)
+    {
+        var html = $"{before}<title/><script>f()</script></title>";
+
+        Assert.Empty(Scripts(html));
+        Assert.DoesNotContain(HtmlDocumentParser.ParseDocument(html).Document.Descendants().OfType<DomElement>(), static element => element.LocalName == "script");
     }
 }

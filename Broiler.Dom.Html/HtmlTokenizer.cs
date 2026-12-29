@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   45
-// Annotated:        45/45
+// Relevant units:   46
+// Annotated:        46/46
 // Exempt:           30
-// Human-reviewed:   0/45
+// Human-reviewed:   0/46
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         36/34
+// Criteria:         37/35
 // Resource impact:  6/10 max
-// Unverified:       45
+// Unverified:       46
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -251,11 +251,12 @@ public sealed class HtmlTokenizer
         // HtmlDocumentParser drives the tokenizer it is asked first (IHtmlTokenizerFeedback), and
         // `<svg><style>`, `<svg><title>` and `<svg><script>` read as markup, as in a browser. With no
         // tree builder behind it the tokenizer still switches by name alone: a scan reads an SVG
-        // title as RCDATA and an SVG style or script as RAWTEXT — the same text as the parse unless
-        // that text holds a '<' — and the names no one writes in SVG (`<svg><textarea>`,
-        // `<svg><plaintext>`) swallow what the parse reads as markup. A scanner cannot follow
-        // foreign content without modelling the stack of open elements, and one that guessed wrong
-        // after an unclosed <svg> would read every later <script> as markup.
+        // title as RCDATA, an SVG style as RAWTEXT and an SVG script as script data — the same text as
+        // the parse unless that text holds a '<' — and the names no one writes in SVG
+        // (`<svg><textarea>`, `<svg><plaintext>`) swallow what the parse reads as markup. A scanner
+        // cannot follow foreign content all the way without modelling the stack of open elements, and
+        // one that guessed wrong after an unclosed <svg> would read every later <script> as markup.
+        // What it does with a self-closing tag is said in Tag.
         // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.2; IP=Low; Security=High; Resources=0; Fingerprint=6D9F72
         // Hairs-Falsified-If: a textarea or title start tag leaves the tokenizer in the data state, so <title><script> yields a script start tag
         // Hairs-Human:        PENDING
@@ -286,8 +287,11 @@ public sealed class HtmlTokenizer
         // start tag, whose name ends it.
         private string _tagName = contextTagName;
         private bool _isEndTag;
-        private int _openForeignRoots; // <svg> and <math> tags without their end tag so far
         private Dictionary<string, string>? _attributes; // null until the tag's first attribute
+
+        // The SVG and MathML elements that are open, by name and the innermost last, as far as a scan without a
+        // tree builder is certain of them (FollowForeignContent). Empty for HTML content, and in doubt.
+        private readonly List<string> _foreign = [];
 
         // The tag and attribute names read so far, and the white space between tags. A page repeats a few of
         // them thousands of times, and the tree keeps the string it is given for each element, attribute
@@ -543,7 +547,7 @@ public sealed class HtmlTokenizer
                 errors?.Report("duplicate-attribute", $"<{_tagName}> repeats the attribute '{attributeName}'; the first value is kept.", _pos);
         }
 
-        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=4859C9
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=26CF85
         // Hairs-Falsified-If: an end tag such as </textarea> switches the tokenizer into RCDATA, so the markup after it is read as text, or the script in "<style/><script>f()</script></style>" is a tag
         // Hairs-Human:        PENDING
         private HtmlToken Tag(bool selfClosing)
@@ -553,8 +557,8 @@ public sealed class HtmlTokenizer
                 SourceOffset = _tokenStart,
             };
 
-            if (_tagName is "svg" or "math")
-                _openForeignRoots = Math.Max(0, _openForeignRoots + (_isEndTag ? -1 : selfClosing ? 0 : 1));
+            if (treeBuilder is null)
+                FollowForeignContent(tag);
 
             if (_isEndTag)
             {
@@ -571,10 +575,18 @@ public sealed class HtmlTokenizer
             //
             // In foreign content (§13.2.6.5) there is no text to read. A style, title or script is an SVG or
             // MathML element there, and a "/>" closes it. A tree builder, when there is one, knows whether the
-            // element is HTML. Without one a tag counts by its name. Only the "/>" of these three closes them as
-            // long as an <svg> or a <math> is open: the `<title/>` of an inline icon would turn the rest of the
-            // page into its text otherwise.
-            if (treeBuilder?.IsHtmlContent(tag) ?? !(selfClosing && _openForeignRoots > 0 && _tagName is ("title" or "style" or "script")))
+            // element is HTML.
+            //
+            // A scan without one (HtmlScriptScanner, HtmlMetaScanner, HtmlDocumentQueries) cannot always
+            // tell, and either error has its price:
+            // - To read on as markup after an HTML `<textarea/>` finds a script, a base or a refresh in what a
+            //   browser only shows as text. The host runs that script, which a filter has let pass as text.
+            // - To read on as text after an SVG `<title/>` misses what follows, up to the next `</title>`, so
+            //   a page can lose its scripts.
+            // The second is the one that was chosen: nobody gets anything past a filter with it. An inline icon
+            // with an empty title must not cost a page its scripts all the same, so the scan follows SVG and
+            // MathML for as long as the tags leave no doubt (FollowForeignContent), and takes all else for HTML.
+            if (treeBuilder?.IsHtmlContent(tag) ?? !(selfClosing && _foreign.Count > 0))
             {
                 _state = TextStateFor(_tagName);
                 _rawTextStart = _tokenStart;
@@ -590,6 +602,45 @@ public sealed class HtmlTokenizer
             errors?.Report("eof-in-tag", $"The input ends inside the <{(_isEndTag ? "/" : string.Empty)}{_tagName}> tag, which is dropped.", _tokenStart);
             _pos = input.Length;
             return null;
+        }
+
+        /// <summary>
+        /// Follows a tag of a scan without a tree builder into SVG and MathML, and out of them again, for as long
+        /// as it is certain which of their elements are open.
+        /// </summary>
+        /// <remarks>
+        /// Whatever can lead back to HTML content puts an end to that: a start tag that breaks out of foreign
+        /// content or is in an integration point (HTML §13.2.6 and §13.2.6.5), an end tag that belongs to none of
+        /// the open elements, and a <c>&lt;</c> in the text of an SVG title, style or script, which the scan reads
+        /// as text and a browser as markup. All is HTML then, up to the next <c>&lt;svg&gt;</c> or <c>&lt;math&gt;</c>.
+        /// To count the open <c>&lt;svg&gt;</c> tags is not enough: a script in a <c>&lt;style/&gt;</c> after
+        /// <c>&lt;svg&gt;&lt;p&gt;</c> was found, which is the text of that style in a browser.
+        /// </remarks>
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=789A79
+        // Hairs-Falsified-If: an element is still taken for open at the <textarea/> of "<svg><p><textarea/>", "<svg></p><textarea/>" or "<svg><desc><textarea/>", which is HTML content in a browser
+        // Hairs-Human:        PENDING
+        private void FollowForeignContent(HtmlToken tag)
+        {
+            if (_foreign is [.., var current])
+            {
+                if (_isEndTag)
+                {
+                    var closed = Math.Max(_foreign.LastIndexOf(_tagName), 0);
+                    _foreign.RemoveRange(closed, _foreign.Count - closed);
+                }
+                else if (HtmlForeignContent.IsBreakout(tag) ||
+                    current is "foreignobject" or "desc" or "title" or "annotation-xml" or "mi" or "mo" or "mn" or "ms" or "mtext")
+                {
+                    _foreign.Clear();
+                }
+            }
+
+            if (_isEndTag || tag.SelfClosing || _foreign.Count == 0 && _tagName is not ("svg" or "math"))
+                return;
+
+            _foreign.Add(_tagName);
+            if (TextStateFor(_tagName) != TextState.Data && !IsAppropriateEndTag(IndexOrEnd('<', _pos)))
+                _foreign.Clear();
         }
 
         /// <summary>
@@ -619,17 +670,20 @@ public sealed class HtmlTokenizer
         /// can share its dashes. A script that begins in there has an end tag of its own, and that does not end the
         /// script around it. In the Standard these are the script data escaped and double escaped states.
         /// </remarks>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.27; IP=Low; Security=High; Resources=3; Fingerprint=43A287
-        // Hairs-Falsified-If: the img is an element in "<script><!--<script></script><img onerror=f()></script>", or the </script> in "<script><!--<script>--></script>" ends nothing
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.5.27; IP=Low; Security=High; Resources=3; Fingerprint=919861
+        // Hairs-Falsified-If: the img is an element in "<script><!--<script></script><img onerror=f()></script>", or the </script> in "<script><!--<script>--></script>" ends nothing, or a page of <script><!--</script> takes four times as long when it is twice as long
         // Hairs-Human:        PENDING
         private int ScriptEndTagOrEnd()
         {
-            var (commentStart, commentEnd) = (-1, 0);
-            var isInnerOpen = false;
-            for (var at = IndexOrEnd('<', _pos); at < input.Length; at = IndexOrEnd('<', at + 1))
+            var (isInComment, isInnerOpen) = (false, false);
+            var (commentStart, last) = (_pos, _pos);
+            for (var at = IndexOrEnd('<', _pos); at < input.Length; last = at, at = IndexOrEnd('<', at + 1))
             {
-                var isInComment = at < commentEnd;
-                isInnerOpen &= isInComment;
+                // The "-->" is looked for up to here and not in all of the input, which each script of a page would go
+                // through again.
+                if (isInComment && input.AsSpan(last..at).IndexOf("-->") >= 0)
+                    (isInComment, isInnerOpen) = (false, false);
+
                 if (IsAppropriateEndTag(at))
                 {
                     if (!isInnerOpen)
@@ -642,14 +696,12 @@ public sealed class HtmlTokenizer
                 }
                 else if (input.AsSpan(at).StartsWith("<!--"))
                 {
+                    isInComment = true;
                     commentStart = at;
-                    commentEnd = input.IndexOf("-->", at + 2, StringComparison.Ordinal);
-                    if (commentEnd < 0)
-                        commentEnd = input.Length;
                 }
             }
 
-            if (commentStart >= 0 && commentEnd == input.Length)
+            if (isInComment && input.AsSpan(last).IndexOf("-->") < 0)
                 errors?.Report("eof-in-script-html-comment-like-text",
                     "A '<!--' in this script has no '-->'. A '<script' after it takes the next '</script>' for itself, which does not end this script then.", commentStart);
             return EndInText();

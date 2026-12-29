@@ -38,6 +38,11 @@ public readonly record struct HtmlScriptTag(IReadOnlyDictionary<string, string> 
 /// Pure HTML scanning with no host, policy, or JavaScript coupling — promoted from the
 /// HtmlBridge script-extraction service, which now layers CSP/nonce gating, module
 /// classification, and external fetching on top of this primitive.
+/// <para>
+/// The scan builds no tree. Where that leaves a doubt whether a self-closing <c>&lt;title/&gt;</c>,
+/// <c>&lt;style/&gt;</c> or <c>&lt;script/&gt;</c> is HTML or SVG, it is HTML to the scan, and what follows is its
+/// text: a script that is missed there does less harm than one that is run although a browser only shows it.
+/// </para>
 /// </remarks>
 // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=70FE97
 // Hairs-Falsified-If: a script element inside a template element is yielded as a document script although template content never runs

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Broiler.Dom;
 using Broiler.Dom.Html;
 using Xunit;
@@ -69,5 +70,29 @@ public sealed class ScriptInScriptTests
         Assert.Equal(
             [("eof-in-script-html-comment-like-text", page.IndexOf("<!--")), ("eof-in-text", page.IndexOf("<script>"))],
             result.Diagnostics.Select(static error => (error.Code, error.SourceOffset)));
+    }
+
+    /// <summary>
+    /// The end of such a comment is not looked for behind the script. A page of nothing but such scripts would take the
+    /// square of its length, which is ten seconds for two megabytes.
+    /// </summary>
+    [Fact(Timeout = 600000)]
+    public void A_Comment_Without_An_End_Does_Not_Cost_The_Square_Of_The_Page()
+    {
+        // Both pages have as many scripts of the same length, and take about the same time. The square is some fifty
+        // times as much at this size.
+        var plain = Milliseconds("<script>x!--</script>");
+        Assert.InRange(Milliseconds("<script><!--</script>"), 0, 10 * plain);
+
+        static double Milliseconds(string script)
+        {
+            var page = string.Concat(Enumerable.Repeat(script, 100_000));
+            return Enumerable.Range(0, 3).Min(_ =>
+            {
+                var watch = Stopwatch.StartNew();
+                Assert.Equal(300_001, HtmlTokenizer.Tokenize(page).Count());
+                return watch.Elapsed.TotalMilliseconds;
+            });
+        }
     }
 }
