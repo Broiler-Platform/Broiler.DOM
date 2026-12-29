@@ -40,9 +40,12 @@ public sealed class StrayEndTagTests
         "<body><div><table><tbody><tr><td>xy</td></tr></tbody></table>z</div></body>")]
     // An end tag with no rule of its own does not reach past a special element.
     [InlineData("<span><div>x</span>y</div>z", "<body><span><div>xy</div>z</span></body>")]
+    [InlineData("<x><address></x>a", "<body><x><address>a</address></x></body>")]
     [InlineData("<div><svg><g></path></g></svg>x</div>", "<body><div><svg><g></g></svg>x</div></body>")]
     // A list item's end tag does not reach past a nested list.
     [InlineData("<ul><li>a<ol><li>b</li></ol></li>c</ul>", "<body><ul><li>a<ol><li>b</li></ol></li>c</ul></body>")]
+    [InlineData("<ul><li>a<ul></li>b", "<body><ul><li>a<ul>b</ul></li></ul></body>")]
+    [InlineData("<ul><li>a<ol></li>b", "<body><ul><li>a<ol>b</ol></li></ul></body>")]
     [InlineData("<li>a<ul><li>b</ul>c", "<body><li>a<ul><li>b</li></ul>c</li></body>")]
     public void An_End_Tag_Does_Not_Reach_Past_Its_Scope(string html, string body) =>
         Assert.Equal(body, Body(html));
@@ -50,6 +53,7 @@ public sealed class StrayEndTagTests
     [Theory(Timeout = 600000)]
     // A heading's end tag closes whichever heading is open.
     [InlineData("<div><h1>x</h2>y</div>", "<body><div><h1>x</h1>y</div></body>")]
+    [InlineData("<h1>a<div><h2>b</h1>c", "<body><h1>a<div><h2>b</h2>c</div></h1></body>")]
     // What matched before still closes as before.
     [InlineData("<ul><li>a<li>b</ul>c", "<body><ul><li>a</li><li>b</li></ul>c</body>")]
     [InlineData("<div><span>a</div>b", "<body><div><span>a</span></div>b</body>")]
@@ -67,6 +71,9 @@ public sealed class StrayEndTagTests
     [InlineData("<form><table><tr><td>a</form></table>b", "<body><form><table><tbody><tr><td>a</td></tr></tbody></table>b</form></body>")]
     [InlineData("<div><template><form>a</template><form>b</form></div>", "<body><div><template><form>a</form></template><form>b</form></div></body>")]
     [InlineData("<form><template><form>a</form></template></form>", "<body><form><template><form>a</form></template></form></body>")]
+    // The end tag in the cell leaves the first form open. The last one is that of the second form, which is in the table.
+    [InlineData("<form><table><tr><td></form></table><table><form></table></form>a",
+        "<body><form><table><tbody><tr><td></td></tr></tbody></table><table><form></form></table>a</form></body>")]
     public void A_Form_Ends_With_Its_End_Tag_Only(string html, string body) =>
         Assert.Equal(body, Body(html));
 
@@ -84,6 +91,10 @@ public sealed class StrayEndTagTests
     [InlineData("<form><div><p>a</form>b<p>c</div>d", "<body><form><div><p>a</p>b<p>c</p></div></form>d</body>")]
     [InlineData("<a href=1><div><a href=2>a</div>b</a>c",
         "<body><a href=\"1\"></a><div><a href=\"1\"></a><a href=\"2\">a</a></div><a href=\"2\">b</a>c</body>")]
+    // What is open in the form is in the list item, and in the SVG, that the form was in.
+    [InlineData("<ul><li><form><span>a</form><li>b</ul>c", "<body><ul><li><form><span>a</span></form></li><li>b</li></ul>c</body>")]
+    [InlineData("<svg><foreignObject><form><svg></form></foreignObject>a</svg>b",
+        "<body><svg><foreignObject><form><svg></svg></form></foreignObject>a</svg>b</body>")]
     // One of the name in a drawing is not HTML.
     [InlineData("<svg><p></p></svg><li>a<svg><li></svg><li>b", "<body><svg></svg><p></p><li>a<svg></svg></li><li></li><li>b</li></body>")]
     public void A_Tag_Finds_The_Elements_That_Are_Open(string html, string body) =>

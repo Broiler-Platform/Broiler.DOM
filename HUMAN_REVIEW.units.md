@@ -5,7 +5,7 @@ GENERATED - DO NOT EDIT MANUALLY. Regenerate with
 `CODE-ASSURANCE.md`, `assurance.manifest.json` and every generated source header from the
 product tree.
 
-> **Status: PENDING.** Human-reviewed: 0 of 715 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
+> **Status: PENDING.** Human-reviewed: 0 of 728 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
 > fails while any relevant unit is without a decision bound to its current fingerprint.
 
 ## 1. How To Use This File
@@ -49,13 +49,13 @@ did, which is the narrower and the more useful of the two.
 
 | Metric | Value |
 |---|---:|
-| Files scanned | 48 |
-| Code units | 929 |
-| Relevant | 715 |
-| Exempt | 214 |
-| Assessed | 715 of 715 (100%) |
-| Human reviewed | 0 of 715 (0%) |
-| Unverified | 715 |
+| Files scanned | 49 |
+| Code units | 971 |
+| Relevant | 728 |
+| Exempt | 243 |
+| Assessed | 728 of 728 (100%) |
+| Human reviewed | 0 of 728 (0%) |
+| Unverified | 728 |
 | Aliases naming a decision | 0 |
 
 ## 4. Review States
@@ -67,11 +67,11 @@ annotations and the current fingerprints; nothing stores them.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 715 |
+| HUMAN_PENDING | 728 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
-| EXEMPT | 214 |
+| EXEMPT | 243 |
 
 ## 5. Aliases In The Tree
 
@@ -87,11 +87,12 @@ relevant units in a state that blocks a release.
 |---|---:|---:|---:|---:|---|---|---:|
 | `Broiler.Dom.Html/HtmlAdjacentPosition.cs` | 12 | 8 | 4 | 8 | Low | High | 7/6 |
 | `Broiler.Dom.Html/HtmlCharacterReferences.cs` | 11 | 11 | 0 | 11 | Low | High | 8/6 |
-| `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` | 31 | 27 | 4 | 27 | Low | High | 22/18 |
+| `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` | 27 | 23 | 4 | 23 | Low | High | 18/14 |
 | `Broiler.Dom.Html/HtmlDocumentParser.ForeignContent.cs` | 8 | 8 | 0 | 8 | Low | High | 7/7 |
-| `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` | 19 | 18 | 1 | 18 | Low | High | 15/13 |
+| `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` | 16 | 15 | 1 | 15 | Low | High | 13/12 |
+| `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` | 54 | 22 | 32 | 22 | Low | High | 21/21 |
 | `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` | 19 | 19 | 0 | 19 | Low | High | 18/18 |
-| `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` | 70 | 46 | 24 | 46 | Low | High | 45/44 |
+| `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` | 65 | 44 | 21 | 44 | Low | High | 43/42 |
 | `Broiler.Dom.Html/HtmlDocumentParser.cs` | 29 | 21 | 8 | 21 | Low | High | 19/18 |
 | `Broiler.Dom.Html/HtmlDocumentQueries.cs` | 13 | 13 | 0 | 13 | Low | High | 8/6 |
 | `Broiler.Dom.Html/HtmlElementNames.cs` | 4 | 4 | 0 | 4 | Low | High | 4/2 |
@@ -177,12 +178,6 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: an end tag that closes no open element changes the tree other than by the empty paragraph of a </p> or the line break of a </br>
 - `Broiler.Dom.Html.HtmlDocumentParser.ScopeBoundaries` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `DEDA64`, PENDING
   - Falsified if: a </div> closes a <div> that lies outside an open <table>, <td> or <template>
-- `Broiler.Dom.Html.HtmlDocumentParser.ListItemScopeBoundaries` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `1353D9`, PENDING
-  - Falsified if: a </li> inside a nested <ul> or <ol> closes an <li> of the outer list
-- `Broiler.Dom.Html.HtmlDocumentParser.ButtonScopeBoundaries` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `D95AC5`, PENDING
-  - Falsified if: a </p> inside a <button> closes a <p> that encloses the button instead of inserting an empty paragraph
-- `Broiler.Dom.Html.HtmlDocumentParser.TableScopeBoundaries` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `7396AA`, PENDING
-  - Falsified if: a </td> or </tr> inside a nested <table> or <template> closes a cell or row of the outer table
 - `Broiler.Dom.Html.HtmlDocumentParser.ScopedEndTags` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=none cited, `D84228`, PENDING
   - Falsified if: a </div> whose div still holds an open <p> or <li> is ignored instead of closing them and the div
 - `Broiler.Dom.Html.HtmlDocumentParser.Headings` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=none cited, `A7A929`, PENDING
@@ -193,22 +188,20 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a stray </span> reaches past an open <div> or <td> and closes a <span> outside it
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `5DFCC0`, PENDING
   - Falsified if: an end tag closes the body, or the element that a fragment is parsed for
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ProcessEndTag(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `CA4B6B`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ProcessEndTag(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `85FB4A`, PENDING
   - Falsified if: a </p> before the body starts inserts an empty paragraph
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseByEndTag(string, HtmlToken, HtmlParseErrorSink?)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `75F2DC`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseByEndTag(string, HtmlToken, HtmlParseErrorSink?)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `31674A`, PENDING
   - Falsified if: a </p> before the body starts inserts an empty paragraph
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseFrom(int)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `9AB0ED`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.Close(OpenElement)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `94FF3D`, PENDING
   - Falsified if: a <b> that is not closed in one cell makes the text of the next cell bold
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseForm(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `26407A`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseForm(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `82CCBB`, PENDING
   - Falsified if: the b of "<form><div>a</form>b</div>c" is outside of the div, or the c is in the form
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseImplied(string?)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.3, `FC2E94`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseImplied(string?)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.3, `029FE9`, PENDING
   - Falsified if: an <rt> after an open <rb> goes into that rb
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.FindScopeBoundaryIn(int)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `95EEBB`, PENDING
-  - Falsified if: a </form> or a </b> in a table cell reaches past the cell
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.PlanEndTag(string)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `EAAF7C`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.PlanEndTag(string)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `9F1A90`, PENDING
   - Falsified if: an end tag closes the context of a fragment, so a div whose innerHTML is set to 'a</div>b' loses its b
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsBoundary(DomElement, HashSet<string>, bool)` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `E9918A`, PENDING
-  - Falsified if: an SVG element named table bounds a </div>'s search, so a </div> written after it inside the svg's div is ignored
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.NearestHeading()` in `Broiler.Dom.Html/HtmlDocumentParser.EndTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `A403E1`, PENDING
+  - Falsified if: the </h1> of "<h1>a<div><h2>b</h1>" closes the <h1> and not only the <h2>
 - `Broiler.Dom.Html.HtmlDocumentParser` in `Broiler.Dom.Html/HtmlDocumentParser.ForeignContent.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.5, `CA4D8F`, PENDING
   - Falsified if: an element written in an <svg> is created in the HTML namespace without being at an integration point or a tag that breaks out
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder` in `Broiler.Dom.Html/HtmlDocumentParser.ForeignContent.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.5, `5DFCC0`, PENDING
@@ -219,9 +212,9 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a DOCTYPE inside an <svg> is swallowed without the report the HTML rules make
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ProcessForeignStartTag(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.ForeignContent.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.5, `44EEEC`, PENDING
   - Falsified if: a self-closing SVG element takes what follows it as children
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ProcessForeignEndTag(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.ForeignContent.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.5, `115BA8`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ProcessForeignEndTag(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.ForeignContent.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.5, `E37723`, PENDING
   - Falsified if: a </p> inside an <svg> leaves the svg open
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.PopToHtmlContent()` in `Broiler.Dom.Html/HtmlDocumentParser.ForeignContent.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.5, `85EE43`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.PopToHtmlContent()` in `Broiler.Dom.Html/HtmlDocumentParser.ForeignContent.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.5, `F078F7`, PENDING
   - Falsified if: a <p> in an <svg> inside a <foreignObject> closes the foreignObject too
 - `Broiler.Dom.Html.HtmlDocumentParser` in `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.3, `CA4D8F`, PENDING
   - Falsified if: the second paragraph of "<p><b>a<p>b" is not bold
@@ -229,26 +222,66 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a </b> with an open <div> inside the b is ignored, or closes the div with it
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder` in `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.3, `5DFCC0`, PENDING
   - Falsified if: a formatting element that is open around a table is opened again in each of its cells
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsOpen(FormattingElement)` in `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.3, `AC6287`, PENDING
-  - Falsified if: in "<p><b>a</p><div><div>b" the text b is not bold, because the second <div> has the place that the <b> had
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsMarked(DomElement)` in `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.3, `FFB372`, PENDING
-  - Falsified if: a <b> that is not closed in one cell makes the text of the next cell bold
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.RememberFormattingElement(DomElement)` in `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.3, `FE7299`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.RememberFormattingElement(OpenElement)` in `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.3, `032011`, PENDING
   - Falsified if: a paragraph after four unclosed <b> tags gets more than three <b> elements, or one after a thousand different <font> tags more than a hundred
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ForgetFormattingElementsOfScope()` in `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.3, `0D667A`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ForgetFormattingElement(int)` in `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.3, `1A40BD`, PENDING
+  - Falsified if: an element that is no longer in the list counts as one that is, so the first </b> of "<b><b><b><b>a</b>b" closes another <b> than the last
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ForgetFormattingElementsOfScope()` in `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.3, `545EDA`, PENDING
   - Falsified if: a <b> that is not closed in the last cell makes the text after the table bold
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.FindFormattingElement(string)` in `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.3, `C468A5`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.FindFormattingElement(string)` in `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.3, `A2088D`, PENDING
   - Falsified if: a </b> in a cell closes the <b> that is open around the table
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ReopenFormattingElements()` in `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.3, `560385`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ReopenFormattingElements()` in `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.3, `AB47C5`, PENDING
   - Falsified if: in "<p><i><b>a<p>b" the second paragraph is only bold, or its <i> is in the <b>
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CopyOf(DomElement)` in `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.3, `7ECA16`, PENDING
   - Falsified if: the second <font> of "<p><font color=red>a<p>b" has no color
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseFormattingElement(string, HtmlToken, HtmlParseErrorSink?)` in `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `F5ED8D`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseFormattingElement(string, HtmlToken, HtmlParseErrorSink?)` in `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `E12DFC`, PENDING
   - Falsified if: "<b>a<p>b</b>c</p>" puts the c outside of the paragraph, or makes it bold
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.TakeBlockOutOf(int, int)` in `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `049401`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.TakeBlockOutOf(OpenElement, OpenElement)` in `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `D64F41`, PENDING
   - Falsified if: in "<b><i><p>a</b>c" the paragraph stays in the <b>, or its text is not in an <i> any more
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.WrapContent(DomElement, DomElement)` in `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `5AA1C1`, PENDING
   - Falsified if: in "<b><p>" with a hundred <br> and then "</b>" the text or the <br> elements change their order, or one of them is not in the new <b>
+- `Broiler.Dom.Html.HtmlDocumentParser` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `CA4D8F`, PENDING
+  - Falsified if: a search of the open elements takes longer when more of them are open
+- `Broiler.Dom.Html.HtmlDocumentParser.OpenElement` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `50E5E5`, PENDING
+  - Falsified if: an open element is nearer to the current node than the one of its kind that the current node knows
+- `Broiler.Dom.Html.HtmlDocumentParser.OpenElement.IsFirst` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=WHATWG-HTML s13.4, `1C9F61`, PENDING
+  - Falsified if: it is false for the context of a fragment, so an end tag in the markup closes that
+- `Broiler.Dom.Html.HtmlDocumentParser.OpenElement.IsInside(OpenElement)` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `86BAB1`, PENDING
+  - Falsified if: it is true for a block and the formatting element that the adoption agency has just moved into it
+- `Broiler.Dom.Html.HtmlDocumentParser.OpenElement.Is(OpenElementKinds)` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=none cited, `CC9E96`, PENDING
+  - Falsified if: an SVG element that is only called template, table or b is of one of the kinds that the HTML elements of these names are of
+- `Broiler.Dom.Html.HtmlDocumentParser.OpenElement.FindNearest()` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `4F57FF`, PENDING
+  - Falsified if: a </form> that ends the form around "<form><span>" leaves the span with the form as its nearest boundary
+- `Broiler.Dom.Html.HtmlDocumentParser.OpenName` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `465A38`, PENDING
+  - Falsified if: an HTML element whose name is in ScopeBoundaries or SpecialElements does not bound that scope
+- `Broiler.Dom.Html.HtmlDocumentParser.OpenName.KindsOfNames` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `74ABC7`, PENDING
+  - Falsified if: a name in ScopeBoundaries, SpecialElements, TableEndTags or FormattingElements is missing
+- `Broiler.Dom.Html.HtmlDocumentParser.OpenName.Kinds` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `E9E18C`, PENDING
+  - Falsified if: an element with a name of its own, such as x-y, bounds a scope
+- `Broiler.Dom.Html.HtmlDocumentParser.OpenName.KindsOf(string)` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `1914E5`, PENDING
+  - Falsified if: an address, a div or a p keeps the list item around it open when another one begins
+- `Broiler.Dom.Html.HtmlDocumentParser.OpenName.Nearest` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `4E18B1`, PENDING
+  - Falsified if: an element that has been closed is returned, or none while one of the name is open further out
+- `Broiler.Dom.Html.HtmlDocumentParser.OpenElements` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `5D8832`, PENDING
+  - Falsified if: after some sequence of tags it holds other elements than the Standard's stack, or holds them in another order
+- `Broiler.Dom.Html.HtmlDocumentParser.OpenElements.Push(DomElement)` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `AC8EA4`, PENDING
+  - Falsified if: the second <nobr> of "<div><nobr>a</div><nobr>b" goes into the one that was opened again in front of it, or the <form> of "<svg><tr><foreignObject><form>a" stays empty as in a table
+- `Broiler.Dom.Html.HtmlDocumentParser.OpenElements.Remove(OpenElement)` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `75AA40`, PENDING
+  - Falsified if: the <tr> of "<a><table><a><tr>" is ignored, as if the table had gone with the first link
+- `Broiler.Dom.Html.HtmlDocumentParser.OpenElements.MoveInto(OpenElement, OpenElement)` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `D11E18`, PENDING
+  - Falsified if: after "<b><p>a</b>" the next text goes into the <b>, or a </p> does not find its paragraph
+- `Broiler.Dom.Html.HtmlDocumentParser.OpenElements.Nearest(string)` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `7908AF`, PENDING
+  - Falsified if: an end tag that is written in another ASCII case than the start tag leaves the element open
+- `Broiler.Dom.Html.HtmlDocumentParser.OpenElements.NearestForeign(string)` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.5, `F7DA2E`, PENDING
+  - Falsified if: the </path> in "<svg><path><foreignObject><p><svg></path>" finds the path of the outer svg, or a </foreignobject> does not find a foreignObject
+- `Broiler.Dom.Html.HtmlDocumentParser.OpenElements.FindBoundaryIn(OpenElement, Scope)` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `7C5D74`, PENDING
+  - Falsified if: a </form> or a </b> in a table cell reaches past the cell, or an SVG element named table keeps a </div> from closing the div around the svg
+- `Broiler.Dom.Html.HtmlDocumentParser.OpenElements.Innermost(OpenElement?, OpenElement?)` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `21BFE0`, PENDING
+  - Falsified if: the outer one is returned, so that in "<dl><dt>a<dl><dd>b<dt>c" the c goes into the list around it
+- `Broiler.Dom.Html.HtmlDocumentParser.OpenElements.Link(OpenElement, OpenElement)` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `7ACF87`, PENDING
+  - Falsified if: an element that is pushed has not the greatest order of all that are open
+- `Broiler.Dom.Html.HtmlDocumentParser.OpenElements.Unlink(OpenElement)` in `Broiler.Dom.Html/HtmlDocumentParser.OpenElements.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `BBAA6B`, PENDING
+  - Falsified if: the </foreignObject> of "<svg><foreignObject><form><svg></form></foreignObject>" is ignored
 - `Broiler.Dom.Html.HtmlDocumentParser` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `CA4D8F`, PENDING
   - Falsified if: an element whose end tag HTML allows a page to leave out, such as a cell, a list item or an option, goes into the one before it
 - `Broiler.Dom.Html.HtmlDocumentParser.ParagraphClosers` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `B98351`, PENDING
@@ -259,31 +292,31 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a <tfoot> start tag in an open cell goes into that cell
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `5DFCC0`, PENDING
   - Falsified if: a start tag closes the body, or the element that a fragment is parsed for
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.MakeWayFor(string, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `1EA003`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.MakeWayFor(string, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `D36F64`, PENDING
   - Falsified if: in "<ul><li><p>a<li>b</ul>" the second <li> goes into the first, or in "<table><tr><td>a<tr><td>b</table>" the second <tr> into the first
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.MakeWayForTablePart(string, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.9, `8660B8`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.MakeWayForTablePart(string, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.9, `705FB2`, PENDING
   - Falsified if: a <tr> in a cell of a nested table closes the row of the outer table, or a <td> straight in a <table> gets no row
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.FindPlaceForTablePart(string)` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.9, `EB997E`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.FindPlaceForTablePart(string)` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.9, `B9A1CC`, PENDING
   - Falsified if: a <tr> goes into an open <colgroup>, a <col> into an open <tbody>, or a <td> in "<template><div><td>" ends the div
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.OpenImplied(string)` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.9, `B64598`, PENDING
   - Falsified if: the tbody of "<table><tr>" stays closed, so the row goes into the table itself
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsInTable()` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.1, `9EFF06`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsInTable()` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.1, `F0E456`, PENDING
   - Falsified if: the content of a cell counts as being between the parts of its table, or the answer takes longer the deeper the current node is
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsEmptyInTable(string, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.9, `2EB0F6`, PENDING
   - Falsified if: the rows of "<table><form><tr>" go into the form, or an <input type=hidden> between two rows is fostered out of the table
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseTable(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.9, `20157F`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseTable(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.9, `0BFEE2`, PENDING
   - Falsified if: the second table of "<table><tr><table>" goes into the first, or the one of "<table><td><template><tr><table>" ends the first
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseItem(string, string, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `3C7B8C`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseItem(OpenElement?, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `E74F89`, PENDING
   - Falsified if: the first <li> of a nested list closes the item of the outer list that it is in, or an <li> after "<li><div>" goes into that div
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.MakeWayForControl(string, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `BA9A26`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.MakeWayForControl(string, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `EF9ED1`, PENDING
   - Falsified if: the input after "<select><option>a" goes into the option
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseLink(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `3DF392`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseLink(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `5B6EB6`, PENDING
   - Falsified if: the second link of "<a href=1>x<a href=2>y" goes into the first
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.FindInScope(string, HashSet<string>)` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `418416`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.FindInScope(string, Scope)` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `300483`, PENDING
   - Falsified if: the context element of a fragment is found, so a <div> in the innerHTML of a p closes that p
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseEnded(int, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=none cited, `2352CB`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseEnded(OpenElement, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=none cited, `09582D`, PENDING
   - Falsified if: the <div> of "<li><div>a<li>b" is closed without a report while parse errors are reported
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseMisplaced(int, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=none cited, `2D3A04`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CloseMisplaced(OpenElement, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` - Security=High, Spec=none cited, `686F18`, PENDING
   - Falsified if: the <h1> of "<h1>a<h2>b" is closed without a report while parse errors are reported
 - `Broiler.Dom.Html.HtmlDocumentParser` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `CA4D8F`, PENDING
   - Falsified if: two parses at once share state, so that the open elements or flags of one show in the tree of the other
@@ -309,9 +342,9 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: the b of title.innerHTML = "a</title>b" is lost, or markup set on a textarea opens an element, as the img of "</textarea><img src=x onerror=f()>"
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.LiveElements(string, string, LiveScope)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6, `726BDE`, PENDING
   - Falsified if: it returns the script in "<svg><style><a title='</style><script>f()</script>'>" or in "<svg><script>f()</svg>", or f() as the text of "<svg><script><g>f()</g></script>"
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsLive(HtmlToken, bool, LiveScope)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s4.12.3, `032372`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsLive(HtmlToken, bool, LiveScope)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s4.12.3, `A659FF`, PENDING
   - Falsified if: it is true for a base in an svg or for a script in a math element, or false for a script in an svg
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.Process(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6, `0829A6`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.Process(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6, `3FC4C2`, PENDING
   - Falsified if: a U+00A0 before the first tag leaves the parse in the initial insertion mode
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsForColumnGroup(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.12, `7CC525`, PENDING
   - Falsified if: text after "<colgroup>" goes into the column group
@@ -327,20 +360,16 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: a <title> in the body is moved into the head, or one in a template becomes the document's title
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.InsertMetadata(string, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.4, `F504E1`, PENDING
   - Falsified if: a <script> or a <template> before the body starts goes into the body, or the <title> after "<template><p></p></template>" does
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.InsertElement(string, HtmlToken, bool)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `F43126`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.InsertElement(string, HtmlToken, bool)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `675D91`, PENDING
   - Falsified if: a <tr> directly inside a <table> is not put into a tbody, or a <div> there is not fostered out, or the text in <a/>x</a> is not in the link
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.Open(DomElement, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `8F4D48`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.Open(DomElement, HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `211889`, PENDING
   - Falsified if: an element still open at the end of the input is reported there although its start tag was written
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.Push(DomElement)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `737A71`, PENDING
-  - Falsified if: the second <nobr> of "<div><nobr>a</div><nobr>b" goes into the one that was opened again in front of it, or the <form> of "<svg><tr><foreignObject><form>a" stays empty as in a table
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.RemoveOpen(int)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `F2930F`, PENDING
-  - Falsified if: the <body class=x> after "<template></template>" is ignored, as if the template were still open, or the <tr> of "<a><table><a><tr>", as if the table were not
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CountOpen(DomElement, int)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `4DB937`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.Push(DomElement)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `91E787`, PENDING
+  - Falsified if: the <body class=x> in "<template><div><body class=x>" gives the page's body that class
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.RemoveOpen(OpenElement)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `76C1C8`, PENDING
+  - Falsified if: the <body class=x> after "<template></template>" is ignored, as if the template were still open
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.CountTemplate(DomElement, int)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `D67D52`, PENDING
   - Falsified if: an SVG element called template counts as one, so the <body class=x> in "<svg><template><foreignObject><body class=x>" is ignored
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.Below(int)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `C0CE67`, PENDING
-  - Falsified if: the c of "<b><span><div>a</b>b</div>c" is in the <span>
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsOpen(string)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.4.2, `A33EAD`, PENDING
-  - Falsified if: an end tag that is written in another ASCII case than the start tag leaves the element open
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ProcessCharacters(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.7, `6C657B`, PENDING
   - Falsified if: text before an implied body, such as "a<p>b", is left out of the body
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ProcessComment(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `06E5D2`, PENDING
@@ -355,11 +384,11 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: text between a <table> and its first <tr> goes into the table, or a <tr> there goes in front of it
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.InsertionPoint(DomElement)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.1, `CBDBE0`, PENDING
   - Falsified if: a node inserted while a <template> or a declarative shadow template is the current node lands in the template element's own child list
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.FosterPlace()` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.1, `D6BA2C`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.FosterPlace()` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.1, `194F14`, PENDING
   - Falsified if: fostered content, such as text between <table> and <tr>, is placed after the table in its parent rather than immediately before it
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsHtmlTablePart(DomElement)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `E174BD`, PENDING
   - Falsified if: text inside an SVG element named tr is fostered out of the svg instead of becoming that element's child
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsInTemplate()` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `8DD371`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsInTemplate()` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `C9343C`, PENDING
   - Falsified if: a <title> inside a <template> that is not the current node, as in <template><div><title>, is moved into the document head
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.IsInHead()` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.6, `237DE7`, PENDING
   - Falsified if: it is false for the <title> in "</head><title>" or "<template><p></p></template><title>", or true for the one in "<template><title>" or "x<title>"
@@ -663,5 +692,5 @@ An assessment is a comment, so changing one moves no fingerprint anywhere, and n
 mechanical checks that it is right; the check holds its values to their vocabularies and no
 further.
 
-684 of the 715 assessed units declare `Origin=AI`. Reading a declaration is the only thing
+697 of the 728 assessed units declare `Origin=AI`. Reading a declaration is the only thing
 that makes it read.

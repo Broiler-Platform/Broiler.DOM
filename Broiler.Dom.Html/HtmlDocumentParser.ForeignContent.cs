@@ -125,7 +125,7 @@ public sealed partial class HtmlDocumentParser
             return true;
         }
 
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=115BA8
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=E37723
         // Hairs-Falsified-If: a </p> inside an <svg> leaves the svg open
         // Hairs-Human:        PENDING
         private bool ProcessForeignEndTag(HtmlToken token)
@@ -143,65 +143,43 @@ public sealed partial class HtmlDocumentParser
             // "Any other end tag": the nearest open element whose tag name, in ASCII lowercase, is the
             // end tag's — unless an HTML element comes first, which hands the end tag to the
             // rules for HTML content. An SVG </script> is this case too: it pops the script.
-            List<string>? stillOpen = null;
-            for (var index = _openElements.Count - 1; index >= 0; index = Below(index))
+            if (_openElements.NearestForeign(tag) is not { IsFirst: false } element)
+                return _openElements.Current.ForeignRoot!.IsFirst;
+
+            if (_errors is not null && StillOpenIn(element) is { } stillOpen)
             {
-                var open = _openElements[index];
-                if (index < _openElements.Count - 1 && HtmlForeignContent.IsHtml(open))
-                    return false;
-                if (index == 0)
-                    return true;
-
-                if (DomNameComparer.AsciiIgnoreCase.Equals(open.TagName, tag))
-                {
-                    if (stillOpen is not null)
-                    {
-                        _errors?.Report("end-tag-closes-open-elements",
-                            $"</{tag}> also closes {ListElements(stillOpen)}, still open inside it.",
-                            token.SourceOffset);
-                    }
-
-                    CloseFrom(index);
-                    return true;
-                }
-
-                if (_errors is not null)
-                    (stillOpen ??= []).Add(open.LocalName);
+                _errors.Report("end-tag-closes-open-elements",
+                    $"</{tag}> also closes {ListElements(stillOpen)}, still open inside it.",
+                    token.SourceOffset);
             }
 
+            Close(element);
             return true;
         }
 
         // Pops the open SVG and MathML elements a breakout token leaves (HTML §13.2.6.5): down to an
         // HTML element, an HTML integration point or a MathML text integration point. Never the first
         // one — in a fragment whose context is an SVG or MathML element, that context element.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=85EE43
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.5; IP=Low; Security=High; Resources=3; Fingerprint=F078F7
         // Hairs-Falsified-If: a <p> in an <svg> inside a <foreignObject> closes the foreignObject too
         // Hairs-Human:        PENDING
         private void PopToHtmlContent()
         {
-            while (_openElements.Count > 1 &&
+            while (!_openElements.Current.IsFirst &&
                 !HtmlForeignContent.IsHtml(CurrentNode) &&
                 !HtmlForeignContent.IsHtmlIntegrationPoint(CurrentNode) &&
                 !HtmlForeignContent.IsMathMlTextIntegrationPoint(CurrentNode))
             {
-                CloseFrom(_openElements.Count - 1);
+                Close(_openElements.Current);
             }
         }
 
-        /// <summary>The name of the outermost open <c>svg</c> or <c>math</c> element, for a message.</summary>
-        // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=1; Fingerprint=763285
+        /// <summary>
+        /// The name of the outermost open <c>svg</c> or <c>math</c> element, for a message. In a document, whose
+        /// errors are the only ones reported, foreign content always begins with one.
+        /// </summary>
+        // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=1; Fingerprint=1DF312
         // Hairs-Human:        PENDING
-        private string ForeignRootName()
-        {
-            var root = "svg";
-            for (var i = _openElements.Count - 1; !HtmlForeignContent.IsHtml(_openElements[i]); i = Below(i))
-            {
-                if (_openElements[i].LocalName is "svg" or "math")
-                    root = _openElements[i].LocalName;
-            }
-
-            return root;
-        }
+        private string ForeignRootName() => _openElements.Current.ForeignRoot!.Element.LocalName;
     }
 }

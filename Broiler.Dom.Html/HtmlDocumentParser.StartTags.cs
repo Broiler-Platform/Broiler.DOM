@@ -84,7 +84,7 @@ public sealed partial class HtmlDocumentParser
         /// outside of a table, a form in a form — is ignored, and a <c>&lt;select&gt;</c> in a select only
         /// closes that one.
         /// </returns>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=1EA003
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=D36F64
         // Hairs-Falsified-If: in "<ul><li><p>a<li>b</ul>" the second <li> goes into the first, or in "<table><tr><td>a<tr><td>b</table>" the second <tr> into the first
         // Hairs-Human:        PENDING
         private bool MakeWayFor(string tag, HtmlToken token)
@@ -95,21 +95,21 @@ public sealed partial class HtmlDocumentParser
             switch (tag)
             {
                 case "li":
-                    CloseItem("li", "li", token);
+                    CloseItem(_openElements.Nearest("li"), token);
                     break;
                 case "dd" or "dt":
-                    CloseItem("dd", "dt", token);
+                    CloseItem(OpenElements.Innermost(_openElements.Nearest("dd"), _openElements.Nearest("dt")), token);
                     break;
                 case "option" or "optgroup":
-                    if (FindInScope("select", ScopeBoundaries) >= 0)
+                    if (FindInScope("select", Scope.Default) is not null)
                         CloseImplied(except: tag is "option" ? "optgroup" : null);
-                    else if (_openElements.Count > 1 && HtmlForeignContent.IsHtml(CurrentNode, "option"))
-                        CloseFrom(_openElements.Count - 1);
+                    else if (!_openElements.Current.IsFirst && HtmlForeignContent.IsHtml(CurrentNode, "option"))
+                        Close(_openElements.Current);
                     break;
-                case "rb" or "rtc" or "rp" or "rt" when FindInScope("ruby", ScopeBoundaries) >= 0:
+                case "rb" or "rtc" or "rp" or "rt" when FindInScope("ruby", Scope.Default) is not null:
                     CloseImplied(except: tag is "rp" or "rt" ? "rtc" : null);
                     break;
-                case "button" when FindInScope("button", ScopeBoundaries) is var button and >= 0:
+                case "button" when FindInScope("button", Scope.Default) is { } button:
                     CloseMisplaced(button, token);
                     break;
                 case "form" when _form is not null && !IsInTemplate():
@@ -130,7 +130,7 @@ public sealed partial class HtmlDocumentParser
                     break;
                 case "nobr":
                     ReopenFormattingElements();
-                    if (FindInScope("nobr", ScopeBoundaries) >= 0)
+                    if (FindInScope("nobr", Scope.Default) is not null)
                     {
                         ReportMisplaced("nobr", token);
                         CloseFormattingElement("nobr", token, errors: null);
@@ -142,17 +142,17 @@ public sealed partial class HtmlDocumentParser
             if (ParagraphClosers.Contains(tag))
             {
                 if (!(tag is "table" && _quirksMode && _fragment is null) &&
-                    FindInScope("p", ButtonScopeBoundaries) is var paragraph and >= 0)
+                    FindInScope("p", Scope.Button) is { } paragraph)
                 {
                     CloseEnded(paragraph, token);
                 }
 
-                if (Headings.Contains(tag) && _openElements.Count > 1 &&
+                if (Headings.Contains(tag) && !_openElements.Current.IsFirst &&
                     HtmlForeignContent.IsHtml(CurrentNode) && Headings.Contains(CurrentNode.LocalName))
                 {
-                    CloseMisplaced(_openElements.Count - 1, token);
+                    CloseMisplaced(_openElements.Current, token);
                 }
-                else if (tag is "hr" && FindInScope("select", ScopeBoundaries) >= 0)
+                else if (tag is "hr" && FindInScope("select", Scope.Default) is not null)
                 {
                     CloseImplied();
                 }
@@ -175,19 +175,19 @@ public sealed partial class HtmlDocumentParser
         /// a fragment closes its context, and nothing outside of a table takes a part of one: both ignore
         /// the start tag.
         /// </remarks>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.9; IP=Low; Security=High; Resources=3; Fingerprint=8660B8
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.9; IP=Low; Security=High; Resources=3; Fingerprint=705FB2
         // Hairs-Falsified-If: a <tr> in a cell of a nested table closes the row of the outer table, or a <td> straight in a <table> gets no row
         // Hairs-Human:        PENDING
         private bool MakeWayForTablePart(string part, HtmlToken token)
         {
-            var place = FindPlaceForTablePart(part);
-            if (place < 0)
+            if (FindPlaceForTablePart(part) is not { } place)
             {
                 _errors?.Report("unexpected-start-tag", $"<{part}> is ignored outside of a table.", token.SourceOffset);
                 return false;
             }
 
-            CloseEnded(place + 1, token);
+            if (place.Inner is { } inside)
+                CloseEnded(inside, token);
 
             if (part is "col" && HtmlForeignContent.IsHtml(CurrentNode, "table"))
                 OpenImplied("colgroup");
@@ -202,19 +202,19 @@ public sealed partial class HtmlDocumentParser
             return true;
         }
 
-        // Where the open element is that a table part goes into, with the group and row between them that a
-        // page may leave out, or -1 when there is none: the nearest table, or a part of it. The context of a
-        // fragment can be one of them. A template takes every part, but only between others, and not into
-        // some other content that is open in it.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.9; IP=Low; Security=High; Resources=1; Fingerprint=EB997E
+        // The open element that a table part goes into, with the group and row between them that a page may
+        // leave out, or null when there is none: the nearest table, or a part of it. The context of a fragment
+        // can be one of them. A template takes every part, but only between others, and not into some other
+        // content that is open in it. A part goes straight into a table, another part or a template, so there
+        // are three of them at most between one table or template and the next.
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.9; IP=Low; Security=High; Resources=1; Fingerprint=B9A1CC
         // Hairs-Falsified-If: a <tr> goes into an open <colgroup>, a <col> into an open <tbody>, or a <td> in "<template><div><td>" ends the div
         // Hairs-Human:        PENDING
-        private int FindPlaceForTablePart(string part)
+        private OpenElement? FindPlaceForTablePart(string part)
         {
-            for (var i = _openTableParts.Count - 1; i >= 0; i--)
+            for (var place = _openElements.Current.TablePart; place is not null; place = place.Outer?.TablePart)
             {
-                var place = _openTableParts[i];
-                switch (_openElements[place].LocalName)
+                switch (place.Element.LocalName)
                 {
                     case "table":
                     case "tbody" or "tfoot" or "thead" when part is "tr" or "td" or "th":
@@ -222,13 +222,11 @@ public sealed partial class HtmlDocumentParser
                     case "colgroup" when part is "col":
                         return place;
                     case "template":
-                        // A part goes straight into the template, so a gap comes from something else.
-                        return place == _openElements.Count - 1 ||
-                            _openElements[place + 1] is { } above && TableParts.Contains(above.LocalName) ? place : -1;
+                        return place.Inner is not { } inside || TableParts.Contains(inside.Element.LocalName) ? place : null;
                 }
             }
 
-            return -1;
+            return null;
         }
 
         // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.9; IP=None; Security=High; Resources=1; Fingerprint=B64598
@@ -243,12 +241,11 @@ public sealed partial class HtmlDocumentParser
 
         // Whether the markup is between the parts of a table: the nearest part or table that is open is not
         // a cell or a caption, whose content follows the rules of the body, and no template is open in it.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.1; IP=Low; Security=High; Resources=0; Fingerprint=9EFF06
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.1; IP=Low; Security=High; Resources=0; Fingerprint=F0E456
         // Hairs-Falsified-If: the content of a cell counts as being between the parts of its table, or the answer takes longer the deeper the current node is
         // Hairs-Human:        PENDING
         private bool IsInTable() =>
-            _openTableParts.Count > 0 &&
-            _openElements[_openTableParts[^1]].LocalName is not ("td" or "th" or "caption" or "template");
+            _openElements.Current.TablePart is { } part && part.Element.LocalName is not ("td" or "th" or "caption" or "template");
 
         /// <summary>
         /// Whether a start tag is for one of the two elements that a table takes between its parts, though
@@ -268,69 +265,47 @@ public sealed partial class HtmlDocumentParser
 
         // A <table> between the parts of another ends that one (HTML §13.2.6.4.9). In a fragment for a table
         // or a part of one, and in a row of a template, there is none to end, and the start tag is ignored.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.9; IP=Low; Security=High; Resources=3; Fingerprint=20157F
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.9; IP=Low; Security=High; Resources=3; Fingerprint=0BFEE2
         // Hairs-Falsified-If: the second table of "<table><tr><table>" goes into the first, or the one of "<table><td><template><tr><table>" ends the first
         // Hairs-Human:        PENDING
         private bool CloseTable(HtmlToken token)
         {
-            for (var i = _openTableParts.Count - 1; i >= 0 && _openTableParts[i] > 0; i--)
-            {
-                switch (_openElements[_openTableParts[i]].LocalName)
-                {
-                    case "table":
-                        CloseMisplaced(_openTableParts[i], token);
-                        return true;
-                    case "template":
-                        return false;
-                }
-            }
+            if (FindInScope("table", Scope.Table) is not { } table)
+                return false;
 
-            return false;
+            CloseMisplaced(table, token);
+            return true;
         }
 
         // Closes the last list item, or the last term or description, that is still open. A block between
         // it and the new one, such as a list of its own, keeps it open, but not a <div>, <address> or <p>.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=3C7B8C
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=E74F89
         // Hairs-Falsified-If: the first <li> of a nested list closes the item of the outer list that it is in, or an <li> after "<li><div>" goes into that div
         // Hairs-Human:        PENDING
-        private void CloseItem(string name, string otherName, HtmlToken token)
+        private void CloseItem(OpenElement? item, HtmlToken token)
         {
-            if (!IsOpen(name) && !IsOpen(otherName))
-                return;
-
-            for (var i = _openElements.Count - 1; i > 0; i = Below(i))
-            {
-                var open = _openElements[i];
-                var html = HtmlForeignContent.IsHtml(open);
-                if (html && (open.LocalName == name || open.LocalName == otherName))
-                {
-                    CloseEnded(i, token);
-                    return;
-                }
-
-                if (IsBoundary(open, SpecialElements, foreignBoundaries: true) && !(html && open.LocalName is "address" or "div" or "p"))
-                    return;
-            }
+            if (item is { IsFirst: false } && _openElements.FindBoundaryIn(item, Scope.Item) is null)
+                CloseEnded(item, token);
         }
 
         // An <input> or a <select> ends an open select, and a <select> does nothing else then. A fragment
         // for a select takes neither.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=BA9A26
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=EF9ED1
         // Hairs-Falsified-If: the input after "<select><option>a" goes into the option
         // Hairs-Human:        PENDING
         private bool MakeWayForControl(string tag, HtmlToken token)
         {
-            if (FindInScope("select", ScopeBoundaries) is var select and >= 0)
+            if (FindInScope("select", Scope.Default) is { } select)
             {
                 CloseMisplaced(select, token);
                 return tag is "input";
             }
 
-            return !HtmlForeignContent.IsHtml(_openElements[0], "select");
+            return !HtmlForeignContent.IsHtml(_openElements.First.Element, "select");
         }
 
         // A link in a link ends the outer one, wherever that began.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=3DF392
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.7; IP=Low; Security=High; Resources=3; Fingerprint=5B6EB6
         // Hairs-Falsified-If: the second link of "<a href=1>x<a href=2>y" goes into the first
         // Hairs-Human:        PENDING
         private void CloseLink(HtmlToken token)
@@ -340,61 +315,56 @@ public sealed partial class HtmlDocumentParser
                 return;
 
             ReportMisplaced("a", token);
-            var link = _formattingElements[entry];
+            var link = _formattingElements[entry]!;
+            var element = link.Element;
             CloseFormattingElement("a", token, errors: null);
-            if (FindFormattingElement(link.Element!) is var left and >= 0)
-                _formattingElements.RemoveAt(left);
-            if (IsOpen(link))
-                RemoveOpen(link.Place);
+
+            // The adoption agency does not get at a link around a table, so that one ends here. What it leaves in
+            // the last block that it gets to is a copy, which goes on.
+            if (!ReferenceEquals(link.Element, element))
+                return;
+            if (link.IsListed)
+                ForgetFormattingElement(_formattingElements.LastIndexOf(link));
+            if (link.IsOpen)
+                RemoveOpen(link);
         }
 
         /// <summary>
-        /// Where the nearest open HTML element of the name is, or -1 when an element that bounds the scope
+        /// The nearest open HTML element of the name, or <see langword="null"/> when an element that bounds the scope
         /// is open inside it, or none is open at all (HTML §13.2.4.2, "has an element in the specific scope").
         /// </summary>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=3; Fingerprint=418416
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.4.2; IP=Low; Security=High; Resources=3; Fingerprint=300483
         // Hairs-Falsified-If: the context element of a fragment is found, so a <div> in the innerHTML of a p closes that p
         // Hairs-Human:        PENDING
-        private int FindInScope(string name, HashSet<string> boundaries)
-        {
-            if (!IsOpen(name))
-                return -1;
-
-            for (var i = _openElements.Count - 1; i > 0; i = Below(i))
-            {
-                if (HtmlForeignContent.IsHtml(_openElements[i], name))
-                    return i;
-                if (IsBoundary(_openElements[i], boundaries, foreignBoundaries: true))
-                    return -1;
-            }
-
-            return -1;
-        }
+        private OpenElement? FindInScope(string name, Scope scope) =>
+            _openElements.Nearest(name) is { IsFirst: false } element && _openElements.FindBoundaryIn(element, scope) is null
+                ? element
+                : null;
 
         // Closes an element whose end tag this start tag stands for, and what is still open in it.
-        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=2352CB
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=09582D
         // Hairs-Falsified-If: the <div> of "<li><div>a<li>b" is closed without a report while parse errors are reported
         // Hairs-Human:        PENDING
-        private void CloseEnded(int index, HtmlToken token)
+        private void CloseEnded(OpenElement element, HtmlToken token)
         {
-            if (_errors is not null && StillOpenIn(index - 1) is { } stillOpen)
+            if (_errors is not null && StillOpenIn(element.Outer!) is { } stillOpen)
             {
                 _errors.Report("start-tag-closes-open-elements",
                     $"<{token.Name}> also closes {ListElements(stillOpen)}, still open inside what it ends.",
                     token.SourceOffset);
             }
 
-            CloseFrom(index);
+            Close(element);
         }
 
         // Closes an element that must not be around this start tag's.
-        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=2D3A04
+        // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=3; Fingerprint=686F18
         // Hairs-Falsified-If: the <h1> of "<h1>a<h2>b" is closed without a report while parse errors are reported
         // Hairs-Human:        PENDING
-        private void CloseMisplaced(int index, HtmlToken token)
+        private void CloseMisplaced(OpenElement element, HtmlToken token)
         {
-            ReportMisplaced(_openElements[index].LocalName, token);
-            CloseFrom(index);
+            ReportMisplaced(element.Element.LocalName, token);
+            Close(element);
         }
 
         // Hairs-AI:           Origin=AI; IP=Low; Security=Low; Resources=3; Fingerprint=F4D0BE
