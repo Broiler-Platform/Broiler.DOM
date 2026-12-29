@@ -19,12 +19,12 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 | Files scanned | 47 |
 | Files not covered | 0 |
 | Files carrying an annotation | 47 |
-| Code units | 888 |
-| Relevant | 687 |
+| Code units | 890 |
+| Relevant | 689 |
 | Exempt by predicate | 201 |
-| Annotated | 687 of 687 (100%) |
-| Human reviewed | 0 of 687 (0%) |
-| Unverified | 687 |
+| Annotated | 689 of 689 (100%) |
+| Human reviewed | 0 of 689 (0%) |
+| Unverified | 689 |
 
 ## Review states
 
@@ -32,7 +32,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 687 |
+| HUMAN_PENDING | 689 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
@@ -42,7 +42,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 
 | Value | Units |
 |---|---:|
-| None | 274 |
+| None | 276 |
 | Low | 423 |
 | Medium | 0 |
 | High | 0 |
@@ -55,8 +55,8 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | None | 15 |
 | Low | 83 |
-| Medium | 362 |
-| High | 237 |
+| Medium | 363 |
+| High | 238 |
 | Critical | 0 |
 | *not annotated* | 0 |
 
@@ -66,7 +66,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 |---|---:|
 | Maximum | 6 / 10 |
 | Average over annotated units | 2.5 / 10 |
-| Units scored | 687 |
+| Units scored | 689 |
 
 ## High-security review areas
 
@@ -274,6 +274,7 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.Current` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.IndexOrEnd(char, int)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.Ahead(string, StringComparison)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
+- `Broiler.Dom.Html.HtmlTokenizer.Scanner.IsWhitespace(char)` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.Html.HtmlTokenizer.Scanner.SkipWhitespace()` in `Broiler.Dom.Html/HtmlTokenizer.cs` - Security=High, human line PENDING
 - `Broiler.Dom.DomName` in `Broiler.Dom/DomName.cs` - Security=High, human line PENDING
 - `Broiler.Dom.DomName.DomName(string?, string)` in `Broiler.Dom/DomName.cs` - Security=High, human line PENDING
@@ -312,8 +313,8 @@ neither reads it nor summarizes it, and nothing in it is counted here.
 
 | Metric | Value |
 |---|---:|
-| Units carrying a criterion | 549 |
-| Units required to carry one | 237 |
+| Units carrying a criterion | 551 |
+| Units required to carry one | 238 |
 | Required and missing | 0 |
 
 A `// Hairs-Falsified-If:` line states, at the declaration, the observation that would make
@@ -364,7 +365,7 @@ through a `<Compile Include>` it states, is left out of the record.
 ## Change detection
 
 `assurance.manifest.json` lists **every** code unit in the 2 covered assemblies -
-888 of them, exempt and relevant alike - with the fingerprint of its declaration.
+890 of them, exempt and relevant alike - with the fingerprint of its declaration.
 This manifest is a change-detection record, not a review. A unit listed there is watched, not reviewed:
 the entry records what the declaration's tokens hashed to when the generator last ran, and
 nothing else. What the manifest adds is that a unit the exemption predicate treats as

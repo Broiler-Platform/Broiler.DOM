@@ -32,17 +32,21 @@ public static class HtmlFragmentParsing
     /// <summary>
     /// Normalises a fragment parsing context tag name. Internal pseudo-tags starting with
     /// <c>#</c> (such as <c>#shadow-root</c>) are mapped to <c>"div"</c>, and regular tag
-    /// names are trimmed and converted to ASCII lower case.
+    /// names are trimmed of ASCII white space and converted to ASCII lower case.
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=819C0A
-    // Hairs-Falsified-If: a padded or upper-case text-only name such as ' TEXTAREA ' normalises to a name that no longer selects the text state
+    /// <remarks>
+    /// Other white space is a part of the name. A U+00A0 right after the <c>svg</c> of a tag makes an unknown element
+    /// of it, and what is parsed for that element is not the content of an <c>svg</c>.
+    /// </remarks>
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=1; Fingerprint=65FFC3
+    // Hairs-Falsified-If: a padded or upper-case text-only name such as ' TEXTAREA ' normalises to a name that no longer selects the text state, or a name that ends in U+00A0 to the one without it
     // Hairs-Human:        PENDING
     public static string NormalizeContextTag(string? contextTag)
     {
         if (string.IsNullOrWhiteSpace(contextTag))
             return "div";
 
-        var trimmed = contextTag.Trim();
+        var trimmed = contextTag.Trim('\t', '\n', '\f', '\r', ' ');
         if (trimmed.StartsWith('#'))
             return "div";
 

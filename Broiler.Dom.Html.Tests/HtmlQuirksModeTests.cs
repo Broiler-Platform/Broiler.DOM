@@ -110,8 +110,8 @@ public sealed class HtmlQuirksModeTests
 
     // Comments and ASCII whitespace keep the parser in the "initial" insertion mode (HTML §13.2.6.4.1),
     // so a DOCTYPE after them is still the document's DOCTYPE. A character reference is decoded before
-    // the tree builder sees it, so &#32; is whitespace. <!x> and </> are bogus comments, which keep the
-    // mode too, and <?…?> produces no token here at all.
+    // the tree builder sees it, so &#32; is whitespace. <!x>, </> and </é> are bogus comments, which keep
+    // the mode too, and <?…?> produces no token here at all.
     [Theory(Timeout = 600000)]
     [InlineData("<!DOCTYPE html><p>x</p>")]
     [InlineData("<!-- a comment --><!DOCTYPE html>")]
@@ -124,6 +124,7 @@ public sealed class HtmlQuirksModeTests
     [InlineData("""<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html>""")]
     [InlineData("<!x><!DOCTYPE html>")]
     [InlineData("</><!DOCTYPE html>")]
+    [InlineData("</é><!DOCTYPE html>")]
     [InlineData("&#32;&#x9;&#10;&#X0C;&#13;<!DOCTYPE html>")]
     [InlineData("&#32<!DOCTYPE html>")]
     [InlineData("<!-- <p>not a tag</p> --><!DOCTYPE html>")]
@@ -137,6 +138,7 @@ public sealed class HtmlQuirksModeTests
     [InlineData("x<!DOCTYPE html>")]
     [InlineData("<!-- c -->x<!DOCTYPE html>")]
     [InlineData("< <!DOCTYPE html>")]
+    [InlineData("<é><!DOCTYPE html>")]
     [InlineData(" <!DOCTYPE html>")]
     [InlineData("&nbsp;<!DOCTYPE html>")]
     [InlineData("&#160;<!DOCTYPE html>")]
@@ -178,14 +180,18 @@ public sealed class HtmlQuirksModeTests
     public void The_Doctype_That_Ends_The_Initial_Insertion_Mode_Keeps_Its_Own_Conditions(string html, bool quirks) =>
         AssertQuirks(quirks, html);
 
-    // ───────────────────── where this tokenizer departs from the Standard ─────────────────────
+    // U+00A0 is not whitespace to the DOCTYPE states (HTML §13.2.5.53 to §13.2.5.56). It belongs to the name,
+    // and a name with one in it is not html.
+    [Theory(Timeout = 600000)]
+    [InlineData("<!DOCTYPE\u00A0html>")]
+    [InlineData("<!DOCTYPE \u00A0html>")]
+    [InlineData("<!DOCTYPE html\u00A0>")]
+    [InlineData("<!DOCTYPE \u00A0>")]
+    [InlineData("<!DOCTYPE html\u00A0PUBLIC \"-//W3C//DTD HTML 4.01//EN\" \"http://www.w3.org/TR/html4/strict.dtd\">")]
+    public void A_No_Break_Space_Belongs_To_The_Doctype_Name(string html) =>
+        AssertQuirks(true, html);
 
-    // The Standard's end tag open state wants an ASCII alpha, so "</é>" is a bogus comment and the DOCTYPE
-    // after it would count. This tokenizer takes any letter (char.IsLetter) and reads an end tag, which
-    // ends the initial insertion mode.
-    [Fact(Timeout = 600000)]
-    public void A_Non_Ascii_Letter_Starts_An_End_Tag_As_The_Tokenizer_Reads_It() =>
-        AssertQuirks(true, "</é><!DOCTYPE html>");
+    // ───────────────────── where this tokenizer departs from the Standard ─────────────────────
 
     // The Standard decodes &Tab; and &NewLine; to whitespace, so the DOCTYPE after it would count. This
     // tokenizer decodes only the names that WebUtility.HtmlDecode knows, and leaves these as text.
@@ -207,22 +213,17 @@ public sealed class HtmlQuirksModeTests
     public void A_Number_With_Anything_Else_In_It_Leaves_Text(string html) =>
         AssertQuirks(true, html);
 
-    // U+00A0 is not whitespace to the Standard's DOCTYPE states, so the name there is U+00A0 followed by
-    // html, which is quirks mode. This tokenizer skips char.IsWhiteSpace in its DOCTYPE states and reads
-    // the name html.
-    [Fact(Timeout = 600000)]
-    public void A_No_Break_Space_Before_The_Doctype_Name_Is_Whitespace_As_The_Tokenizer_Reads_It() =>
-        AssertQuirks(false, "<!DOCTYPE html>");
-
     // The Standard sets the force-quirks flag on each of these DOCTYPEs, which puts them in quirks mode:
     // end of input inside it, PUBLIC with no identifier, an identifier cut off by '>', other text after
-    // the name. This tokenizer has no force-quirks flag, so each is a DOCTYPE named html with no quirks
-    // identifier.
+    // the name, a U+00A0 where whitespace belongs. This tokenizer has no force-quirks flag, so each is a
+    // DOCTYPE named html with no quirks identifier.
     [Theory(Timeout = 600000)]
     [InlineData("<!DOCTYPE html")]
     [InlineData("<!DOCTYPE html PUBLIC>")]
     [InlineData("""<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN>""")]
     [InlineData("<!DOCTYPE html bogus>")]
+    [InlineData("<!DOCTYPE html \u00A0PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\">")]
+    [InlineData("<!DOCTYPE html PUBLIC\u00A0\"-//W3C//DTD HTML 4.0 Transitional//EN\">")]
     public void A_Doctype_Has_No_Force_Quirks_Flag_As_The_Tokenizer_Reads_It(string html) =>
         AssertQuirks(false, html);
 

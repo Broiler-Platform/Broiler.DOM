@@ -452,6 +452,23 @@ fix once the package is bumped.
     this parser, and `HtmlTag` first: with `HtmlParser` alone, the copy would throw for `É` and `é` too.
   - HtmlBridge lower-cases the names of elements itself, with `ToLowerInvariant`, in about thirty places. It
     still gives the unknown element the properties of a `link` (`NodeInterfaces.cs`).
+- A tag begins at an ASCII letter, and only tab, line feed, form feed and space divide it (HTML §13.2.5). Any
+  letter used to begin one, and any Unicode white space to divide it. `<é onclick=f()>` was an element with a
+  handler, where a browser has text. So was `<p a\u00A0onclick=f()>`, where a browser has one attribute with a
+  no-break space in its name. A filter that had read the markup by the Standard before had let both pass. For
+  the consumers this means:
+  - `</é>` is a comment. It was an end tag, after which a DOCTYPE did not count.
+  - A name can have a no-break space in it, or be nothing else: `<p \u00A0>` has an attribute named U+00A0, as
+    in a browser. `DomName` refused such a name and takes it now. No consumer may refuse one or trim it.
+  - `<!DOCTYPE html\u00A0>` is not named `html`, which is quirks mode. A DOCTYPE with a no-break space in front
+    of `PUBLIC` or of the identifier has no identifier now. In a browser that is quirks mode too, by the
+    force-quirks flag. There is no such flag here, so an HTML 4.0 page with that mistake is in standards mode.
+  - HtmlBridge reads the `nonce` of a script with this tokenizer (`ExtractNonceFromAttributes`). One behind a
+    no-break space no longer counts. The remarks there still say that any Unicode white space divides
+    attributes.
+  - `Broiler.Cli` finds scripts and their `src` with regular expressions (`CaptureService.cs`), whose `\s`
+    takes a no-break space for white space. It still loads `x.js` for `<script a\u00A0src=x.js>`, which has no
+    `src` in a browser or in this parser. `HtmlScriptScanner` reads it right.
 
 **API:**
 
