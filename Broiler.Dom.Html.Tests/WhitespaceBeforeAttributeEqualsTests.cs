@@ -52,8 +52,7 @@ public sealed class WhitespaceBeforeAttributeEqualsTests
 
     // After attribute name state: whitespace (TAB, LF, FF, SPACE) is ignored and '=' goes to the before
     // attribute value state, which ignores whitespace in turn. A CR or CRLF in the source reaches
-    // these states as LF, after input stream preprocessing (§13.2.3.5); the CRLF row does not depend
-    // on that preprocessing, though, since the tag states' char.IsWhiteSpace would skip a CR as well.
+    // these states as LF, after input stream preprocessing (§13.2.3.5).
     // The attribute name state lowercases the name. The last row puts whitespace only AFTER the '=',
     // which was already right, as the control.
     [Theory(Timeout = 600000)]
@@ -200,15 +199,12 @@ public sealed class WhitespaceBeforeAttributeEqualsTests
         Assert.Equal(["type=module"], Attributes(Tag("<script type = \"module\">x<y</script>")));
     }
 
-    // U+00A0 is not ASCII whitespace, so per the Standard it is part of the attribute name ("b\u00A0").
-    // Every tag state here uses char.IsWhiteSpace instead (a shared departure), and the after attribute
-    // name state must use the SAME predicate the attribute name state leaves on: with any mismatch the
-    // two states would hand the character back and forth without consuming it. Only the termination is
-    // asserted, not the attribute.
+    // U+00A0 is not ASCII whitespace, so it is part of the attribute name.
     [Fact(Timeout = 600000)]
-    public void A_Non_Ascii_Space_Between_Name_And_Equals_Sign_Still_Ends_The_Tag()
+    public void A_Non_Ascii_Space_Between_Name_And_Equals_Sign_Is_Part_Of_The_Name()
     {
         Assert.Equal(["StartTag:a", "Character:d", "EndOfFile"], Describe(Tokenize("<a b\u00A0=c>d")));
+        Assert.Equal(["b\u00A0=c"], Attributes(Tag("<a b\u00A0=c>d")));
     }
 
     // Tree construction copies a token's attributes onto the element it inserts: "in head" for base,

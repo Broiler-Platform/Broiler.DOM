@@ -53,6 +53,25 @@ public sealed class DomNameTests
         }
     }
 
+    /// <summary>
+    /// White space is ASCII white space in the DOM. Markup can have an attribute that is called by a no-break space
+    /// alone, and that must not end the parse.
+    /// </summary>
+    [Fact(Timeout = 600000)]
+    public void A_Name_Is_Anything_But_Ascii_White_Space()
+    {
+        Assert.All(["", " ", "\t\n\f\r "], static name =>
+        {
+            Assert.Throws<ArgumentException>("localName", () => DomName.CreateLocal(name));
+            Assert.Throws<ArgumentException>("qualifiedName", () => new DomName(null, name));
+        });
+        Assert.All(["\u00A0", "\u000B", " \u3000"], static name =>
+        {
+            Assert.Equal(name, DomName.CreateLocal(name).LocalName);
+            Assert.Equal(name, new DomName(null, name).LocalName);
+        });
+    }
+
     /// <summary>What a page has most of. These are the sizes on a 64-bit platform, where they matter.</summary>
     [Fact(Timeout = 600000)]
     public void Elements_And_Attributes_Are_Small()

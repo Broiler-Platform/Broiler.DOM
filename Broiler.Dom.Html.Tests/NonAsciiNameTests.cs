@@ -106,7 +106,7 @@ public sealed class NonAsciiNameTests
         for (var c = '\u0001'; c < char.MaxValue; c++)
         {
             // These end the name of a tag.
-            if (char.IsWhiteSpace(c) || c is '/' or '>')
+            if (c is '\t' or '\n' or '\f' or '\r' or ' ' or '/' or '>')
                 continue;
 
             var name = $"X{c}";

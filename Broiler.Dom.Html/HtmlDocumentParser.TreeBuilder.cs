@@ -354,7 +354,7 @@ public sealed partial class HtmlDocumentParser
         // one is never in it, and the constructor removed the document's own children. A
         // nameless DOCTYPE (`<!DOCTYPE>`) ends the mode too, so the named one after it is
         // ignored; that the nameless token creates no node itself is a separate gap.
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=High; Resources=1; Fingerprint=683EA0
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.1; IP=Low; Security=High; Resources=1; Fingerprint=F960D1
         // Hairs-Falsified-If: a DOCTYPE after content becomes the document's DocumentType
         // Hairs-Human:        PENDING
         private void ProcessDoctype(HtmlToken token, bool inInitialInsertionMode)
@@ -365,7 +365,7 @@ public sealed partial class HtmlDocumentParser
                     "A DOCTYPE after the start of the document is ignored and does not set its mode.",
                     token.SourceOffset);
             }
-            else if (!string.IsNullOrWhiteSpace(token.Name))
+            else if (!string.IsNullOrEmpty(token.Name))
             {
                 _document.InsertBefore(_document.CreateDocumentType(token.Name, token.PublicId, token.SystemId), _root);
                 if (_errors is not null && IsLegacyDoctype(token))
