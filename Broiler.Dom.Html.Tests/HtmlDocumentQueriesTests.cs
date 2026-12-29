@@ -64,7 +64,9 @@ public sealed class HtmlDocumentQueriesTests
     public void GetEffectiveBaseHref_HtmlString_Returns_Null_When_Absent_Or_Inside_Template_Only()
     {
         Assert.Null(HtmlDocumentQueries.GetEffectiveBaseHref("<html><body>Hello</body></html>"));
+        Assert.Null(HtmlDocumentQueries.GetEffectiveBaseHref("<base></base href='https://foo.com'>"));
         Assert.Null(HtmlDocumentQueries.GetEffectiveBaseHref("<template><base href='https://foo.com'></template>"));
+        Assert.Null(HtmlDocumentQueries.GetEffectiveBaseHref("<div><template shadowrootmode=open><base href='https://foo.com'></template></div>"));
         Assert.Null(HtmlDocumentQueries.GetEffectiveBaseHref((string)null!));
     }
 

@@ -45,7 +45,7 @@ public static class HtmlDocumentQueries
     /// <c>&lt;base&gt;</c> inside a <c>&lt;template&gt;</c> without a guard of its own: the parser
     /// puts template children in the template's contents fragment (HTML §4.12.3), which is not in
     /// the tree, so a descendant walk never reaches one. The token overload cannot rely on that —
-    /// it never builds a tree — which is why it counts template depth itself.
+    /// it never builds a tree — which is why it leaves out the tokens in a template.
     /// </remarks>
     // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.2.3; IP=Low; Security=Medium; Resources=6; Fingerprint=230132
     // Hairs-Falsified-If: a <base> with a non-blank href is passed over in favour of one later in tree order
@@ -84,7 +84,7 @@ public static class HtmlDocumentQueries
     /// <c>href</c> of the first <c>&lt;base&gt;</c> start tag outside of any <c>&lt;template&gt;</c>
     /// that carries a non-whitespace value, trimmed. Returns <see langword="null"/> if none is found.
     /// </summary>
-    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.2.3; IP=Low; Security=High; Resources=4; Fingerprint=B0844A
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.2.3; IP=Low; Security=High; Resources=4; Fingerprint=1299B9
     // Hairs-Falsified-If: a <base href> between a <template> start tag and its </template> in the raw source is returned as the base URL
     // Hairs-Human:        PENDING
     public static string? GetEffectiveBaseHref(string html)
@@ -92,26 +92,9 @@ public static class HtmlDocumentQueries
         if (string.IsNullOrEmpty(html) || !html.Contains("<base", StringComparison.OrdinalIgnoreCase))
             return null;
 
-        var templateDepth = 0;
-        foreach (var token in HtmlTokenizer.Tokenize(html))
+        foreach (var token in HtmlDocumentParser.LiveTokens(html, inShadowRoots: false))
         {
-            if (token.Type == TokenType.EndTag)
-            {
-                if (templateDepth > 0 && string.Equals(token.Name, "template", StringComparison.OrdinalIgnoreCase))
-                    templateDepth--;
-                continue;
-            }
-
-            if (token.Type != TokenType.StartTag)
-                continue;
-
-            if (string.Equals(token.Name, "template", StringComparison.OrdinalIgnoreCase))
-            {
-                templateDepth++;
-                continue;
-            }
-
-            if (templateDepth == 0 &&
+            if (token.Type == TokenType.StartTag &&
                 string.Equals(token.Name, "base", StringComparison.OrdinalIgnoreCase) &&
                 token.Attributes.TryGetValue("href", out var href) &&
                 !string.IsNullOrWhiteSpace(href))
