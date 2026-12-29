@@ -5,7 +5,7 @@ GENERATED - DO NOT EDIT MANUALLY. Regenerate with
 `CODE-ASSURANCE.md`, `assurance.manifest.json` and every generated source header from the
 product tree.
 
-> **Status: PENDING.** Human-reviewed: 0 of 691 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
+> **Status: PENDING.** Human-reviewed: 0 of 692 relevant units. `dotnet tool exec hairs.cli@0.1.0-preview.2 --yes -- assurance check --root . --release`
 > fails while any relevant unit is without a decision bound to its current fingerprint.
 
 ## 1. How To Use This File
@@ -50,12 +50,12 @@ did, which is the narrower and the more useful of the two.
 | Metric | Value |
 |---|---:|
 | Files scanned | 47 |
-| Code units | 894 |
-| Relevant | 691 |
+| Code units | 895 |
+| Relevant | 692 |
 | Exempt | 203 |
-| Assessed | 691 of 691 (100%) |
-| Human reviewed | 0 of 691 (0%) |
-| Unverified | 691 |
+| Assessed | 692 of 692 (100%) |
+| Human reviewed | 0 of 692 (0%) |
+| Unverified | 692 |
 | Aliases naming a decision | 0 |
 
 ## 4. Review States
@@ -67,7 +67,7 @@ annotations and the current fingerprints; nothing stores them.
 |---|---:|
 | NEW | 0 |
 | AI_ASSESSED | 0 |
-| HUMAN_PENDING | 691 |
+| HUMAN_PENDING | 692 |
 | HUMAN_APPROVED_PENDING_FINGERPRINT | 0 |
 | VERIFIED | 0 |
 | STALE | 0 |
@@ -92,7 +92,7 @@ relevant units in a state that blocks a release.
 | `Broiler.Dom.Html/HtmlDocumentParser.FormattingElements.cs` | 15 | 14 | 1 | 14 | Low | High | 12/11 |
 | `Broiler.Dom.Html/HtmlDocumentParser.StartTags.cs` | 19 | 19 | 0 | 19 | Low | High | 18/18 |
 | `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` | 62 | 42 | 20 | 42 | Low | High | 41/40 |
-| `Broiler.Dom.Html/HtmlDocumentParser.cs` | 24 | 19 | 5 | 19 | Low | High | 17/16 |
+| `Broiler.Dom.Html/HtmlDocumentParser.cs` | 25 | 20 | 5 | 20 | Low | High | 18/17 |
 | `Broiler.Dom.Html/HtmlDocumentQueries.cs` | 13 | 13 | 0 | 13 | Low | High | 8/6 |
 | `Broiler.Dom.Html/HtmlElementNames.cs` | 4 | 4 | 0 | 4 | Low | High | 4/2 |
 | `Broiler.Dom.Html/HtmlElementQueries.cs` | 6 | 6 | 0 | 6 | Low | Medium | 5/0 |
@@ -356,7 +356,7 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: an attribute of the token is missing on the element, or has another value there
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.ShadowRootModes` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=none cited, `FA97CB`, PENDING
   - Falsified if: the value closed maps to an open shadow root, so the host's ShadowRoot property exposes a tree declared closed
-- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.TryAttachDeclarativeShadowRoot(DomElement, HtmlToken, List<HtmlParseDiagnostic>, out DomShadowRoot?)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.4, `098B1F`, PENDING
+- `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.TryAttachDeclarativeShadowRoot(DomElement, HtmlToken, List<HtmlParseDiagnostic>, out DomShadowRoot?)` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.4, `558B83`, PENDING
   - Falsified if: a shadowrootmode value other than open or closed in any case, such as none or " open", attaches a shadow root instead of leaving an ordinary template
 - `Broiler.Dom.Html.HtmlDocumentParser.TreeBuilder.FindTitle()` in `Broiler.Dom.Html/HtmlDocumentParser.TreeBuilder.cs` - Security=High, Spec=WHATWG-HTML s4.2.2, `6485E4`, PENDING
   - Falsified if: the title of "<table><tr><td><title>a</title></td></tr><title>b</title></table>" is a, or finding it takes four times as long when a page of nested titles is twice as long
@@ -390,6 +390,8 @@ written out, so a unit that becomes `High` joins it at the next generation.
   - Falsified if: DefaultOptions allows declarative shadow roots, so a parse given null options attaches one for a template whose shadowrootmode is open
 - `Broiler.Dom.Html.HtmlDocumentParser.StaysInInitialInsertionMode(HtmlToken)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=WHATWG-HTML s13.2.6.4.1, `025F54`, PENDING
   - Falsified if: a character token holding U+00A0 or U+FEFF keeps the initial insertion mode, so a later DOCTYPE still becomes the DocumentType
+- `Broiler.Dom.Html.HtmlDocumentParser.LiveTokens(string)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=WHATWG-HTML s4.12.3, `253D19`, PENDING
+  - Falsified if: the script is yielded for "<template><script>", "<ul><template shadowrootmode=open><script>" or "<p><b></p><div> <template shadowrootmode=open><script>", or is not for "<div><template shadowrootmode=open><script>"
 - `Broiler.Dom.Html.HtmlDocumentParser.IsWhitespace(string?)` in `Broiler.Dom.Html/HtmlDocumentParser.cs` - Security=High, Spec=none cited, `75D31C`, PENDING
   - Falsified if: a U+00A0 counts as white space, so "<table><tr>&nbsp;<td>" gets a text node in its row
 - `Broiler.Dom.Html.HtmlDocumentQueries` in `Broiler.Dom.Html/HtmlDocumentQueries.cs` - Security=High, Spec=none cited, `ECECF1`, PENDING
@@ -461,9 +463,9 @@ written out, so a unit that becomes `High` joins it at the next generation.
 - `Broiler.Dom.Html.HtmlMetaScanner.IsInShadowTree(DomNode)` in `Broiler.Dom.Html/HtmlMetaScanner.cs` - Security=High, Spec=none cited, `DEB753`, PENDING
   - Falsified if: a meta under a DomShadowRoot or a '#shadow-root' element reached by the scan is reported as outside any shadow tree
 - `Broiler.Dom.Html.HtmlScriptScanner` in `Broiler.Dom.Html/HtmlScriptScanner.cs` - Security=High, Spec=none cited, `70FE97`, PENDING
-  - Falsified if: a script element inside a template element is yielded as a document script although template content never runs
-- `Broiler.Dom.Html.HtmlScriptScanner.EnumerateScripts(string)` in `Broiler.Dom.Html/HtmlScriptScanner.cs` - Security=High, Spec=none cited, `40CA6D`, PENDING
-  - Falsified if: a script element inside a template element is yielded as a document script although template content never runs
+  - Falsified if: a script in the contents of a template is yielded as a document script although it never runs, or one in "<div><template shadowrootmode=open>" is not
+- `Broiler.Dom.Html.HtmlScriptScanner.EnumerateScripts(string)` in `Broiler.Dom.Html/HtmlScriptScanner.cs` - Security=High, Spec=none cited, `572F8D`, PENDING
+  - Falsified if: a script in the contents of a template is yielded as a document script although it never runs, or one in "<div><template shadowrootmode=open>" is not
 - `Broiler.Dom.Html.HtmlSerializationAdapter<TNode>` in `Broiler.Dom.Html/HtmlSerializer.cs` - Security=High, Spec=none cited, `D1AF44`, PENDING
   - Falsified if: an adapter's GetRawInnerHtml or GetName hands back character data taken from the tree, and it reaches the output as markup without passing Encode
 - `Broiler.Dom.Html.HtmlSerializationAdapter.GetNamespace` in `Broiler.Dom.Html/HtmlSerializer.cs` - Security=High, Spec=WHATWG-HTML s13.3, `D128EE`, PENDING
@@ -644,5 +646,5 @@ An assessment is a comment, so changing one moves no fingerprint anywhere, and n
 mechanical checks that it is right; the check holds its values to their vocabularies and no
 further.
 
-660 of the 691 assessed units declare `Origin=AI`. Reading a declaration is the only thing
+661 of the 692 assessed units declare `Origin=AI`. Reading a declaration is the only thing
 that makes it read.

@@ -32,7 +32,8 @@ public readonly record struct HtmlScriptTag(IReadOnlyDictionary<string, string> 
 /// <see cref="HtmlTokenizer"/>. Because <c>&lt;script&gt;</c> is a raw-text element, a
 /// <c>&lt;script&gt;</c> literal inside a comment or another element's text is not
 /// discovered, a <c>&gt;</c> inside a quoted attribute does not truncate the start tag,
-/// and the body is taken verbatim (raw text is never entity-decoded).
+/// and the body is taken verbatim (raw text is never entity-decoded). A script in the contents
+/// of a <c>&lt;template&gt;</c> is not discovered either: it is inert, and never runs.
 /// </summary>
 /// <remarks>
 /// Pure HTML scanning with no host, policy, or JavaScript coupling — promoted from the
@@ -42,21 +43,23 @@ public readonly record struct HtmlScriptTag(IReadOnlyDictionary<string, string> 
 /// The scan builds no tree. Where that leaves a doubt whether a self-closing <c>&lt;title/&gt;</c>,
 /// <c>&lt;style/&gt;</c> or <c>&lt;script/&gt;</c> is HTML or SVG, it is HTML to the scan, and what follows is its
 /// text: a script that is missed there does less harm than one that is run although a browser only shows it.
+/// For the same reason a <c>&lt;template shadowrootmode&gt;</c>, whose scripts run, counts as an inert template where
+/// it is not certain that it makes a shadow root.
 /// </para>
 /// </remarks>
 // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=70FE97
-// Hairs-Falsified-If: a script element inside a template element is yielded as a document script although template content never runs
+// Hairs-Falsified-If: a script in the contents of a template is yielded as a document script although it never runs, or one in "<div><template shadowrootmode=open>" is not
 // Hairs-Human:        PENDING
 public static class HtmlScriptScanner
 {
     /// <summary>
-    /// Enumerates every <c>&lt;script&gt;</c> element in document order, pairing each start
+    /// Enumerates every <c>&lt;script&gt;</c> element outside of templates in document order, pairing each start
     /// tag with its raw body text. A start tag is followed by its character content and then
     /// its end tag; an unterminated final script yields its content to end-of-input (matching
     /// parser behaviour).
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=40CA6D
-    // Hairs-Falsified-If: a script element inside a template element is yielded as a document script although template content never runs
+    // Hairs-AI:           Origin=AI; IP=Low; Security=High; Resources=4; Fingerprint=572F8D
+    // Hairs-Falsified-If: a script in the contents of a template is yielded as a document script although it never runs, or one in "<div><template shadowrootmode=open>" is not
     // Hairs-Human:        PENDING
     public static IEnumerable<HtmlScriptTag> EnumerateScripts(string html)
     {
@@ -69,7 +72,7 @@ public static class HtmlScriptScanner
         HtmlToken? open = null;
         var content = new StringBuilder();
 
-        foreach (var token in HtmlTokenizer.Tokenize(html))
+        foreach (var token in HtmlDocumentParser.LiveTokens(html))
         {
             if (open != null)
             {

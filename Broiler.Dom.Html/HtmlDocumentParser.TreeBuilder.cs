@@ -842,10 +842,10 @@ public sealed partial class HtmlDocumentParser
         /// refusing over one template a browser would simply leave alone.
         /// </para>
         /// </remarks>
-        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.4; IP=Low; Security=High; Resources=3; Fingerprint=098B1F
+        // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s13.2.6.4.4; IP=Low; Security=High; Resources=3; Fingerprint=558B83
         // Hairs-Falsified-If: a shadowrootmode value other than open or closed in any case, such as none or " open", attaches a shadow root instead of leaving an ordinary template
         // Hairs-Human:        PENDING
-        private static bool TryAttachDeclarativeShadowRoot(
+        internal static bool TryAttachDeclarativeShadowRoot(
             DomElement intendedParent,
             HtmlToken token,
             List<HtmlParseDiagnostic> diagnostics,

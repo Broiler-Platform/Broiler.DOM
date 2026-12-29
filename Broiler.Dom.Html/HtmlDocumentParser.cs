@@ -3,15 +3,15 @@
 //
 // HAIRS Code Assurance
 // --------------------
-// Relevant units:   19
-// Annotated:        19/19
+// Relevant units:   20
+// Annotated:        20/20
 // Exempt:           5
-// Human-reviewed:   0/19
+// Human-reviewed:   0/20
 // IP risk:          Low
 // Security risk:    High
-// Criteria:         17/16
+// Criteria:         18/17
 // Resource impact:  6/10 max
-// Unverified:       19
+// Unverified:       20
 //
 // GENERATED - DO NOT EDIT MANUALLY
 
@@ -350,6 +350,59 @@ public sealed partial class HtmlDocumentParser
         TokenType.Character => IsWhitespace(token.Data),
         _ => false,
     };
+
+    /// <summary>
+    /// The tokens of <paramref name="html"/> that are in no template, for a scan that builds no tree. The contents of a
+    /// template are inert, so a script in there never runs (HTML §4.12.3).
+    /// </summary>
+    /// <remarks>
+    /// A template with a <c>shadowrootmode</c> can make the shadow root of its parent, and what is in that is live. It
+    /// counts as such a one only where the tags leave no doubt about the parent. In doubt it counts as inert: a script
+    /// that a scan misses does less harm than one that is run although a browser leaves it alone.
+    /// </remarks>
+    // Hairs-AI:           Origin=AI; Spec=WHATWG-HTML s4.12.3; IP=Low; Security=High; Resources=4; Fingerprint=253D19
+    // Hairs-Falsified-If: the script is yielded for "<template><script>", "<ul><template shadowrootmode=open><script>" or "<p><b></p><div> <template shadowrootmode=open><script>", or is not for "<div><template shadowrootmode=open><script>"
+    // Hairs-Human:        PENDING
+    internal static IEnumerable<HtmlToken> LiveTokens(string html)
+    {
+        // How many templates are open, from the first one on whose contents are inert.
+        var inertTemplates = 0;
+
+        // The name of the element that a template would go into here, where that is certain.
+        string? parent = null;
+        var hasFormatting = false;
+
+        foreach (var token in HtmlTokenizer.Tokenize(html))
+        {
+            if (token is { Type: TokenType.StartTag, Name: "template" })
+            {
+                var isShadowRoot = inertTemplates == 0 && parent is not null && token.Attributes.ContainsKey("shadowrootmode") &&
+                    TreeBuilder.TryAttachDeclarativeShadowRoot(new DomDocument().CreateElement(parent), token, [], out _);
+                if (!isShadowRoot)
+                    inertTemplates++;
+            }
+            else if (token is { Type: TokenType.EndTag, Name: "template" })
+            {
+                inertTemplates = Math.Max(0, inertTemplates - 1);
+            }
+            else if (inertTemplates == 0)
+            {
+                yield return token;
+            }
+
+            hasFormatting = hasFormatting || token.Type == TokenType.StartTag && FormattingElements.Contains(token.Name!);
+            parent = token.Type switch
+            {
+                // A <body> opens nothing where there is a body already.
+                TokenType.StartTag when token.Name != "body" => token.Name,
+                TokenType.Comment => parent,
+                // Text opens a formatting element again that ended with its block, as the <b> of "<p><b></p><div> ". The
+                // start tag of a custom element has done that already.
+                TokenType.Character when !hasFormatting || parent?.Contains('-') == true => parent,
+                _ => null,
+            };
+        }
+    }
 
     // Hairs-AI:           Origin=AI; IP=None; Security=High; Resources=3; Fingerprint=75D31C
     // Hairs-Falsified-If: a U+00A0 counts as white space, so "<table><tr>&nbsp;<td>" gets a text node in its row
