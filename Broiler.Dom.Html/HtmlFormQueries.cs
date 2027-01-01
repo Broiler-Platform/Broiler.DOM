@@ -374,9 +374,10 @@ public static class HtmlFormQueries
 
     /// <summary>
     /// Checks whether <paramref name="control"/> is disabled by its own <c>disabled</c> attribute
-    /// or by an ancestor <c>&lt;fieldset disabled&gt;</c> (HTML §4.10.15).
+    /// or by an ancestor <c>&lt;fieldset disabled&gt;</c> that does not have it in its first
+    /// <c>&lt;legend&gt;</c> child (HTML §4.10.18.5).
     /// </summary>
-    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=561180
+    // Hairs-AI:           Origin=AI; IP=Low; Security=Medium; Resources=3; Fingerprint=30C2E9
     // Hairs-Falsified-If: an input inside a span within the first legend of a disabled fieldset is reported disabled
     // Hairs-Human:        PENDING
     public static bool IsFormControlDisabled(DomElement control)
@@ -385,22 +386,22 @@ public static class HtmlFormQueries
         if (control.HasAttributeByQualifiedName("disabled"))
             return true;
 
+        // The child of ancestor that the control is inside of. At the control's own parent there is none.
+        DomElement? inside = null;
         for (var ancestor = control.ParentElement; ancestor != null; ancestor = ancestor.ParentElement)
         {
             if (ancestor.HasTag("fieldset") &&
                 ancestor.HasAttributeByQualifiedName("disabled"))
             {
                 // Elements inside the first <legend> child of a fieldset are not disabled by that fieldset.
-                if (control.ParentElement is DomElement parent &&
-                    parent.HasTag("legend") &&
-                    ReferenceEquals(parent.ParentElement, ancestor) &&
-                    ReferenceEquals(ancestor.FirstElementChild, parent))
-                {
-                    continue;
-                }
-
-                return true;
+                // Only a control that is in a legend looks for the first one, which can take a step for each child.
+                var inFirstLegend = inside is not null && inside.HasTag("legend") &&
+                    ReferenceEquals(inside, ancestor.ChildNodes.OfType<DomElement>().First(static child => child.HasTag("legend")));
+                if (!inFirstLegend)
+                    return true;
             }
+
+            inside = ancestor;
         }
 
         return false;
