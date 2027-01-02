@@ -363,6 +363,34 @@ public sealed class HtmlFormQueriesTests
         Assert.True(HtmlFormQueries.IsFormControlDisabled(inputInSecondLegend));
     }
 
+    /// <summary>
+    /// A disabled fieldset does not disable what is in its first legend (HTML §4.10.18.5), however deep it is in there
+    /// and whatever comes before the legend. <c>:disabled</c> has the same answers in Chromium.
+    /// </summary>
+    [Theory(Timeout = 600000)]
+    [InlineData("<fieldset disabled><legend><label>x <input></label></legend></fieldset>", false)]
+    [InlineData("<fieldset disabled><p>text</p><legend><input></legend></fieldset>", false)]
+    [InlineData("<fieldset disabled><legend><fieldset><input></fieldset></legend></fieldset>", false)]
+    // The first legend is the first that is a child of the fieldset.
+    [InlineData("<fieldset disabled><fieldset><legend>x</legend></fieldset><legend><input></legend></fieldset>", false)]
+    [InlineData("<fieldset disabled><div><legend><input></legend></div></fieldset>", true)]
+    [InlineData("<fieldset disabled><p>text</p><legend>x</legend><legend><label><input></label></legend></fieldset>", true)]
+    // Each disabled fieldset around the control has to have it in its own first legend.
+    [InlineData("<fieldset disabled><legend><fieldset disabled><legend><input></legend></fieldset></legend></fieldset>", false)]
+    [InlineData("<fieldset disabled><legend><fieldset disabled><input></fieldset></legend></fieldset>", true)]
+    [InlineData("<fieldset disabled><fieldset disabled><legend><input></legend></fieldset></fieldset>", true)]
+    // The attribute counts, and not its value.
+    [InlineData("<fieldset><input></fieldset>", false)]
+    [InlineData("<fieldset disabled=false><input></fieldset>", true)]
+    [InlineData("<fieldset disabled><legend><input disabled=false></legend></fieldset>", true)]
+    public void IsFormControlDisabled_Exempts_What_Is_In_The_First_Legend_Of_A_Disabled_Fieldset(string html, bool expected)
+    {
+        var document = HtmlDocumentParser.ParseDocument("<!DOCTYPE html>" + html).Document;
+        var input = document.GetElementsByTagName("input").Single();
+
+        Assert.Equal(expected, HtmlFormQueries.IsFormControlDisabled(input));
+    }
+
     [Fact(Timeout = 600000)]
     public void GetDefaultValue_And_GetDefaultChecked_Reflect_Markup()
     {
